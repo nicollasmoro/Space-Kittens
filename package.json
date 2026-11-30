@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "sync": "npx cap sync android",
+    "open": "npx cap open android"
   },
   "repository": {
     "type": "git",
@@ -19,8 +20,11 @@
   },
   "homepage": "https://github.com/nicollasmoro/Space-Kittens#readme",
   "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
     "@capacitor/android": "^8.6.3",
-    "@capacitor/core": "^8.6.3"
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@revenuecat/purchases-capacitor": "^15.0.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

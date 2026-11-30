@@ -1,5 +1,12 @@
 {
   "appId": "com.nicollasmoro.spacekittens",
   "appName": "Space Kittens",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
 }
