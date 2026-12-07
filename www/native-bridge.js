@@ -25,6 +25,10 @@
     // Nunca publique na loja com anúncios de teste.
     admobRewardedId: '',
 
+    // Temporário: false não inicia a loja, então esta build não mostra
+    // a loja de fagulhas. Volte para true quando for usar as compras reais.
+    shopEnabled: false,
+
     // Chave pública do RevenueCat para Android (começa com "goog_").
     // Enquanto estiver vazia, a loja fica escondida (o jogo funciona normal).
     revenueCatAndroidKey: '',
@@ -129,7 +133,7 @@
 
   function isNonConsumable(id) { return CONFIG.nonConsumables.indexOf(id) >= 0; }
 
-  if (Purchases && CONFIG.revenueCatAndroidKey) {
+  if (CONFIG.shopEnabled && Purchases && CONFIG.revenueCatAndroidKey) {
     Purchases.configure({ apiKey: CONFIG.revenueCatAndroidKey })
       .then(function () {
         return Purchases.getProducts({
