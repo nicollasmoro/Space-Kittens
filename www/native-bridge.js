@@ -16,6 +16,10 @@
   'use strict';
 
   var CONFIG = {
+    // Temporário: false não inicia o AdMob, então esta build não mostra
+    // anúncio de teste. Volte para true quando for usar o bloco real.
+    adsEnabled: false,
+
     // ID do bloco de anúncio "Premiado" (rewarded) do AdMob — NÃO é o App ID.
     // Enquanto estiver vazio, o jogo usa o anúncio de TESTE do Google.
     // Nunca publique na loja com anúncios de teste.
@@ -83,7 +87,7 @@
       });
   }
 
-  if (AdMob) {
+  if (CONFIG.adsEnabled && AdMob) {
     AdMob.initialize({
       // jogo para todas as idades: regras de conteúdo infantil (COPPA / Famílias do Google Play)
       tagForChildDirectedTreatment: true,
