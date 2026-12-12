@@ -935,8 +935,11 @@ function gen0(limit){
     else if(type==='geyser')drops.push({x:x0,w,st:0,t:0,vy:0,ty:null,up:1});
     else if(type==='mine'){const cx=x0+18;mines.push({x:x0,w,cx,y:(floorY(cx)+ceilY(cx))/2,ph:R()*6})}
     else if(type==='hole'){const cx=x0+75;holes.push({x:x0,w,cx,cy:(floorY(cx)+ceilY(cx))/2,ph:R()*6})}
-    if(!HARD&&type==='spike'&&w<=54){const wI=Math.floor(x0/BIO_LEN),wS=wI*BIO_LEN;if(wI<STAR_W&&x0<wS+BIO_LEN-400)for(const [k,fr] of [[0,.55]]){const key=starKey(wI,k);if(starPl.has(key)||x0<wS+BIO_LEN*fr)continue;starPl.add(key);const sx=x0+w/2;stars.push({x:sx,y:side==='floor'?floorY(sx)-56:ceilY(sx)+56,w:wI,k});break}}
-    else obs.push({t:'spike',x:x0,w,side});
+    else{
+      // espinho comum (a estrela escondida, quando cabe, fica por cima dele; nunca no lugar dele)
+      obs.push({t:'spike',x:x0,w,side});
+      if(!HARD&&w<=54){const wI=Math.floor(x0/BIO_LEN),wS=wI*BIO_LEN;if(wI<STAR_W&&x0<wS+BIO_LEN-400)for(const [k,fr] of [[0,.55]]){const key=starKey(wI,k);if(starPl.has(key)||x0<wS+BIO_LEN*fr)continue;starPl.add(key);const sx=x0+w/2;stars.push({x:sx,y:side==='floor'?floorY(sx)-56:ceilY(sx)+56,w:wI,k});break}}
+    }
     lastEnd=x0+w;lastReq=req;
   }
 }
