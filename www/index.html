@@ -1136,7 +1136,10 @@ function checkRot(){const p=isPortrait(),el=document.getElementById('rot');if(!e
   if(p&&state==='play')pause();
   if(!p&&wantStart&&state==='menu'){wantStart=false;el.classList.add('hidden');start()}}
 document.getElementById('rotBack').addEventListener('click',()=>{wantStart=false;checkRot()});
-addEventListener('resize',()=>setTimeout(checkRot,60));addEventListener('orientationchange',()=>setTimeout(checkRot,200));
+addEventListener('resize',()=>{setTimeout(checkRot,60);setTimeout(checkRot,500)});addEventListener('orientationchange',()=>{setTimeout(checkRot,200);setTimeout(checkRot,700)});
+// alguns celulares (iPhone, e o jogo dentro do app do Claude) atualizam o tamanho da tela com atraso depois de girar: confere de novo enquanto o aviso de girar estiver aberto
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(checkRot,60));
+setInterval(()=>{const el=document.getElementById('rot');if(wantStart||(el&&!el.classList.contains('hidden')))checkRot()},400);
 
 function recKey(){return (S.daily?dayKey:'rand')+'_'+modeKey()}
 function loadRecords(){
