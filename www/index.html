@@ -1115,7 +1115,7 @@ function resize(){
   const dev=window.devicePixelRatio||1;
   dpr=S.quality==='high'?Math.min(dev,2):S.quality==='low'?1:Math.min(dev,[1.5,1.25,1][autoLvl]);
   bpr=S.quality==='high'?dpr*.6:S.quality==='low'?.4:dpr*.45;
-  const cw=innerWidth,ch=innerHeight;
+  const cw=ROT90?innerHeight:innerWidth,ch=ROT90?innerWidth:innerHeight;
   cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
   bgc.width=Math.max(1,Math.round(cw*bpr));bgc.height=Math.max(1,Math.round(ch*bpr));
   PORT=false;
@@ -1126,20 +1126,41 @@ function resize(){
 addEventListener('resize',resize);resize();
 /* ---------- só horizontal: pede para girar o celular ---------- */
 const TOUCHDEV=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
-function isPortrait(){return TOUCHDEV&&innerHeight>innerWidth*1.05}
+// Dentro do app do Claude o jogo roda numa moldura (iframe) e a tela do app pode não girar junto com o celular.
+// Nesse caso o próprio jogo se deita: a página é girada 90° e o jogador deita o celular.
+const IN_FRAME=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+var ROT90=false,rotWait=false;
+function realPortrait(){return TOUCHDEV&&innerHeight>innerWidth*1.05}
+function isPortrait(){return !ROT90&&realPortrait()}
+const MQ_ORIG=new Map();
+function mqMatch(t){const w=innerHeight,h=innerWidth;return t.split(/\band\b/).every(p=>{const m=p.match(/\(\s*(min|max)-(width|height)\s*:\s*([\d.]+)px\s*\)/);if(!m)return true;const v=m[2]==='width'?w:h,n=+m[3];return m[1]==='max'?v<=n:v>=n})}
+function mqFix(){for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs){if(!r.media||r.type!==4)continue;const t=MQ_ORIG.has(r)?MQ_ORIG.get(r):r.media.mediaText;if(!/(min|max)-(width|height)/.test(t))continue;MQ_ORIG.set(r,t);r.media.mediaText=ROT90?(mqMatch(t)?'all':'not all'):t}}}
+function rotSize(){const b=document.body.style;b.width=innerHeight+'px';b.height=innerWidth+'px'}
+function setRot90(on){if(ROT90===on)return;ROT90=on;const b=document.body.style;
+  if(on){b.position='fixed';b.top='0';b.left='0';rotSize();b.transformOrigin='0 0';b.transform='rotate(90deg) translateY(-100%)'}
+  else{b.position=b.top=b.left=b.width=b.height=b.transformOrigin=b.transform=''}
+  mqFix();resize()}
+function rotTick(){if(!IN_FRAME||!TOUCHDEV)return;
+  const want=realPortrait()&&(wantStart||rotWait||state!=='menu');
+  if(want!==ROT90){if(want&&wantStart&&state==='menu'){rotWait=true;wantStart=false}
+    if(!want&&rotWait){rotWait=false;wantStart=true}
+    setRot90(want)}
+  else if(ROT90){const b=document.body.style;if(b.width!==innerHeight+'px'||b.height!==innerWidth+'px'){rotSize();mqFix();resize()}}}
 // menus funcionam em pé; só a partida exige o celular deitado
 let wantStart=false;
-function checkRot(){const p=isPortrait(),el=document.getElementById('rot');if(!el)return;
+function checkRot(){rotTick();const p=isPortrait(),el=document.getElementById('rot');if(!el)return;
+  if(ROT90&&rotWait){el.classList.remove('hidden');$('rotSub').textContent=TX('Deite o celular e toque na tela para começar!',"Turn your phone sideways and tap the screen to start!");$('rotBack').classList.remove('hidden');return}
   const need=p&&(wantStart||state==='play'||state==='paused');el.classList.toggle('hidden',!need);
   $('rotSub').textContent=wantStart?TX('A partida é jogada na horizontal. Vire o celular para começar!',"The game is played in landscape. Turn your phone to start!"):TX('Space Kittens é jogado na horizontal. Vire o celular para continuar.',"Space Kittens is played in landscape. Turn your phone to continue.");
   $('rotBack').classList.toggle('hidden',!wantStart);
   if(p&&state==='play')pause();
   if(!p&&wantStart&&state==='menu'){wantStart=false;el.classList.add('hidden');start()}}
-document.getElementById('rotBack').addEventListener('click',()=>{wantStart=false;checkRot()});
+document.getElementById('rotBack').addEventListener('click',()=>{wantStart=false;rotWait=false;checkRot()});
+document.getElementById('rot').addEventListener('click',e=>{if(!rotWait||e.target.closest('#rotBack'))return;rotWait=false;document.getElementById('rot').classList.add('hidden');audio();start()});
 addEventListener('resize',()=>{setTimeout(checkRot,60);setTimeout(checkRot,500)});addEventListener('orientationchange',()=>{setTimeout(checkRot,200);setTimeout(checkRot,700)});
 // alguns celulares (iPhone, e o jogo dentro do app do Claude) atualizam o tamanho da tela com atraso depois de girar: confere de novo enquanto o aviso de girar estiver aberto
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(checkRot,60));
-setInterval(()=>{const el=document.getElementById('rot');if(wantStart||(el&&!el.classList.contains('hidden')))checkRot()},400);
+setInterval(()=>{rotTick();const el=document.getElementById('rot');if(wantStart||(el&&!el.classList.contains('hidden')))checkRot()},400);
 
 function recKey(){return (S.daily?dayKey:'rand')+'_'+modeKey()}
 function loadRecords(){
