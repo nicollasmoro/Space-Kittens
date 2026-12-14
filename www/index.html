@@ -1135,11 +1135,14 @@ function isPortrait(){return !ROT90&&realPortrait()}
 const MQ_ORIG=new Map();
 function mqMatch(t){const w=innerHeight,h=innerWidth;return t.split(/\band\b/).every(p=>{const m=p.match(/\(\s*(min|max)-(width|height)\s*:\s*([\d.]+)px\s*\)/);if(!m)return true;const v=m[2]==='width'?w:h,n=+m[3];return m[1]==='max'?v<=n:v>=n})}
 function mqFix(){for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}for(const r of rs){if(!r.media||r.type!==4)continue;const t=MQ_ORIG.has(r)?MQ_ORIG.get(r):r.media.mediaText;if(!/(min|max)-(width|height)/.test(t))continue;MQ_ORIG.set(r,t);r.media.mediaText=ROT90?(mqMatch(t)?'all':'not all'):t}}}
+const VU_ORIG=new Map(),VU_HAS=/\d(?:d|s|l)?v[wh]\b/;
+function vuSwap(v){return v.replace(/(\d)((?:d|s|l)?)v([wh])\b/g,(m,d,p,a)=>d+p+'v'+(a==='w'?'h':'w'))}
+function vuFix(){const walk=rs=>{for(const r of rs){if(r.type===4||r.type===12){walk(r.cssRules);continue}if(r.type!==1||!r.style)continue;let o=VU_ORIG.get(r);if(!o){o=[];const st=r.style;for(let i=0;i<st.length;i++){const p=st[i],v=st.getPropertyValue(p);if(VU_HAS.test(v))o.push([p,v,st.getPropertyPriority(p)])}VU_ORIG.set(r,o)}for(const[p,v,pr]of o)r.style.setProperty(p,ROT90?vuSwap(v):v,pr)}};for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}walk(rs)}}
 function rotSize(){const b=document.body.style;b.width=innerHeight+'px';b.height=innerWidth+'px'}
 function setRot90(on){if(ROT90===on)return;ROT90=on;const b=document.body.style;
   if(on){b.position='fixed';b.top='0';b.left='0';rotSize();b.transformOrigin='0 0';b.transform='rotate(90deg) translateY(-100%)'}
   else{b.position=b.top=b.left=b.width=b.height=b.transformOrigin=b.transform=''}
-  mqFix();resize()}
+  mqFix();vuFix();resize()}
 function rotTick(){if(!IN_FRAME||!TOUCHDEV)return;
   const want=realPortrait()&&(wantStart||rotWait||state!=='menu');
   if(want!==ROT90){if(want&&wantStart&&state==='menu'){rotWait=true;wantStart=false}
