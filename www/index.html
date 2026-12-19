@@ -1262,7 +1262,8 @@ function start(){
    oferecido ao iniciar e ao reiniciar, custa BOOST_COST faíscas. Durante o avanço o gatinho não pega faíscas nem power-ups e não bate em nada. */
 function boostM(){return Math.floor(best/BOOST_REC)*1000}
 function canBoost(){return !S.daily&&boostM()>0&&totalSparks>=BOOST_COST}
-function updBoost(){for(const id of ['mBoost','oBoost']){const b=$(id);if(!b)continue;const m=boostM(),show=!S.daily&&m>0;b.classList.toggle('hidden',!show);if(!show)continue;
+// roda já na carga da página (loadRecords), antes de fmtN existir: por isso formata o número aqui mesmo
+function updBoost(){const fmtN=n=>Number(n).toLocaleString(LANG==='en'?'en-US':'pt-BR');for(const id of ['mBoost','oBoost']){const b=$(id);if(!b)continue;const m=boostM(),show=!S.daily&&m>0;b.classList.toggle('hidden',!show);if(!show)continue;
   const ok=totalSparks>=BOOST_COST;b.disabled=!ok;
   b.innerHTML='<i>🚀</i><span>'+TX('Propulsor ultrassônico',"Ultrasonic thruster")+'<small>'+TX('começa '+fmtN(m)+' m à frente','starts '+fmtN(m)+' m ahead')+(ok?'':TX(' · faltam ✦ '+(BOOST_COST-totalSparks),' · ✦ '+(BOOST_COST-totalSparks)+' short'))+'</small></span><b>✦ '+BOOST_COST+'</b>'}}
 function startBoost(){if(!canBoost())return;boostReq=true;start()}
