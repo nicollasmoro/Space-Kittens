@@ -1300,7 +1300,13 @@ function drawBoostFX(catX,catY,tm){if(!BOOST)return;const B=BOOST,ig=Math.min(1,
   ctx.save();ctx.globalCompositeOperation='lighter';
   const L=30+40*ig+260*sf,fy=catY,fx=catX-14,fg=ctx.createLinearGradient(fx,0,fx-L,0);fg.addColorStop(0,'rgba(255,255,255,.95)');fg.addColorStop(.25,'rgba(124,247,255,.8)');fg.addColorStop(.6,'rgba(255,138,61,.45)');fg.addColorStop(1,'rgba(255,60,30,0)');
   const wd=(6+5*ig+4*sf)*(1+.12*Math.sin(tm*60));ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(fx,fy-wd);ctx.quadraticCurveTo(fx-L*.4,fy-wd*.7,fx-L,fy);ctx.quadraticCurveTo(fx-L*.4,fy+wd*.7,fx,fy+wd);ctx.closePath();ctx.fill();
-  if(sf>.05&&!S.reduce){ctx.strokeStyle='rgba(220,250,255,'+(.55*sf).toFixed(2)+')';for(let i=0;i<3;i++){ctx.lineWidth=3-i*.7;ctx.beginPath();ctx.ellipse(catX-6-i*16,catY,26+i*16,30+i*22,0,-1.25,1.25);ctx.stroke()}}
+  if(sf>.05&&!S.reduce){
+    // resistência do ar: ondas de choque nascem no nariz do gatinho e escorregam para trás, abrindo
+    for(let i=0;i<4;i++){const ph=(tm*5+i/4)%1,a=(1-ph)*Math.min(1,ph*6)*.95*sf;ctx.strokeStyle='rgba(200,248,255,'+a.toFixed(2)+')';ctx.lineWidth=4-2.4*ph;ctx.beginPath();ctx.ellipse(catX+16-ph*90,catY,16+ph*34,20+ph*44,0,-1.2,1.2);ctx.stroke()}
+    // fios de ar que contornam o gatinho e passam por ele
+    ctx.lineCap='round';for(let j=0;j<14;j++){const sd=j%2?1:-1,ph=(tm*(2.6+h01(j+31))+h01(j+5))%1,x=catX+90-ph*230,dx=x-catX-8,bulge=Math.exp(-dx*dx/1800),y=catY+sd*(8+h01(j+17)*16+26*bulge),x2=x-16-18*sf,dx2=x2-catX-8,y2=catY+sd*(8+h01(j+17)*16+26*Math.exp(-dx2*dx2/1800)),a=Math.sin(ph*Math.PI)*.95*sf;
+      ctx.strokeStyle='rgba(235,252,255,'+a.toFixed(2)+')';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+x2)/2,(y+y2)/2+sd*2,x2,y2);ctx.stroke()}ctx.lineCap='butt';
+  }
   ctx.restore()}
 function drawBoostHUD(cw,ch){if(!BOOST)return;const B=BOOST,ig=Math.min(1,B.t/B.ign),done=Math.max(0,Math.round((ball.x-B.x0)/M)),sf=B.t<B.ign?0:Math.max(0,Math.min(1,curSpeed/9000));
   if(!S.reduce&&sf>0){ctx.save();ctx.strokeStyle='rgba(220,250,255,'+(.5*sf).toFixed(2)+')';ctx.lineWidth=2;const cx=cw*.3,cy=ch/2;for(let i=0;i<46;i++){const an=h01(i+11)*Math.PI*2,ph=(performance.now()/1000*2.2+h01(i+7))%1,d0=60+ph*Math.max(cw,ch)*.7,d1=d0+40+120*sf;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*d0,cy+Math.sin(an)*d0*.6);ctx.lineTo(cx+Math.cos(an)*d1,cy+Math.sin(an)*d1*.6);ctx.stroke()}ctx.restore()}
