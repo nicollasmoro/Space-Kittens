@@ -9,6 +9,7 @@
      2. Botão "voltar" do Android (pausa / fecha menus / minimiza)
      3. window.SKAds  → vídeos com recompensa (AdMob)
      4. window.SKShop → loja de fagulhas (Google Play via RevenueCat)
+     5. window.SKOrient → tela deitada só durante a partida
 
    >>> ANTES DE PUBLICAR: preencha o bloco CONFIG abaixo. <<<
    ===================================================================== */
@@ -68,6 +69,20 @@
     // ao voltar para o app, o Android às vezes mostra as barras de novo
     App.addListener('resume', hideBars);
   }
+
+  /* ---------- orientação: deitado só durante a partida ----------
+     O app abre seguindo o sensor (menus em pé ou deitados). O jogo chama
+     window.SKOrient.set(true) ao começar a partida e set(false) ao voltar
+     para os menus (plugin SKOrientation, em OrientationPlugin.java). */
+  var Orient = plugin('SKOrientation'), oCur = null;
+  window.SKOrient = {
+    set: function (lock) {
+      if (!Orient || oCur === lock) return;
+      oCur = lock;
+      var p = lock ? Orient.lockLandscape() : Orient.unlock();
+      if (p && p.catch) p.catch(function (e) { oCur = null; log('orientação', e); });
+    }
+  };
 
   /* ---------- 3. anúncios premiados (AdMob) ---------- */
   var AdMob = plugin('AdMob');
