@@ -5,6 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d1a">
 <title>Space Kittens</title>
+<script>
+/* Versão do jogo e aviso de erro na tela.
+ * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
+ * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
+ * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
+window.SK_VER='1.04';
+(function(){
+  var list=[],box=null;
+  function show(){
+    if(!document.body){document.addEventListener('DOMContentLoaded',show);return}
+    if(!box){box=document.createElement('div');box.id='skErr';
+      box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483646;max-width:min(92vw,560px);max-height:40vh;overflow:auto;background:rgba(120,16,32,.94);color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.5);white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text';
+      box.addEventListener('click',function(){box.style.display='none'});
+      document.body.appendChild(box)}
+    box.style.display='block';
+    box.textContent='Erro no jogo (v'+window.SK_VER+'). Tire um print e mande:\n'+list.join('\n')+'\n(toque para fechar)';
+  }
+  window.skErr=function(e,where,line,col){
+    try{
+      var msg=(e&&e.message)||String(e),st=(e&&e.stack)?String(e.stack).split('\n').slice(0,3).join(' | '):'';
+      var t='• '+(where?'['+where+'] ':'')+msg+(line?' (linha '+line+(col?':'+col:'')+')':'')+(st&&!line?' — '+st:'');
+      if(list.length<5&&list.indexOf(t)<0){list.push(t);show()}
+      if(window.console)console.error('[Space Kittens]',where||'',e);
+    }catch(_){}
+  };
+  addEventListener('error',function(ev){if(ev&&ev.target&&ev.target!==window&&ev.target.tagName){return}window.skErr(ev.error||ev.message,'',ev.lineno,ev.colno)});
+  addEventListener('unhandledrejection',function(ev){window.skErr(ev.reason,'promessa')});
+})();
+</script>
 <script src="native-bridge.js"></script>
 <script src="moonkit-intro.js"></script>
 <style>
@@ -184,6 +213,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #menu #modeInfo{font-size:12px;text-align:center;margin:-4px 0 0}#menu #modeInfo:empty{display:none}
 #menu #playBtn{width:100%;height:58px;font-size:22px;letter-spacing:1px;border-radius:999px;padding:0}
 #menu .mn-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#menu .mn-ver{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom));font-size:11px;color:#FBF6EC;opacity:.4;pointer-events:none}
 #menu .chip{display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 8px;font-weight:800;font-size:14px;color:var(--ink);white-space:nowrap;margin:0}
 #menu .chip small{font-weight:600;color:var(--muted);font-size:12px}
 #menu .chip .ci{font-size:14px}#menu .chip-st{color:#ffd24d!important}#menu .chip-st .ci{color:#ffd24d}
@@ -408,6 +438,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <button id="mBoost" class="boostBtn hidden"></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
+      <span class="mn-ver">v1.04</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -483,6 +514,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <div id="settings" class="overlay hidden"><div class="panel" id="panel"></div></div>
 
 <script>
+/* safe(): roda um passo da inicialização sem deixar um erro nele derrubar o resto (o botão Jogar sempre funciona); o erro aparece na caixinha da tela */
+function safe(fn,where){try{return fn()}catch(e){if(window.skErr)window.skErr(e,where);else if(window.console)console.error(e)}}
 /* ---------- idioma (pt/en): textos trocados por L(pt,en); muda pelo menu Ajustes (recarrega a página) ---------- */
 const LANG=(()=>{try{const o=JSON.parse(localStorage.getItem('flip_settings')||'{}');if(o.lang)return o.lang}catch(e){}return /^pt/i.test(navigator.language||'pt')?'pt':'en'})();
 const TX=(p,e)=>LANG==='en'?e:p;
@@ -498,7 +531,12 @@ const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d');let bpr=.5,
 const H=400,TOP=40,BOT=360,BR=12,M=20,BIO_LEN=800*M;
 
 /* ---------- armazenamento ---------- */
-const store={get(k,d){try{const v=localStorage.getItem('flip_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flip_'+k,JSON.stringify(v))}catch(e){}}};
+// save tolerante: se um valor salvo por uma versão antiga vier vazio ou de outro tipo, usa o padrão em vez de quebrar
+const store={get(k,d){try{const v=localStorage.getItem('flip_'+k);if(v==null)return d;const x=JSON.parse(v);if(x==null)return d;
+  if(Array.isArray(d))return Array.isArray(x)?x:d;
+  if(d&&typeof d==='object')return (typeof x==='object'&&!Array.isArray(x))?x:d;
+  if(typeof d==='number'&&typeof x!=='number'){const n=Number(x);return isFinite(n)?n:d}
+  return x}catch(e){return d}},set(k,v){try{localStorage.setItem('flip_'+k,JSON.stringify(v))}catch(e){}}};
 const S=Object.assign({daily:false,zen:false,speed:1,reduce:false,contrast:false,sound:true,music:true,ghost:false,quality:'auto',orient:'auto',tips:true},store.get('settings',{}));
 let totalSparks=store.get('sparks',0),runsTotal=store.get('runs',0);
 /* ---------- árvore de habilidades ---------- */
@@ -786,7 +824,7 @@ function laneSparkY(s){return s.side==='floor'?laneF(s.x,s.lane)-BR:laneC(s.x,s.
 function starY(st){if(st.lane){return st.side==='floor'?laneF(st.x,st.lane)-st.tipOff:laneC(st.x,st.lane)+st.tipOff}return st.y}
 function updStars(){const e=$('wstars');if(!e||!ball)return;if(HARD){e.textContent='';return}const w=Math.floor(ball.x/BIO_LEN);if(w>=STAR_W){e.textContent='';return}let n=0;for(let k=0;k<3;k++)if(starGot.has(starKey(w,k)))n++;e.textContent='★ '+n+'/3';e.style.color=n===3?'#6dff8a':'#ffd24d'}
 function updStarTot(){const e=$('starTot');if(e)e.innerHTML='<span class="ci">★</span>'+starGot.size+' / '+(STAR_W*3)+TX(' <small>Estrelas</small>',"<small>Stars</small>")}
-setTimeout(updStarTot,0);
+setTimeout(()=>safe(updStarTot,'estrelas'),0);
 let obs,sparks,winds,pus,R,RW,RP,Rmain,patK=null,lastEnd,lastReq,windCur,nextPU;
 const PU={
   shield:{name:TX('ESCUDO',"SHIELD"),desc:TX('aguenta uma batida',"takes one hit"),c:'#5ab0ff',dur:0},
@@ -1166,7 +1204,7 @@ function resize(){
   else{scale=Math.min(ch/H,cw/560);W=cw/scale;offY=(ch-H*scale)/2;offX=0}
   const hn=document.getElementById('hint');if(hn)hn.textContent=PORT?TX('toque para inverter ↔',"tap to flip ↔"):TX('toque para inverter ↕',"tap to flip ↕");
 }
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);safe(resize,'tela');
 /* ---------- só horizontal: pede para girar o celular ---------- */
 const TOUCHDEV=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 // Dentro do app do Claude o jogo roda numa moldura (iframe) e a tela do app pode não girar junto com o celular.
@@ -1214,9 +1252,9 @@ function loadRecords(){
   ghost=S.daily?store.get('ghost_'+rk,null):null;
   lastDeath=S.daily?store.get('death_'+rk,null):null;
   const lbl=(assisted()?TX('Recorde assistido: ',"Assisted record: "):TX('Recorde: ',"Record: "))+best+' m';
-  $('best').textContent=lbl;$('menuBest').textContent=lbl;updBoost();
+  $('best').textContent=lbl;$('menuBest').textContent=lbl;safe(updBoost,'propulsor');
 }
-loadRecords();
+safe(loadRecords,'recorde');
 
 const ui={worlds:$('worlds'),hud:$('hud'),menu:$('menu'),over:$('over'),pause:$('pause'),settings:$('settings'),tree:$('tree'),coll:$('coll')};
 function showOnly(...ids){for(const k of ['menu','over','pause'])ui[k].classList.toggle('hidden',!ids.includes(k))}
@@ -3140,7 +3178,7 @@ const HELMS=[
 const CAT_SETS={b:BREEDS,s:SUITS,h:HELMS,t:null,c:null};
 let owned=Object.assign({b:['orange'],s:['classic'],h:['bubble'],t:['jet','none'],c:['cyan']},store.get('owned',{})),look=Object.assign({b:'orange',s:'classic',h:'bubble',t:'jet',c:'cyan'},store.get('look',{}));
 const mkLook=l=>({b:BREEDS.find(q=>q.id===l.b)||BREEDS[0],s:SUITS.find(q=>q.id===l.s)||SUITS[0],h:(HELMS.find(q=>q.id===l.h)||HELMS[0]).id,t:l.t||'jet',c:l.c||'cyan'});
-if(!owned.b.includes('mine')){owned.b.push('mine');if(look.b==='orange')look.b='mine';store.set('owned',owned);store.set('look',look)}
+safe(()=>{if(!owned.b.includes('mine')){owned.b.push('mine');if(look.b==='orange')look.b='mine';store.set('owned',owned);store.set('look',look)}},'coleção');
 let LOOK=mkLook(look);
 const isDark=c=>{const v=parseC(c);return v[0]*.3+v[1]*.59+v[2]*.11<110};
 
@@ -4393,8 +4431,8 @@ function frame(now){
   if(state==='menu'&&!obs){resetWorld()}
   render();requestAnimationFrame(frame);
 }
-if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}
-newSeed();resetWorld();gen(4000);
+safe(()=>{if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}},'desafio');
+safe(()=>{newSeed();resetWorld();gen(4000)},'cenário do menu');
 requestAnimationFrame(frame);
 
 /* ---------- entrada ---------- */
@@ -4471,13 +4509,13 @@ function updModeSw(){const ds=dailyState(),dl=String(now0.getDate()).padStart(2,
   else if(S.daily)mi.innerHTML=TX('<div class="mi-grid"><span><i>🎯</i>1 chance por dia</span><span><i>🌍</i>',"<div class=\"mi-grid\"><span><i>🎯</i>1 try per day</span><span><i>🌍</i>")+DAILY_WORLDS+TX(' mundos sem morrer</span><span><i>💀</i>Bem mais difícil</span><span class="gold"><i>✦</i>Faíscas ×1,5</span></div>'," worlds without dying</span><span><i>💀</i>Much harder</span><span class=\"gold\"><i>✦</i>Sparks ×1.5</span></div>");
   else mi.innerHTML='';}
 for(const [id,v] of [['mRand',false],['mDaily',true]])$(id).addEventListener('click',()=>{if(v&&dailyState()){updModeSw();$('modeInfo').classList.remove('shake');void $('modeInfo').offsetWidth;$('modeInfo').classList.add('shake');tone(200,.12,'square',.05);return}S.daily=v;store.set('settings',S);updModeSw();loadRecords();if(state==='menu'){newSeed();resetWorld();gen(camX+4000)}tone(v?520:700,.06,'triangle',.05)});
-updModeSw();
+safe(updModeSw,'modo');
 if($('starts'))$('starts').addEventListener('change',e=>{S.startAt=+e.target.value;store.set('settings',S)});
-buildStarts();
+safe(buildStarts,'fases');
 const COLX=[42,91,140],ROWH=78;let sel=null,tBr=-1;
 const treeMobile=()=>matchMedia('(max-width:620px)').matches;
 function nodeState(k){const L=lv(k.id);if(!k.inf&&L>=k.max)return'max';if(k.req&&!lv(k.req))return'locked';return totalSparks>=costOf(k,L)?'can':'poor'}
-function updSpk(){updBoost();document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>{if(b.classList.contains('navT'))b.innerHTML=TX('<i>★</i><b>Habilidades</b><small>✦ ',"<i>★</i><b>Skills</b><small>✦ ")+totalSparks+TX(' para gastar</small>'," to spend</small>");else b.textContent=TX('★ Habilidades · ✦ ',"★ Skills · ✦ ")+totalSparks})}
+function updSpk(){safe(updBoost,'propulsor');document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>{if(b.classList.contains('navT'))b.innerHTML=TX('<i>★</i><b>Habilidades</b><small>✦ ',"<i>★</i><b>Skills</b><small>✦ ")+totalSparks+TX(' para gastar</small>'," to spend</small>");else b.textContent=TX('★ Habilidades · ✦ ',"★ Skills · ✦ ")+totalSparks})}
 // posição dos nós: com espaço, a árvore fica deitada (cresce para a direita); em tela estreita, em pé
 function treeLay(nodes){
   const cw=Math.max(200,($('tCats').clientWidth||600)-24),T=Math.max(...nodes.map(k=>k.t));
@@ -4530,7 +4568,7 @@ function updUpg(){const b=$('oUpg');if(!b)return;const n=SK.filter(k=>nodeState(
 $('oUpg').addEventListener('click',openTree);
 $('tClose').addEventListener('click',closeTree);
 document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>b.addEventListener('click',openTree));
-updSpk();
+safe(updSpk,'faíscas');
 /* ---------- tela de coleção ---------- */
 let cTab='b',cSel=null,cAnim=0;
 const powerLv=()=>SK.reduce((a,k)=>a+lv(k.id),0);
@@ -4596,10 +4634,10 @@ $('shClose').addEventListener('click',()=>{$('shop').classList.add('hidden');upd
 $('shGrid').addEventListener('click',e=>{const b=e.target.closest('.shcard');if(b)shopBuy(b.dataset.id)});
 $('shNoAds').addEventListener('click',()=>{if(!noAds())shopBuy(NOADS.id)});
 $('shRestore').addEventListener('click',shopRestore);
-updShopBtns();setTimeout(updShopBtns,1500);
+safe(updShopBtns,'loja');setTimeout(()=>safe(updShopBtns,'loja'),1500);
 $('gClose').addEventListener('click',()=>{$('guide').classList.add('hidden');updGuideBtn()});
 $('gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gdTab=b.dataset.gt;renderGuide()});
-updGuideBtn();
+safe(updGuideBtn,'guia');
 
 /* ---------- app nativo: ganchos usados por native-bridge.js ---------- */
 // atualiza os botões da loja quando o app termina de carregar os produtos
@@ -4621,7 +4659,7 @@ window.SKBack=()=>{
 };
 
 }
-checkRot();
+safe(checkRot,'girar');
 </script>
 </body>
 </html>
