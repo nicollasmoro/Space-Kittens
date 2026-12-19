@@ -1,11 +1,19 @@
 package com.nicollasmoro.spacekittens;
 
+import android.os.Bundle;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // plugin do próprio app: deixa o jogo travar a tela deitada só durante a partida
+        registerPlugin(OrientationPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+
     // Tela cheia de jogo: esconde a barra de status e a de navegação.
     // O jogador pode puxar da borda para ver as barras por um instante; elas somem de novo sozinhas.
     @Override

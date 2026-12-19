@@ -4349,9 +4349,11 @@ function render(){
 }
 
 /* ---------- laço ---------- */
-let last=performance.now(),lastDist=-1,lastSpk=-1,menuX=0;
+let last=performance.now(),lastDist=-1,lastSpk=-1,menuX=0;let orientWant=null;
 function frame(now){
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
+  // app Android: tela deitada só durante a partida (e ao pedir para começar); nos menus segue o sensor
+  {const ow=(state!=='menu'&&state!=='dead')||wantStart||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
   MZ.mode=state==='play'||state==='paused'||state==='second'?(boss?'boss':'play'):'menu';
   if(state==='second'&&!adBusy&&!$('second').classList.contains('hidden')){scT-=rdt;$('scBar').style.transform='scaleX('+Math.max(0,scT/6).toFixed(3)+')';if(scT<=0){$('second').classList.add('hidden');state='play';endRun(true)}}
   if(state==='play'&&S.quality==='auto'&&!document.hidden){perfAcc+=rdt;perfN++;if(perfN>=90){if(perfAcc/perfN>1/50&&autoLvl<2){autoLvl++;resize()}perfAcc=0;perfN=0}}
