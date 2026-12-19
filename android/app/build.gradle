@@ -14,8 +14,8 @@ android {
         applicationId "com.nicollasmoro.spacekittens"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 103
-        versionName "1.03"
+        versionCode 104
+        versionName "1.04"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -72,3 +72,14 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Copia o jogo (pasta www) para dentro do app em todo build, para o bundle nunca sair com
+// o código antigo, mesmo se o `npx cap sync android` for esquecido. Os arquivos que o
+// Capacitor cria lá dentro (cordova.js etc.) continuam; o `npx cap sync android` ainda é
+// preciso quando mudar plugin ou a configuração do Capacitor.
+def skWebSrc = rootProject.file('../www')
+tasks.register('copyWebGame', Copy) {
+    from skWebSrc
+    into file('src/main/assets/public')
+}
+preBuild.dependsOn 'copyWebGame'
