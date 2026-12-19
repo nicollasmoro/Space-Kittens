@@ -95,14 +95,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tree-wrap{width:min(1240px,100%);display:flex;flex-direction:column;gap:8px;text-align:left;margin:auto 0}
 .tree-head{display:flex;align-items:center;gap:14px}.tree-head h2{flex:1}
 .bal{font-weight:900;font-size:22px;color:var(--gold)}
-.tcards{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:4px;justify-content:center}
 .tlv{color:var(--muted);font-size:14px;font-weight:700}
 .tinfo{position:sticky;bottom:0;box-shadow:0 -8px 24px #0009}
 .node.inf{border-style:dashed;border-width:3px}
 .node sup{font-size:8px;font-weight:900;margin-left:1px;vertical-align:top}
 .nv{font-size:10px;font-weight:800;color:#ffd84d}.node.max .nv{color:#0b0d1a}
-.tcard{flex:0 0 196px;background:#151a36;border-radius:16px;padding:8px 6px 2px;border-top:3px solid var(--bc)}
-.tname{font-weight:900;font-size:15px;color:var(--bc);text-align:center}
 .tarea{position:relative;width:182px;margin:0 auto}
 .tarea svg{position:absolute;inset:0;width:182px}
 .node{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;border:3px solid var(--bc);background:#0b0d1a;color:#fff;font:900 15px Rubik,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;line-height:1}
@@ -231,24 +228,46 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 }
 @media(max-width:380px){.tree-head h2{font-size:22px}.tree-head .tclose{padding:8px 14px;min-height:38px;font-size:14px}.tree-head .demo{min-height:32px;padding:4px 10px;font-size:12px}}
 
+/* ---------- propulsor ultrassônico (menu e fim de corrida) ---------- */
+.boostBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:40px;border:2px solid rgba(124,247,255,.6);background:linear-gradient(90deg,rgba(124,247,255,.14),rgba(178,107,255,.18));color:#e8fbff;border-radius:999px;padding:4px 16px;font:800 15px Rubik,sans-serif;cursor:pointer;text-align:left;line-height:1.15}
+.boostBtn i{font-style:normal;font-size:20px}.boostBtn span{display:flex;flex-direction:column}.boostBtn small{font-size:11px;font-weight:700;color:var(--muted)}
+.boostBtn b{color:var(--gold);white-space:nowrap;margin-left:auto}
+.boostBtn:disabled{opacity:.55;cursor:default}
+.boostBtn:not(:disabled):hover{border-color:#7cf7ff;box-shadow:0 0 18px rgba(124,247,255,.35)}
+#over .boostBtn{width:auto;max-width:360px;margin:2px auto 0}
+@media(max-height:520px){.boostBtn{min-height:34px;font-size:13px;padding:2px 14px}.boostBtn i{font-size:16px}.boostBtn small{font-size:10px}}
+/* ---------- habilidades: categorias que abrem a árvore; saldo de faíscas sempre visível ---------- */
+#tree .tree-head{position:sticky;top:0;z-index:5;background:#0b0d1a;border-radius:0 0 16px 16px;padding:8px 12px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+/* o cabeçalho gruda no topo da tela (o valor negativo desconta o espaço interno da tela de habilidades) */
+#tree .tree-head{top:-24px}@media(max-height:520px){#tree .tree-head{top:-14px}}@media(max-width:620px){#tree .tree-head{top:-12px}}
+#tree .tinfo.off{display:none}
+@media(max-height:520px){.tch{min-height:40px;padding:5px 12px}.tcats{gap:5px}}
+#tree .tree-head .bal{background:rgba(255,216,77,.12);border:1px solid rgba(255,216,77,.45);border-radius:999px;padding:3px 14px;white-space:nowrap}
+.tcats{display:flex;flex-direction:column;gap:6px;width:100%;max-width:1000px;margin:0 auto}
+.tcat{background:#151a36;border-radius:14px;border-left:4px solid var(--bc);scroll-margin-top:74px;scroll-margin-bottom:84px}
+@media(max-width:620px){.tcat{scroll-margin-top:112px}}
+.tch{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:46px;background:none;border:0;color:#fff;font:inherit;cursor:pointer;text-align:left;border-radius:12px}
+.tch:hover{background:rgba(255,255,255,.04)}
+.tch .tcn{font-weight:900;font-size:15px;color:var(--bc);flex:0 0 auto;min-width:118px}
+.tch .tcbar{flex:1 1 auto;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;min-width:30px}
+.tch .tcbar i{display:block;height:100%;background:var(--bc);border-radius:3px}
+.tch .tcc{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.tch .tcav{font-size:11px;font-weight:800;color:#0b0d1a;background:var(--gold);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tch .tcv{font-size:13px;color:var(--muted);transition:transform .2s;flex:0 0 auto}
+.tcat.on .tcv{transform:rotate(180deg)}
+.tcat.on .tch{border-bottom:1px solid rgba(255,255,255,.07);border-radius:12px 12px 0 0}
+.tbody{padding:6px 6px 10px;overflow-x:auto;animation:tOpen .22s ease-out}
+@keyframes tOpen{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.tbody .tarea{position:relative;margin:0 auto}
+.tbody .tarea svg{position:absolute;left:0;top:0}
+.tarea.hz .nlabel{width:88px}
+@media(max-width:620px){.tch .tcn{min-width:0;font-size:14px}.tch{gap:8px;padding:8px 10px}.tch .tcav{font-size:10px;padding:2px 6px}}
+@media(max-width:380px){.tch .tcbar{display:none}}
 /* ---------- habilidades no celular ---------- */
-.ttabs{display:none}
 @media(max-width:620px){
   #tree{padding:12px 10px 0}
   #tree .tree-wrap{margin:0;width:100%}
-  .ttabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .ttabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--muted);font:inherit;cursor:pointer;min-width:0}
-  .ttabs button b{font-size:11.5px;letter-spacing:-.2px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:flex;align-items:center;gap:4px}
-  .ttabs button small{font-size:10.5px;font-weight:700;opacity:.8}
-  .ttabs button.on{background:color-mix(in srgb,var(--bc) 18%,transparent);border-color:var(--bc);color:#fff}
-  .ttabs button.on b{color:var(--bc)}
-  @media(max-width:330px){.ttabs button b{font-size:10.5px}}
-  .ttabs .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold);display:inline-block}
-  .tcards{display:block}
-  .tcard{display:none;width:100%;padding:10px 8px 16px}
-  .tcard.on{display:block}
-  .tcard .tname{font-size:17px;margin-bottom:10px}
-  .tcard .nlabel{background:#151a36;padding:1px 4px}
+  .tcat .nlabel{background:#151a36;padding:1px 4px}
   .tinfo{position:sticky;bottom:0;margin:0 -10px;border-radius:18px 18px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;gap:10px;border-top:1px solid rgba(255,255,255,.1)}
   .ti-text{min-width:0;font-size:13.5px}
   .tinfo .buy{width:100%;min-height:46px;font-size:16px;border-radius:999px}
@@ -387,6 +406,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <div class="modeSw"><button id="mRand">🎲 Modo Normal</button><button id="mDaily">🔥 Desafio Diário <span id="dayLbl"></span></button></div>
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
+      <button id="mBoost" class="boostBtn hidden"></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
@@ -403,6 +423,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <div id="oDist" class="big"></div>
       <div id="oMsg"></div><div id="oKill" class="ov-kill hidden"></div><button id="oDbl" class="adBtn adDbl hidden"></button><button id="oUpg" class="upgBtn"></button>
       <div class="overBtns"><button id="againBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR DE NOVO</span></button><button class="ovHome homeBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5V19a1.5 1.5 0 0 0 1.5 1.5h3V15h3v5.5h3A1.5 1.5 0 0 0 18 19v-8.5" fill="currentColor"/></svg><span>Menu</span></button></div>
+      <button id="oBoost" class="boostBtn hidden"></button>
     </div>
     <div class="ov-stats">
       <div class="st st-bio" id="oBio"></div>
@@ -427,8 +448,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 <div id="tree" class="overlay hidden"><div class="tree-wrap">
   <div class="tree-head"><h2>Habilidades</h2><div class="tlv" id="tLv"></div><div class="bal">✦ <b id="tBal">0</b></div><button class="gear skillsBtn tclose shopBtn shPlus hidden" aria-label="Loja">+ ✦</button><button id="tClose" class="gear skillsBtn tclose">Fechar</button></div>
-  <div id="tTabs" class="ttabs"></div>
-  <div id="tCards" class="tcards"></div>
+  <div id="tCats" class="tcats"></div>
   <div id="tInfo" class="tinfo"></div>
 </div></div>
 
@@ -679,7 +699,13 @@ function terrBase(x){
 let LV=0,curLv=null,CEN=null,stretches=[],lvSlide=0,lvDir=0,lvMiss=new Set();
 function lvTerr(lv,x){const q=0;if(lv===1)return{f:30+42*Math.sin(x*.0021+q)**2,c:14+26*Math.sin(x*.0015+1+q)**2};return{f:16+30*Math.sin(x*.0029+2+q)**2,c:22+36*Math.sin(x*.0036+q)**2}}
 function terrAt(x){const r=terrAt0(x);if(ARENA&&x>ARENA.a0-320&&x<ARENA.a1+320){const a=Math.max(0,Math.min(1,(x-(ARENA.a0-320))/300,(ARENA.a1+320-x)/300)),k=a*a*(3-2*a);return{f:r.f*(1-k),c:r.c*(1-k)}}return r}
-function terrAt0(x){const t=LV?lvTerr(LV,x):terrC(x);for(const b of branches){if(x<b.x0-280||x>b.x1+280)continue;const a=Math.max(0,Math.min(1,(x-(b.x0-280))/230,(b.x1+280-x)/230)),k=a*a*(3-2*a);return{f:t.f*(1-k),c:t.c*(1-k)}}return t}
+function terrAt0(x){let t=LV?lvTerr(LV,x):terrC(x);{const k=connFlat(x);if(k>0)t={f:t.f*(1-k),c:t.c*(1-k)}}if(LV===0&&SECRETS.length)t=secTerr(x,t);for(const b of branches){if(x<b.x0-280||x>b.x1+280)continue;const a=Math.max(0,Math.min(1,(x-(b.x0-280))/230,(b.x1+280-x)/230)),k=a*a*(3-2*a);return{f:t.f*(1-k),c:t.c*(1-k)}}return t}
+function secTerr(x,t){for(const z of SECRETS){if(x<z.x0-300||x>z.x1+300)continue;
+  const a=Math.max(0,Math.min(1,(x-(z.x0-290))/230,(z.x1+290-x)/230)),k=a*a*(3-2*a),b=Math.max(0,Math.min(1,(x-z.x0)/70,(z.x1-x)/70)),e=b*b*(3-2*b);
+  const f=t.f*(1-k)+(z.side==='floor'?SEC_H*e:0),c=t.c*(1-k)+(z.side==='ceil'?SEC_H*e:0);return{f,c}}return t}
+// as entradas do céu e do subsolo (e as saídas de volta ao centro) ficam sempre em chão e teto retos:
+// em volta delas o terreno se aplaina (nunca uma rampa ou superfície diagonal embaixo da abertura)
+function connFlat(x){const w=Math.floor(x/BIO_LEN);let k=0;for(let i=w-1;i<=w;i++)for(const cx of connsFor(i)){const a0=cx-100,a1=cx+720;if(x<a0-230||x>a1+230)continue;const a=Math.max(0,Math.min(1,(x-(a0-230))/230,(a1+230-x)/230));k=Math.max(k,a*a*(3-2*a))}return k}
 function getArrays(){return{obs,sparks,pus,pads,drops,stars,branches,mines,holes}}
 function setArrays(A){obs=A.obs;sparks=A.sparks;pus=A.pus;pads=A.pads;drops=A.drops;stars=A.stars;branches=A.branches;mines=A.mines||[];holes=A.holes||[]}
 let LAYS={},CENA=null,CONN=new Map();
@@ -688,7 +714,7 @@ function connsFor(wI){if(CONN.has(wI))return CONN.get(wI);const r=[];if(wI>=1&&w
 function connNear(x){for(let w=Math.floor(x/BIO_LEN)-1;w<=Math.floor(x/BIO_LEN);w++)for(const cx of connsFor(w))if(x>cx-500&&x<cx+800)return true;return false}
 // fim da área livre depois das passagens: a última saída fica em cx+625; depois dela há pelo menos ~1,5 s de corrida sem obstáculos
 const connEnd=cx=>cx+625+Math.max(525,baseSpeed(cx)*1.5);
-function connHit(a,b){for(let w=Math.floor(a/BIO_LEN)-1;w<=Math.floor(b/BIO_LEN)+1;w++)for(const cx of connsFor(w)){const e=connEnd(cx);if(b>cx-350&&a<e)return e}return 0}
+function connHit(a,b){for(let w=Math.floor(a/BIO_LEN)-1;w<=Math.floor(b/BIO_LEN)+1;w++)for(const cx of connsFor(w)){const e=connEnd(cx);if(b>cx-350&&a<e)return e}for(const z of SECRETS){const e=z.x1+380;if(b>z.x0-380&&a<e)return e}return 0}
 function syncActive(){if(LV)LAYS[LV].A=getArrays();else CENA=getArrays()}
 function switchLayer(to){syncActive();setArrays(to?LAYS[to].A:CENA);LV=to;ball.lane=0;missiles=[];blackOn=0}
 function terrC(x){
@@ -701,6 +727,8 @@ const floorY=x=>BOT-terrAt(x).f,ceilY=x=>TOP+terrAt(x).c;
 function rampHit(a,b){for(const s of terr){const r0=s.x1-s.rl/2-14,r1=s.x1+s.rl/2+14;if(r0>b)break;if(r1>a&&r0<b)return r1}return 0}
 
 /* ---------- mundo ---------- */
+// passagens secretas: aparecem quando o gatinho pega o MINI; só dá para entrar pequenininho (ver spawnSecret)
+let SECRETS=[],secIn=null;const SEC_H=78,SEC_S=24;
 let mines=[],holes=[],pads=[],drops=[],branches=[],stars=[],brDone=new Set(),brFr={},brFail=new Set(),starPl=new Set(),starsRun=0;
 let starGot=new Set(store.get('stars3',[]));
 let seenW=new Set(store.get('seenW3',[0]));seenW.add(0);let runLegit=true;
@@ -772,7 +800,7 @@ const PU={
   star:{name:TX('ENERGIA DA ESTRELA',"STAR ENERGY"),desc:TX('invencível: destrói tudo pelo caminho',"invincible: destroys everything in its path"),c:'#ffe066',dur:8}
 };
 const PU_POOL=['shield','magnet','comet','clock','laser','laser','nova','mini','x2','star','star'];
-function resetWorld(){CONN=new Map();mines=[];holes=[];CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
+function resetWorld(){SECRETS=[];secIn=null;CONN=new Map();mines=[];holes=[];CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
 function genWinds(limit){
   while(windCur<limit){
     const x0=windCur+(50+RW()*65)*M,len=(28+RW()*28)*M;
@@ -792,7 +820,7 @@ const speedAt=x=>{const m=mAt(x);return baseSpeed(x)*windF(x)*S.speed*(m.sw?1+m.
 
 function gen(limit){
   syncActive();const sl=LV;setArrays(CENA);LV=0;
-  try{gen0(limit);CENA=getArrays();for(const lv of [1,-1])genL(lv,limit)}
+  try{gen0(limit);secClean();CENA=getArrays();for(const lv of [1,-1])genL(lv,limit)}
   finally{LV=sl;setArrays(sl?LAYS[sl].A:CENA)}
 }
 function genL(lv,limit){
@@ -1119,6 +1147,7 @@ let combo=0,perfects=0,sparksRun=0,flipsRun=0,curBiome=0,invuln=0,hits=0,deadAt=
 let particles=[],pops=[],trail=[],rec=[],recAcc=0,ghost=null,best=0,lastDeath=null,squash=0;
 let revives=0,grace=0,regenT=0,droneT=1,meowT=0,shield=0,magnetT=0,cometT=0,clockT=0,rings=[],nextMile=100,puRun=0,nearRun=0;
 let missiles=[],missileT=8,blackT=30,blackOn=0,blackA=0,curDanger=0,maxDanger=0;
+let BOOST=null,boostReq=false;const BOOST_COST=100,BOOST_REC=5000;
 let secondUsed=false,scN=0,scT=0,SUCK0x=0,SUCK=null,laserT=0,fireCd=0,shots=[],miniT=0,doubleT=0,catScale=1,starT=0,starNote=0,starNoteT=0,warpT=0;
 let W=700,scale=1,dpr=1,offY=0,offX=0,PORT=false;
 // transformação base: horizontal normal ou girada 90° (celular em pé: o gatinho corre para cima)
@@ -1185,7 +1214,7 @@ function loadRecords(){
   ghost=S.daily?store.get('ghost_'+rk,null):null;
   lastDeath=S.daily?store.get('death_'+rk,null):null;
   const lbl=(assisted()?TX('Recorde assistido: ',"Assisted record: "):TX('Recorde: ',"Record: "))+best+' m';
-  $('best').textContent=lbl;$('menuBest').textContent=lbl;
+  $('best').textContent=lbl;$('menuBest').textContent=lbl;updBoost();
 }
 loadRecords();
 
@@ -1200,6 +1229,7 @@ function banner(i,portal){
 
 function start(){
   if(isPortrait()){wantStart=true;checkRot();return}
+  BOOST=null;
   if(S.daily&&dailyState()){S.daily=false;store.set('settings',S);updModeSw()}
   dailyWin=false;if(store.get('tipsReplay',null))store.set('tipsReplay',null);
   runStart=(S.daily?dailyStartWorld():DEV_START_SEL?Math.min(NW-1,S.startAt||0):0)*BIO_LEN;dailyGoal=runStart+DAILY_WORLDS*BIO_LEN;
@@ -1223,11 +1253,63 @@ function start(){
   $('combo').textContent='';banner(curBiome);starsRun=0;ball.lane=0;ball.sw=-1;updStars();
   $('hint').classList.toggle('hidden',runsTotal>=3);tutStart();
   tone(520,.12,'triangle',.1,1.5);
+  if(boostReq){boostReq=false;if(canBoost()){const m=boostM();totalSparks-=BOOST_COST;store.set('sparks',totalSparks);updSpk();
+    BOOST={x0:ball.x,x1:ball.x+m*M,m,t:0,ign:.6,dur:Math.min(4.2,1.5+.45*m/1000),boom:false};$('banner').classList.add('hidden');$('hint').classList.add('hidden');tone(90,.6,'sawtooth',.06,2.5);nz(.6,.08,'lowpass',200,1400)}}
   if(Math.random()<(SKV.startpu||0)){const pl=['shield','magnet','comet','clock','laser','mini','x2','star'];activatePU(pl[Math.floor(Math.random()*pl.length)],ball.x,ball.y)}
 }
+/* ---------- propulsor ultrassônico ----------
+   liberado pelo recorde do modo normal: a cada 5.000 m de recorde, o propulsor avança 1.000 m (5 mil → 1 mil, 10 mil → 2 mil...).
+   oferecido ao iniciar e ao reiniciar, custa BOOST_COST faíscas. Durante o avanço o gatinho não pega faíscas nem power-ups e não bate em nada. */
+function boostM(){return Math.floor(best/BOOST_REC)*1000}
+function canBoost(){return !S.daily&&boostM()>0&&totalSparks>=BOOST_COST}
+function updBoost(){for(const id of ['mBoost','oBoost']){const b=$(id);if(!b)continue;const m=boostM(),show=!S.daily&&m>0;b.classList.toggle('hidden',!show);if(!show)continue;
+  const ok=totalSparks>=BOOST_COST;b.disabled=!ok;
+  b.innerHTML='<i>🚀</i><span>'+TX('Propulsor ultrassônico',"Ultrasonic thruster")+'<small>'+TX('começa '+fmtN(m)+' m à frente','starts '+fmtN(m)+' m ahead')+(ok?'':TX(' · faltam ✦ '+(BOOST_COST-totalSparks),' · ✦ '+(BOOST_COST-totalSparks)+' short'))+'</small></span><b>✦ '+BOOST_COST+'</b>'}}
+function startBoost(){if(!canBoost())return;boostReq=true;start()}
+$('mBoost').addEventListener('click',()=>{if(state==='menu'){audio();startBoost()}});
+$('oBoost').addEventListener('click',()=>{if(state==='dead'&&performance.now()-deadAt>350){audio();startBoost()}});
+const easeIO=e=>e<.5?4*e*e*e:1-Math.pow(-2*e+2,3)/2;
+function boostUpd(h){
+  const B=BOOST;B.t+=h;const mid=(floorY(ball.x)+ceilY(ball.x))/2;ball.vy=0;
+  if(B.t<B.ign){
+    // ignição: o gatinho sobe para o meio do túnel e o motor acende
+    ball.y+=(mid-ball.y)*Math.min(1,h*7);curSpeed=0;
+    if(Math.random()<h*70)particles.push({k:'smoke',x:ball.x-18,y:ball.y+(Math.random()-.5)*10,vx:-60-Math.random()*90,vy:(Math.random()-.5)*50,life:.6,max:.6,c:'rgba(200,220,255,.5)',s:4+Math.random()*4,g:-.05});
+    if(!S.reduce){shakeT=Math.max(shakeT,.05);shakeM=Math.max(shakeM,1.5+3*B.t/B.ign)}
+  }else{
+    if(!B.boom){B.boom=true;ring(ball.x,ball.y,'#ffffff',260,7,.7);ring(ball.x,ball.y,'#7cf7ff',180,5,.5);if(!S.reduce){flashA=.45;flashC='#dffbff';shakeT=.4;shakeM=8}
+      tone(70,.9,'sawtooth',.09,.4);nz(.9,.2,'bandpass',3000,300,0,2);whoosh(true);vib([30,20,60])}
+    const e=Math.min(1,(B.t-B.ign)/B.dur),px=ball.x;ball.x=B.x0+(B.x1-B.x0)*easeIO(e);curSpeed=(ball.x-px)/Math.max(h,1e-4);
+    ball.y+=(mid-ball.y)*Math.min(1,h*10);
+    if(Math.random()<h*90)particles.push({k:'ember',x:ball.x-20-Math.random()*10,y:ball.y+(Math.random()-.5)*12,vx:-200-Math.random()*300,vy:(Math.random()-.5)*80,life:.4,max:.4,c:['#ffffff','#7cf7ff','#ffd84d','#ff8a3d'][Math.floor(Math.random()*4)],s:2.5+Math.random()*3,g:0});
+    if(e>=1){boostEnd();return}
+  }
+  genWinds(ball.x+W+4000);gen(ball.x+W+600);
+}
+function boostEnd(){
+  const B=BOOST;BOOST=null;ball.x=B.x1;curSpeed=speedAt(ball.x);
+  const b=brAt(ball.x);if(b){ball.lane=1;ball.y=(laneC(ball.x,1)+laneF(ball.x,1))/2}else ball.y=(floorY(ball.x)+ceilY(ball.x))/2;
+  ball.vy=0;ball.dir=1;missiles=[];missileT=Math.max(missileT,3);arrivalSafe();invuln=Math.max(invuln,1.6);
+  const mm=Math.floor((HARD?runX()-runStart:runX())/M);nextMile=Math.floor(mm/100)*100+100;
+  ring(ball.x,ball.y,'#ffffff',220,6,.6);burst(ball.x,ball.y,26,'#7cf7ff',320);if(!S.reduce){flashA=.35;flashC='#ffffff';shakeT=.3;shakeM=6}
+  pops.push({t:'+'+fmtN(B.m)+' m!',sub:TX('propulsor ultrassônico',"ultrasonic thruster"),x:ball.x+40,y:285,life:1.8,max:1.8,c:'#7cf7ff',f:30});
+  tone(110,.5,'triangle',.08,.5);[523,659,784,1047].forEach((f,i)=>bell(f,.3,.06,.06*i));
+}
+// desenho do voo: chama longa, cone de choque e contador grande
+function drawBoostFX(catX,catY,tm){if(!BOOST)return;const B=BOOST,ig=Math.min(1,B.t/B.ign),sf=B.t<B.ign?0:Math.max(0,Math.min(1,curSpeed/9000));
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const L=30+40*ig+260*sf,fy=catY,fx=catX-14,fg=ctx.createLinearGradient(fx,0,fx-L,0);fg.addColorStop(0,'rgba(255,255,255,.95)');fg.addColorStop(.25,'rgba(124,247,255,.8)');fg.addColorStop(.6,'rgba(255,138,61,.45)');fg.addColorStop(1,'rgba(255,60,30,0)');
+  const wd=(6+5*ig+4*sf)*(1+.12*Math.sin(tm*60));ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(fx,fy-wd);ctx.quadraticCurveTo(fx-L*.4,fy-wd*.7,fx-L,fy);ctx.quadraticCurveTo(fx-L*.4,fy+wd*.7,fx,fy+wd);ctx.closePath();ctx.fill();
+  if(sf>.05&&!S.reduce){ctx.strokeStyle='rgba(220,250,255,'+(.55*sf).toFixed(2)+')';for(let i=0;i<3;i++){ctx.lineWidth=3-i*.7;ctx.beginPath();ctx.ellipse(catX-6-i*16,catY,26+i*16,30+i*22,0,-1.25,1.25);ctx.stroke()}}
+  ctx.restore()}
+function drawBoostHUD(cw,ch){if(!BOOST)return;const B=BOOST,ig=Math.min(1,B.t/B.ign),done=Math.max(0,Math.round((ball.x-B.x0)/M)),sf=B.t<B.ign?0:Math.max(0,Math.min(1,curSpeed/9000));
+  if(!S.reduce&&sf>0){ctx.save();ctx.strokeStyle='rgba(220,250,255,'+(.5*sf).toFixed(2)+')';ctx.lineWidth=2;const cx=cw*.3,cy=ch/2;for(let i=0;i<46;i++){const an=h01(i+11)*Math.PI*2,ph=(performance.now()/1000*2.2+h01(i+7))%1,d0=60+ph*Math.max(cw,ch)*.7,d1=d0+40+120*sf;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*d0,cy+Math.sin(an)*d0*.6);ctx.lineTo(cx+Math.cos(an)*d1,cy+Math.sin(an)*d1*.6);ctx.stroke()}ctx.restore()}
+  const a=Math.min(1,ig*2);ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';ctx.fillStyle='#7cf7ff';ctx.font='900 14px Rubik,sans-serif';ctx.fillText(TX('🚀 PROPULSOR ULTRASSÔNICO',"🚀 ULTRASONIC THRUSTER"),cw/2,ch*.2);
+  ctx.font='900 '+Math.round(Math.min(56,cw*.07))+'px Rubik,sans-serif';ctx.fillStyle='#ffffff';ctx.shadowColor='#7cf7ff';ctx.shadowBlur=18;ctx.fillText('+'+fmtN(Math.min(B.m,done))+' m',cw/2,ch*.2+Math.min(56,cw*.07)+6);ctx.restore()}
+
 
 function endRun(died){
-  if(state!=='play'&&state!=='paused')return;TUT.on=false;TUT.hold=false;tutHide();
+  if(state!=='play'&&state!=='paused')return;BOOST=null;TUT.on=false;TUT.hold=false;tutHide();
   state='dead';deadAt=performance.now();boss=null;GD.cur=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];
   const dist=Math.floor((HARD?runX()-runStart:runX())/M);
   if(HARD){store.set(DAILY_KEY,{st:dailyWin?'win':'fail',d:dist});if(dailyWin){sparksRun+=500}}
@@ -2607,10 +2689,69 @@ function activatePU(type,px,py){
   else if(type==='comet')cometT=d.dur*DM;
   else if(type==='clock')clockT=d.dur*DM;
   else if(type==='laser'){laserT=d.dur*DM;fireCd=0}
-  else if(type==='mini')miniT=d.dur*DM;
+  else if(type==='mini'){miniT=d.dur*DM;spawnSecret()}
   else if(type==='x2')doubleT=d.dur*DM;
   else if(type==='nova')supernova();
   else if(type==='star'){starT=d.dur*DM+2*(SKV.starplus||0);starNote=0;starNoteT=0}
+}
+/* ---------- passagens secretas do MINI ----------
+   ao pegar o MINI, um bloco surge mais à frente no chão ou no teto, com um túnel estreito escavado na base.
+   grande, o gatinho passa por cima do bloco; pequenininho e colado no chão (ou no teto), ele entra no túnel.
+   lá dentro ele não volta a crescer; ao sair ganha um bônus grande mas variável de faíscas. */
+function secRange(z){return[z.x0-380,z.x1+380]}
+function secClean(){if(!SECRETS.length)return;const inZ=x=>SECRETS.some(z=>{const r=secRange(z);return x>r[0]&&x<r[1]});
+  obs=obs.filter(o=>!(inZ(o.x)||inZ(o.x+o.w)));sparks=sparks.filter(q=>q.sec||!inZ(q.x));pus=pus.filter(q=>q.got||!inZ(q.x));pads=pads.filter(q=>!inZ(q.x));
+  drops=drops.filter(q=>!inZ(q.x));mines=mines.filter(q=>!inZ(q.cx));holes=holes.filter(q=>!inZ(q.cx))}
+function spawnSecret(){
+  if(LV!==0||boss||ARENA||BOOST||ball.lane||state!=='play')return;
+  if(SECRETS.some(z=>!z.done&&z.x1>ball.x))return;
+  // procura o primeiro lugar livre à frente (longe das entradas do céu/subsolo, bifurcações, estrelas e chefes)
+  const sp=Math.max(260,curSpeed),len=Math.round(Math.max(520,Math.min(1000,sp*2))),near=Math.round(ball.x+Math.max(W*.8+420,sp*2.4)),far=ball.x+sp*9;
+  let x0=0;
+  for(let c=near;c<=Math.max(near,far);c+=300){const x1=c+len,r0=c-380,r1=x1+380,[b0,b1]=bounds(c),wI=Math.floor(c/BIO_LEN);
+    if(r0<b0+200||r1>b1-200||(wI+1)%5===0)continue;
+    let bad=false;for(let w=Math.floor(r0/BIO_LEN)-1;w<=Math.floor(r1/BIO_LEN)+1&&!bad;w++)for(const cx of connsFor(w))if(r1>cx-450&&r0<connEnd(cx)+100){bad=true;break}
+    if(bad||branches.some(b=>b.x1+300>r0&&b.x0-300<r1)||stars.some(t=>t.x>r0-60&&t.x<r1+60))continue;
+    x0=c;break}
+  if(!x0)return;
+  const x1=x0+len;miniT=Math.max(miniT,(x0+60-ball.x)/sp+1.2);  // se a passagem ficou mais longe, o MINI dura o bastante para chegar nela
+  const side=Math.random()<.5?'floor':'ceil',wl=Math.min(40,linWorld(x0));
+  const z={x0,x1,side,done:false,bonus:Math.round((30+4*wl)*(1+Math.random()*.8))};
+  SECRETS.push(z);secClean();
+  const sy=side==='floor'?BOT-SEC_S/2:TOP+SEC_S/2;for(let x=x0+90;x<x1-60;x+=56)sparks.push({x,y:sy,got:false,sec:1});
+  sparks.sort((a,b)=>a.x-b.x);
+  pops.push({t:TX('PASSAGEM SECRETA À FRENTE!',"SECRET PASSAGE AHEAD!"),sub:side==='floor'?TX('entre pequenininho, colado no chão',"go in tiny, hugging the floor"):TX('entre pequenininho, colado no teto',"go in tiny, hugging the ceiling"),x:ball.x,y:115,life:2.4,max:2.4,c:'#b6ff3d',f:22});
+}
+const secF=()=>secIn.side==='floor'?BOT:TOP+SEC_S,secC=()=>secIn.side==='floor'?BOT-SEC_S:TOP;
+function secTick(br){
+  if(secIn){if(ball.x>secIn.x1)secExit();return}
+  if(LV||miniT<=0||ball.lane||!SECRETS.length)return;
+  for(const z of SECRETS){if(z.done||ball.x<z.x0-4||ball.x>z.x0+40)continue;
+    const ok=z.side==='floor'?ball.dir===1&&ball.y>=BOT-SEC_S+br-1:ball.dir===-1&&ball.y<=TOP+SEC_S-br+1;
+    if(!ok)continue;secIn=z;missileT=Math.max(missileT,2);
+    pops.push({t:TX('PASSAGEM SECRETA!',"SECRET PASSAGE!"),sub:TX('você só cresce de novo quando sair',"you only grow back when you get out"),x:ball.x,y:z.side==='floor'?150:250,life:1.6,max:1.6,c:'#b6ff3d',f:22});
+    tone(660,.1,'triangle',.07);tone(880,.1,'triangle',.07,0,.08);tone(1175,.2,'triangle',.07,0,.16);ring(ball.x,ball.y,'#b6ff3d',70,3,.4);break}
+}
+function secExit(){const z=secIn;secIn=null;z.done=true;sparksRun+=z.bonus;invuln=Math.max(invuln,.6);
+  const y=z.side==='floor'?BOT-40:TOP+40;burst(ball.x,y,30,'#ffd84d',320);burst(ball.x,y,16,'#b6ff3d',260);ring(ball.x,ball.y,'#ffd84d',160,6,.6);
+  pops.push({t:TX('TESOURO SECRETO! +',"SECRET TREASURE! +")+z.bonus+' ✦',x:ball.x,y:z.side==='floor'?140:260,life:2,max:2,c:'#ffd84d',f:28});
+  [784,988,1175,1568].forEach((f,i)=>bell(f,.35,.07,.07*i));if(!S.reduce){flashA=.3;flashC='#ffd84d'}vib([20,30,40])}
+function drawSecrets(tm){
+  if(LV||!SECRETS.length)return;
+  for(const z of SECRETS){if(z.x1<camX-100||z.x0>camX+W+100)continue;
+    const fl=z.side==='floor',open=!z.done&&(miniT>0||secIn===z),pu=.55+.45*Math.sin(tm*6),y0=fl?BOT-SEC_S-3:TOP-SURF+3,y1=fl?BOT+SURF-3:TOP+SEC_S+3,w=z.x1-z.x0;
+    ctx.save();ctx.globalAlpha=z.done&&secIn!==z?.6:1;
+    const g=ctx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,fl?'#04050b':'#0e1408');g.addColorStop(1,fl?'#0e1408':'#04050b');ctx.fillStyle=g;rr(z.x0+2,y0,w-4,y1-y0,9);ctx.fill();
+    ctx.strokeStyle=open?'rgba(182,255,61,'+(.5+.4*pu).toFixed(2)+')':'rgba(182,255,61,.28)';ctx.lineWidth=2;rr(z.x0+2,y0,w-4,y1-y0,9);ctx.stroke();
+    // luzinhas pelo túnel
+    for(let x=z.x0+24;x<z.x1-14;x+=34){ctx.fillStyle='rgba(182,255,61,'+(open?.25+.35*Math.max(0,Math.sin(tm*5-x*.03)):.15).toFixed(2)+')';ctx.fillRect(x,fl?y0+3:y1-5,8,2)}
+    if(!z.done){
+      // boca do túnel e aviso
+      const ex=z.x0+4,ey=(y0+y1)/2,eg=ctx.createRadialGradient(ex,ey,2,ex,ey,30);eg.addColorStop(0,open?'rgba(182,255,61,.7)':'rgba(182,255,61,.25)');eg.addColorStop(1,'rgba(182,255,61,0)');ctx.fillStyle=eg;ctx.fillRect(ex-30,ey-30,60,60);
+      if(open){const ly=fl?BOT-SEC_H-34+Math.sin(tm*5)*4:TOP+SEC_H+40-Math.sin(tm*5)*4;ctx.fillStyle='#b6ff3d';ctx.font='900 14px Rubik,sans-serif';ctx.textAlign='center';wtxt(fl?TX('▼ ENTRE MINI ▼',"▼ GO IN TINY ▼"):TX('▲ ENTRE MINI ▲',"▲ GO IN TINY ▲"),z.x0+40,ly)}
+    }
+    ctx.restore();
+  }
 }
 /* ---------- sprites pré-renderizados (cache) ---------- */
 const SPR=new Map();
@@ -2676,6 +2817,7 @@ function drawIcon(t,x,y,s,alpha){
 }
 
 function flip(){
+  if(BOOST)return;
   if(TUT.on&&TUT.block){tutNext();return}
   const side=ball.dir===1?'floor':'ceil';
   const near=ball.dir===1?ball.y>laneF(ball.x,ball.lane)-BR-30:ball.y<laneC(ball.x,ball.lane)+BR+30;
@@ -2709,6 +2851,7 @@ function rectDist(cx,cy,x,y,w,h){const nx=Math.max(x,Math.min(cx,x+w)),ny=Math.m
 
 function update(h){
   gameT+=h;tutUpdate(h);
+  if(BOOST){boostUpd(h);return}
   // sugado por um buraco negro: espiral até o centro, encolhendo
   if(SUCK){const q=SUCK.q;SUCK.t+=h;const e=Math.min(1,SUCK.t/.85),ee=e*e*(3-2*e);SUCK.e=ee;
     const a=SUCK.a0+SUCK.dirA*(SUCK.t*7+SUCK.t*SUCK.t*16),r=SUCK.r0*(1-ee);
@@ -2719,14 +2862,15 @@ function update(h){
     return}
   const sp=speedAt(ball.x)*(1-(SKV.pk_speed||0))*(cometT>0?1.5:starT>0?1.15:1);curSpeed=sp;ball.x+=sp*h;
   {const b=brAt(ball.x);if(b){if(!ball.lane){ball.lane=ball.y<divMid(ball.x)?1:2;const rk=ball.lane===b.risky;pops.push({t:rk?TX('ROTA ARRISCADA',"RISKY ROUTE"):TX('ROTA SEGURA',"SAFE ROUTE"),sub:rk?TX('mais faíscas e uma estrela escondida',"more sparks and a hidden star"):TX('menos obstáculos',"fewer obstacles"),x:ball.x+60,y:ball.lane===1?110:290,life:1.3,max:1.3,c:rk?'#ff8a3d':'#6dff8a',f:20});tone(rk?660:440,.15,'triangle',.07,1.5)}}else ball.lane=0}
-  const ice=iceAt(ball.x),tr=terrAt(ball.x),fl=laneF(ball.x,ball.lane),cl=laneC(ball.x,ball.lane),br=miniT>0?7:BR,hb=br*(1-.12*(SKV.diamond||0));
+  secTick(miniT>0?7:BR);
+  const ice=iceAt(ball.x),tr=terrAt(ball.x),fl=secIn?secF():laneF(ball.x,ball.lane),cl=secIn?secC():laneC(ball.x,ball.lane),br=miniT>0?7:BR,hb=br*(1-.12*(SKV.diamond||0));
   ball.vy+=(ball.dir*gravAt(ball.x)*(1+.21*(SKV.agile||0))+vForce(ball.x))*h;ball.vy=Math.max(-1500,Math.min(1500,ball.vy));ball.y+=ball.vy*h;
   if(ball.y>fl-br){ball.y=fl-br;if(ball.vy>0){land(ball.vy,fl,1);ball.vy=ice&&ball.vy>350?-ball.vy*.25*(1-(SKV.tail||0)):0}}
   if(ball.y<cl+br){ball.y=cl+br;if(ball.vy<0){land(-ball.vy,cl,-1);ball.vy=ice&&-ball.vy>350?-ball.vy*.25*(1-(SKV.tail||0)):0}}
   if(invuln>0)invuln-=h;
   if(magnetT>0)magnetT-=h;
   if(doubleT>0)doubleT-=h;
-  if(miniT>0){miniT-=h;if(miniT<=0){ring(ball.x,ball.y,'#b6ff3d',60,3,.35);tone(300,.15,'triangle',.08,1.8);invuln=Math.max(invuln,.4)}}
+  if(miniT>0){miniT-=h;if(secIn&&miniT<.35)miniT=.35;if(miniT<=0){ring(ball.x,ball.y,'#b6ff3d',60,3,.35);tone(300,.15,'triangle',.08,1.8);invuln=Math.max(invuln,.4)}}
   if(cometT>0){cometT-=h;if(cometT<=0){invuln=Math.max(invuln,.8);ring(ball.x,ball.y,'#ff8a3d',90,3,.4)}}
   // energia da estrela
   if(starT>0){
@@ -2852,7 +2996,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
   const MR=230*(1+.5*(SKV.bigmag||0)),CR=SKV.collector?70+40*SKV.collector:0,reach=magnetT>0?MR:Math.max(40,CR);
   for(const s of sparks){
     if(s.got)continue;if(s.x>ball.x+reach)break;
-    if(magnetT>0||CR){const dx=ball.x-s.x,dy=ball.y-s.y,R2=magnetT>0?MR:CR;if(dx*dx+dy*dy<R2*R2){const k=Math.min(1,h*10);s.x+=dx*k;s.y+=dy*k}}
+    if(magnetT>0||CR){const dx=ball.x-s.x,dy=ball.y-s.y,R2=magnetT>0?MR:CR;if(dx*dx+dy*dy<R2*R2){const k=Math.min(1,h*10);pullSpark(s,dx*k,dy*k)}}
     if((s.x-ball.x)**2+(s.y-ball.y)**2<(br+12*(1+.35*(SKV.reach||0)))**2){const v=(doubleT>0?2:1)*(Math.random()<.2*(SKV.valuable||0)?2:1);s.got=true;joyT=.4;sparksRun+=v;burst(s.x,s.y,6,'#ffd84d',140);ring(s.x,s.y,'#ffd84d',v>1?40:26,2,.25);sfxSpark(v)}
   }
   // power-ups
@@ -2901,6 +3045,14 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
   genWinds(ball.x+W+4000);gen(ball.x+W+600);
 }
 
+// faísca puxada (ímã ou drone coletor): não atravessa chão, teto, paredes do terreno nem a divisória das bifurcações.
+// primeiro anda na vertical dentro da própria coluna; só avança na horizontal se o novo ponto estiver livre (assim ela "sobe" a parede em vez de atravessar)
+function pullSpark(s,mx,my){
+  if(s.sec&&!secIn)return;
+  const r=7,ln=s.lane||0,gap=x=>{if(s.sec){const z=secIn;return z.side==='floor'?[BOT-SEC_S+r,BOT-r]:[TOP+r,TOP+SEC_S-r]}let c=laneC(x,ln)+r,f=laneF(x,ln)-r;if(f<c){c=f=(c+f)/2}return[c,f]};
+  const [c0,f0]=gap(s.x);s.y=Math.max(c0,Math.min(f0,s.y+my));
+  const nx=s.x+mx,[c1,f1]=gap(nx);if(s.y>=c1&&s.y<=f1)s.x=nx;
+}
 function land(v,y,side){
   if(v<500)return;
   squash=Math.min(.35,v/4000);
@@ -3971,7 +4123,7 @@ function render(){
   // brilho do gelo
   for(let i=Math.floor(L/120);i<Rr/120;i++){const x=i*120;if(!iceAt(x))continue;const t=terrAt(x);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,BOT-t.f+6);ctx.lineTo(x+26,BOT-t.f+4);ctx.moveTo(x+50,TOP+t.c-6);ctx.lineTo(x+72,TOP+t.c-4);ctx.stroke()}
   if(!S.contrast)drawLvDeco(tm,L,Rr);
-  drawEntrances(tm);
+  drawEntrances(tm);drawSecrets(tm);
   // portais entre mundos
   {let bx=bounds(L-80)[1],guard=0;while(bx<Rr+80&&guard++<30){if(isPortal(bx))drawWormPortal(bx,tm);else drawGate(bx,tm);bx=bounds(bx+1)[1]}}
   // linha de chegada do desafio diário
@@ -3983,7 +4135,7 @@ function render(){
   // gato: posição, luz e sombras
   const catX=state==='menu'?camX+W*.28:(ball?ball.x:0),catY=state==='menu'?BOT-BR:(ball?ball.y:0);
   const showCat=state==='menu'||((state==='play'||state==='paused')&&ball);
-  const cLn=state==='menu'||!ball?0:ball.lane,cfy=laneF(catX,cLn),ccy=laneC(catX,cLn);
+  const cLn=state==='menu'||!ball?0:ball.lane,cfy=secIn&&state!=='menu'?secF():laneF(catX,cLn),ccy=secIn&&state!=='menu'?secC():laneC(catX,cLn);
   if(showCat){
     if(!S.contrast){ctx.globalCompositeOperation='lighter';const lc=starT>0?'255,250,200':cometT>0?'255,138,61':combo>=3?'255,216,77':'124,247,255';const lg=ctx.createRadialGradient(catX,catY,0,catX,catY,160);lg.addColorStop(0,'rgba('+lc+',.2)');lg.addColorStop(1,'rgba('+lc+',0)');ctx.fillStyle=lg;ctx.fillRect(catX-160,catY-160,320,320);ctx.globalCompositeOperation='source-over'}
     contactShadow(catX,cfy+3,cfy-catY-BR,15*catScale);contactShadow(catX,ccy-3,catY-BR-ccy,15*catScale);
@@ -4075,6 +4227,7 @@ function render(){
       {const tid=look.t||'jet';drawTrailData(tid==='none'&&(star||comet)?'jet':tid,star?'rgb':(look.c||'cyan'),TR.pts,TR,tm,comet&&!star?'#ff8a3d':null)}
       ctx.globalAlpha=1;
     }
+    if(state!=='menu')drawBoostFX(catX,catY,tm);
     if(star&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,44);ag.addColorStop(0,'rgba(255,255,255,.7)');ag.addColorStop(.5,'hsla('+Math.floor(tm*400%360)+',100%,65%,.45)');ag.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,44,0,Math.PI*2);ctx.fill()}
     if(comet&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,34);ag.addColorStop(0,'rgba(255,200,80,.55)');ag.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,34,0,Math.PI*2);ctx.fill()}
     const cbr=miniT>0?7:BR,grounded=state==='menu'||Math.abs(catY-(cfy-cbr))<1.5||Math.abs(catY-(ccy+cbr))<1.5;
@@ -4179,6 +4332,7 @@ function render(){
       const blink=a[1]<.25&&Math.floor(performance.now()/120)%2;ctx.strokeStyle=blink?'#ffffff':c;ctx.beginPath();ctx.arc(x,y,RAD,-Math.PI/2,-Math.PI/2+Math.PI*2*a[1]);ctx.stroke();
       drawIcon(a[0],x,y,RAD)});
   }
+  if(state==='play'||state==='paused')drawBoostHUD(cw,ch);
   if(warpT>0&&state==='play'){const a=warpT/.7,C=BIOMES[curBiome].edge;ctx.strokeStyle=rgba(C,(a*.7).toFixed(2));ctx.lineWidth=3;for(let i=0;i<40;i++){const an=h01(i+77)*Math.PI*2,d0=(1-a)*Math.max(cw,ch)*.6+h01(i+3)*80,d1=d0+60+h01(i+9)*120;ctx.beginPath();ctx.moveTo(cw/2+Math.cos(an)*d0,ch/2+Math.sin(an)*d0);ctx.lineTo(cw/2+Math.cos(an)*d1,ch/2+Math.sin(an)*d1);ctx.stroke()}ctx.fillStyle=rgba(C,(a*a*.5).toFixed(2));ctx.fillRect(0,0,cw,ch)}
   if(flashA>0){ctx.globalAlpha=flashA;ctx.fillStyle=flashC;ctx.fillRect(0,0,cw,ch);ctx.globalAlpha=1}
 }
@@ -4197,15 +4351,15 @@ function frame(now){
     if(clockT>0){clockT-=rdt;dt*=.6}
     const steps=Math.max(1,Math.ceil(dt/(1/240))),h=dt/steps;
     for(let i=0;i<steps&&state==='play';i++)update(h);
-    guideTick(rdt);
-    if(state==='play'){const fy=laneF(ball.x,ball.lane),cy=laneC(ball.x,ball.lane),gr=Math.abs(ball.y-(fy-BR))<2||Math.abs(ball.y-(cy+BR))<2;trailTick(dt,gr)}else if(state==='dead')trailUpd(TR,dt);
+    if(!BOOST)guideTick(rdt);
+    if(state==='play'){const fy=secIn?secF():laneF(ball.x,ball.lane),cy=secIn?secC():laneC(ball.x,ball.lane),gr=Math.abs(ball.y-(fy-BR))<2||Math.abs(ball.y-(cy+BR))<2;trailTick(dt,gr)}else if(state==='dead')trailUpd(TR,dt);
     if(!SUCK)camX=ball.x-W*.28;
     catFlip+=(ball.dir-catFlip)*Math.min(1,dt*15);catTilt+=(Math.max(-.3,Math.min(.3,ball.vy*ball.dir*.00025))-catTilt)*Math.min(1,dt*10);
     if(happyT>0)happyT-=rdt;if(joyT>0)joyT-=rdt;blackA+=((blackOn>0?1:0)-blackA)*Math.min(1,rdt*3);if(warpT>0)warpT-=rdt;
     catScale+=((miniT>0?.55:1)-catScale)*Math.min(1,rdt*10);if(shockT>0)shockT-=rdt;
     const d=Math.floor((HARD?runX()-runStart:runX())/M);if(d!==lastDist){lastDist=d;$('dist').textContent=HARD?d+' / '+Math.round((dailyGoal-runStart)/M)+' m':d+' m'}
     if(sparksRun!==lastSpk){lastSpk=sparksRun;$('spk').textContent='✦ '+sparksRun}
-    if(obs.length>80){obs=obs.filter(o=>o.x+o.w>camX-200);sparks=sparks.filter(s=>s.x>camX-200);pads=pads.filter(q=>q.x+q.w>camX-200);drops=drops.filter(d=>!d.dead&&d.x+d.w>camX-200);mines=mines.filter(m=>!m.dead&&m.x+m.w>camX-200);holes=holes.filter(q=>q.x+q.w>camX-300);stars=stars.filter(t=>t.x>camX-200);branches=branches.filter(b=>b.x1>camX-400);pus=pus.filter(p=>p.x>camX-200);while(terr.length>3&&terr[1].x1<camX-600)terr.shift()}
+    if(obs.length>80){obs=obs.filter(o=>o.x+o.w>camX-200);sparks=sparks.filter(s=>s.x>camX-200);pads=pads.filter(q=>q.x+q.w>camX-200);drops=drops.filter(d=>!d.dead&&d.x+d.w>camX-200);mines=mines.filter(m=>!m.dead&&m.x+m.w>camX-200);holes=holes.filter(q=>q.x+q.w>camX-300);stars=stars.filter(t=>t.x>camX-200);branches=branches.filter(b=>b.x1>camX-400);pus=pus.filter(p=>p.x>camX-200);SECRETS=SECRETS.filter(z=>z.x1>camX-900);while(terr.length>3&&terr[1].x1<camX-600)terr.shift()}
     // emissores contínuos
     if(starT>0)for(let i=0;i<3;i++)particles.push({k:'ember',x:ball.x+(Math.random()-.5)*24,y:ball.y+(Math.random()-.5)*24,vx:-160-Math.random()*120,vy:(Math.random()-.5)*120,life:.5,max:.5,c:'hsl('+Math.floor(Math.random()*360)+',100%,65%)',s:2.5+Math.random()*2,g:0});
     else if(cometT>0)for(let i=0;i<4;i++)particles.push({k:'ember',x:ball.x-8+Math.random()*6,y:ball.y+(Math.random()-.5)*16,vx:-200-Math.random()*250,vy:(Math.random()-.5)*90,life:.35+Math.random()*.25,max:.6,c:['#ff8a3d','#ffd84d','#ff4d1a'][i%3],s:3+Math.random()*3,g:-.1});
@@ -4305,49 +4459,54 @@ for(const [id,v] of [['mRand',false],['mDaily',true]])$(id).addEventListener('cl
 updModeSw();
 if($('starts'))$('starts').addEventListener('change',e=>{S.startAt=+e.target.value;store.set('settings',S)});
 buildStarts();
-const COLX=[42,91,140],ROWH=78;let sel=null,tBr=0;
+const COLX=[42,91,140],ROWH=78;let sel=null,tBr=-1;
 const treeMobile=()=>matchMedia('(max-width:620px)').matches;
 function nodeState(k){const L=lv(k.id);if(!k.inf&&L>=k.max)return'max';if(k.req&&!lv(k.req))return'locked';return totalSparks>=costOf(k,L)?'can':'poor'}
-function updSpk(){document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>{if(b.classList.contains('navT'))b.innerHTML=TX('<i>★</i><b>Habilidades</b><small>✦ ',"<i>★</i><b>Skills</b><small>✦ ")+totalSparks+TX(' para gastar</small>'," to spend</small>");else b.textContent=TX('★ Habilidades · ✦ ',"★ Skills · ✦ ")+totalSparks})}
-const RH=()=>treeMobile()?92:ROWH;
-const npos=k=>[COLX[k.c],34+k.t*RH()];
+function updSpk(){updBoost();document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>{if(b.classList.contains('navT'))b.innerHTML=TX('<i>★</i><b>Habilidades</b><small>✦ ',"<i>★</i><b>Skills</b><small>✦ ")+totalSparks+TX(' para gastar</small>'," to spend</small>");else b.textContent=TX('★ Habilidades · ✦ ',"★ Skills · ✦ ")+totalSparks})}
+// posição dos nós: com espaço, a árvore fica deitada (cresce para a direita); em tela estreita, em pé
+function treeLay(nodes){
+  const cw=Math.max(200,($('tCats').clientWidth||600)-24),T=Math.max(...nodes.map(k=>k.t));
+  if(cw>=520){const TW=92,RW=86,w=88+T*TW,h=30+2*RW+62;return{hz:1,w,h,pos:k=>[44+k.t*TW,30+k.c*RW],zoom:Math.max(.8,Math.min($('tree').clientHeight<520?1:1.15,cw/w))}}
+  const RHv=treeMobile()?92:ROWH;return{hz:0,w:182,h:34+T*RHv+58,pos:k=>[COLX[k.c],34+k.t*RHv],zoom:Math.max(1,Math.min(1.32,cw/190))};
+}
+// tela de habilidades: todas as categorias em lista; tocar numa categoria abre a árvore dela (e fecha a anterior)
 function renderTree(){
   $('tBal').textContent=totalSparks;
   const total=SK.reduce((a,k)=>a+lv(k.id),0);$('tLv').textContent=TX('Nível de poder ',"Power level ")+total;
-  // abas dos ramos (só aparecem no celular em pé)
-  $('tTabs').innerHTML=BR_INFO.map((B,bi)=>{const ns=SK.filter(k=>k.b===bi),got=ns.filter(k=>lv(k.id)).length,can=ns.some(k=>nodeState(k)==='can');
-    return '<button data-br="'+bi+'" class="'+(tBr===bi?'on':'')+'" style="--bc:'+B.c+'"><b>'+B.name+'</b>'+(can?'<i class="dot"></i>':'')+'<small>'+got+'/'+ns.length+'</small></button>'}).join('');
-  $('tCards').innerHTML=BR_INFO.map((B,bi)=>{
-    const nodes=SK.filter(k=>k.b===bi),hgt=34+Math.max(...nodes.map(k=>k.t))*RH()+58;
-    const lines=nodes.filter(k=>k.req).map(k=>{const p=SK.find(q=>q.id===k.req),a=npos(p),c=npos(k);return'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="'+(lv(p.id)?B.c:'rgba(255,255,255,.18)')+'" stroke-width="3"/>'}).join('');
-    return'<div class="tcard'+(tBr===bi?' on':'')+'" style="--bc:'+B.c+'"><div class="tname">'+B.name+'</div><div class="tarea" style="height:'+hgt+'px"><svg viewBox="0 0 182 '+hgt+'" style="height:'+hgt+'px">'+lines+'</svg>'+nodes.map(k=>{const L=lv(k.id),p=npos(k);
-      const pips=k.inf?'<span class="nv">'+(L?TX('Nv ',"Lv ")+L:'∞')+'</span>':'<span class="pips">'+'<i class="on"></i>'.repeat(L)+'<i></i>'.repeat(k.max-L)+'</span>';
-      return'<button class="node '+nodeState(k)+(k.inf?' inf':'')+(k.two?' two':'')+(sel===k.id?' sel':'')+'" data-sk="'+k.id+'" style="left:'+p[0]+'px;top:'+p[1]+'px" aria-label="'+k.name+'"><span>'+(k.inf?'∞':k.ic)+(k.two?'<sup>II</sup>':'')+'</span>'+pips+'</button><div class="nlabel" style="left:'+p[0]+'px;top:'+(p[1]+25)+'px">'+k.name+'</div>'}).join('')+'</div></div>'}).join('');
-  renderInfo();updSpk();fitTree();
+  $('tCats').innerHTML=BR_INFO.map((B,bi)=>{
+    const ns=SK.filter(k=>k.b===bi),got=ns.filter(k=>lv(k.id)).length,can=ns.some(k=>nodeState(k)==='can'),on=tBr===bi;
+    let body='';
+    if(on){const Y=treeLay(ns);
+      const lines=ns.filter(k=>k.req).map(k=>{const p=SK.find(q=>q.id===k.req),a=Y.pos(p),c=Y.pos(k);return'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="'+(lv(p.id)?B.c:'rgba(255,255,255,.18)')+'" stroke-width="3"/>'}).join('');
+      body='<div class="tbody"><div class="tarea'+(Y.hz?' hz':'')+'" style="width:'+Y.w+'px;height:'+Y.h+'px;zoom:'+Y.zoom.toFixed(3)+'"><svg viewBox="0 0 '+Y.w+' '+Y.h+'" style="width:'+Y.w+'px;height:'+Y.h+'px">'+lines+'</svg>'+ns.map(k=>{const L=lv(k.id),p=Y.pos(k);
+        const pips=k.inf?'<span class="nv">'+(L?TX('Nv ',"Lv ")+L:'∞')+'</span>':'<span class="pips">'+'<i class="on"></i>'.repeat(L)+'<i></i>'.repeat(k.max-L)+'</span>';
+        return'<button class="node '+nodeState(k)+(k.inf?' inf':'')+(k.two?' two':'')+(sel===k.id?' sel':'')+'" data-sk="'+k.id+'" style="left:'+p[0]+'px;top:'+p[1]+'px" aria-label="'+k.name+'"><span>'+(k.inf?'∞':k.ic)+(k.two?'<sup>II</sup>':'')+'</span>'+pips+'</button><div class="nlabel" style="left:'+p[0]+'px;top:'+(p[1]+25)+'px">'+k.name+'</div>'}).join('')+'</div></div>'}
+    return'<div class="tcat'+(on?' on':'')+'" style="--bc:'+B.c+'"><button class="tch" data-br="'+bi+'" aria-expanded="'+on+'"><span class="tcn">'+B.name+'</span><span class="tcbar"><i style="width:'+Math.round(100*got/ns.length)+'%"></i></span><span class="tcc">'+got+'/'+ns.length+'</span>'+(can?'<span class="tcav">'+TX('✦ dá para comprar','✦ can buy')+'</span>':'')+'<span class="tcv">▼</span></button>'+body+'</div>'}).join('');
+  $('tInfo').classList.toggle('off',tBr<0&&!sel);renderInfo();updSpk();
 }
-// no celular: mostra um ramo por vez, ampliado para ocupar a largura
-function fitTree(){const on=$('tCards').querySelector('.tcard.on .tarea');document.querySelectorAll('#tCards .tarea').forEach(a=>a.style.zoom='');
-  if(!on||!treeMobile())return;const w=$('tCards').clientWidth-16;on.style.zoom=Math.max(1,Math.min(1.32,w/190)).toFixed(3)}
-let _tm=null;addEventListener('resize',()=>{if(ui.tree.classList.contains('hidden'))return;const m=treeMobile();if(m!==_tm){_tm=m;renderTree()}else fitTree()});
-$('tTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tBr=+b.dataset.br;sel=null;renderTree();tone(620,.05,'triangle',.04);$('tree').scrollTo({top:0})});
+let _tw=0;addEventListener('resize',()=>{if(ui.tree.classList.contains('hidden'))return;const w=$('tCats').clientWidth;if(w!==_tw){_tw=w;renderTree()}});
 function renderInfo(){
   const k=SK.find(q=>q.id===sel);
-  if(!k){$('tInfo').innerHTML='<span class="muted">'+(treeMobile()?TX('Toque numa habilidade para ver o que ela faz. O ponto amarelo nas abas indica ramos com compra disponível.',"Tap a skill to see what it does. The yellow dot on the tabs marks branches with something to buy."):TX('Toque numa habilidade para ver o que ela faz. Cada efeito tem duas partes (I e II), e cada ramo termina em habilidades ∞ que evoluem para sempre.',"Tap a skill to see what it does. Each effect has two parts (I and II), and each branch ends in ∞ skills that keep growing forever."))+'</span>';return}
+  if(!k){$('tInfo').innerHTML='<span class="muted">'+(tBr<0?TX('Toque numa categoria para abrir a árvore dela. “✦ dá para comprar” marca as categorias com melhoria ao seu alcance.',"Tap a category to open its tree. “✦ can buy” marks the categories with an upgrade you can afford."):TX('Toque numa habilidade para ver o que ela faz. Cada efeito tem duas partes (I e II), e cada ramo termina em habilidades ∞ que evoluem para sempre.',"Tap a skill to see what it does. Each effect has two parts (I and II), and each branch ends in ∞ skills that keep growing forever."))+'</span>';return}
   const L=lv(k.id),B=BR_INFO[k.b],st=nodeState(k),cost=costOf(k,L),E=effOf(k.base),fd=FD[k.base];let btn;
   if(st==='max')btn=TX('<button class="buy" disabled>Nível máximo</button>',"<button class=\"buy\" disabled>Max level</button>");
   else if(st==='locked')btn=TX('<button class="buy" disabled>Requer ',"<button class=\"buy\" disabled>Requires ")+SK.find(q=>q.id===k.req).name+'</button>';
   else btn='<button class="buy" id="buyBtn"'+(totalSparks<cost?' disabled':'')+TX('>Comprar · ✦ ',">Buy · ✦ ")+cost+'</button>';
   const canNext=k.inf||L<k.max;
-  $('tInfo').innerHTML='<div class="ti-text"><b style="color:'+B.c+'">'+k.name+'</b> <small>parte '+(k.two?'II':'I')+' · '+(k.inf?TX('nível ',"level ")+L+TX(' · infinito'," · infinite"):TX('nível ',"level ")+L+'/'+k.max)+'</small><div>'+(E?TX('Efeito total agora: ',"Total effect now: ")+fd(E):TX('Ainda não ativo.',"Not active yet."))+'</div>'+(canNext?TX('<div class="muted">Com mais um nível: ',"<div class=\"muted\">With one more level: ")+fd(E+.5)+'</div>':'')+'</div>'+btn;
+  $('tInfo').innerHTML='<div class="ti-text"><b style="color:'+B.c+'">'+k.name+'</b> <small>'+TX('parte ','part ')+(k.two?'II':'I')+' · '+(k.inf?TX('nível ',"level ")+L+TX(' · infinito'," · infinite"):TX('nível ',"level ")+L+'/'+k.max)+'</small><div>'+(E?TX('Efeito total agora: ',"Total effect now: ")+fd(E):TX('Ainda não ativo.',"Not active yet."))+'</div>'+(canNext?TX('<div class="muted">Com mais um nível: ',"<div class=\"muted\">With one more level: ")+fd(E+.5)+'</div>':'')+'</div>'+btn;
 }
-$('tCards').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;sel=b.dataset.sk;renderTree();tone(700,.05,'triangle',.05)});
+$('tCats').addEventListener('click',e=>{
+  const b=e.target.closest('.node');if(b){sel=b.dataset.sk;renderTree();tone(700,.05,'triangle',.05);return}
+  const h=e.target.closest('.tch');if(!h)return;const bi=+h.dataset.br;tBr=tBr===bi?-1:bi;sel=null;renderTree();tone(tBr<0?520:620,.05,'triangle',.04);
+  if(tBr>=0){const el=$('tCats').querySelector('.tcat.on');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+});
 $('tInfo').addEventListener('click',e=>{
   if(!e.target.closest('#buyBtn'))return;const k=SK.find(q=>q.id===sel),L=lv(k.id),cost=costOf(k,L);
   if(totalSparks<cost||(!k.inf&&L>=k.max))return;
   totalSparks-=cost;skills[k.id]=L+1;store.set('sparks',totalSparks);store.set('skills',skills);
   tone(660,.1,'square',.06);tone(990,.18,'square',.06,0,.09);renderTree();
 });
-function openTree(){audio();sel=null;ui.tree.classList.remove('hidden');renderTree()}
+function openTree(){audio();sel=null;tBr=-1;ui.tree.classList.remove('hidden');_tw=$('tCats').clientWidth;renderTree();$('tree').scrollTo({top:0})}
 function closeTree(){ui.tree.classList.add('hidden');updSpk();updUpg()}
 // fim de corrida: atalho bem visível para as melhorias do gatinho (brilha quando dá para comprar alguma)
 function updUpg(){const b=$('oUpg');if(!b)return;const n=SK.filter(k=>nodeState(k)==='can').length;
