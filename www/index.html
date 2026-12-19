@@ -1410,7 +1410,9 @@ function guideTick(rdt){
   if(GD.cd>0)GD.cd-=rdt;
   if(boss&&state==='play'&&!GD.seen.has('boss')){GD.seen.add('boss');GD.nw.add('boss');gdSave()}
   if(state!=='play'||HARD||TUT.on||GD.cur||GD.cd>0)return;
-  for(const [id,pos] of gdCands()){const nw=!GD.seen.has(id),show=S.tips!==false&&!GD.tag.has(id);if(!nw&&!show)continue;
+  // depois do primeiro chefe (mundo 5) a corrida já é rápida: as etiquetas param de aparecer; o item novo ainda entra no Guia
+  const late=ball&&linWorld(ball.x)>=5;
+  for(const [id,pos] of gdCands()){const nw=!GD.seen.has(id),show=S.tips!==false&&!GD.tag.has(id)&&!late;if(!nw&&!show)continue;
     let p=null;try{p=pos()}catch(e){}if(!p)continue;
     if(nw){GD.seen.add(id);GD.nw.add(id);sparksRun+=GD_REW}
     if(show){GD.tag.add(id);GD.cur={id,pos,p,t:0,dur:3,rew:nw};GD.cd=7;tone(990,.08,'sine',.05);tone(1320,.1,'sine',.04,0,.07)}
