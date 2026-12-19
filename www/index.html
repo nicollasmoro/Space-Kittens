@@ -3018,7 +3018,8 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
   // dificultadores (nível de perigo)
   const dl=dangerAt(ball.x);
   if(dl>curDanger){curDanger=dl;maxDanger=Math.max(maxDanger,dl);updDanger()}
-  const hz=hzAt(ball.x);if(hz>curHz){curHz=hz;pops.push({t:TX('⚠ NOVO PERIGO!',"⚠ NEW HAZARD!"),sub:HZ_T[hz]||'',x:ball.x,y:150,life:3.2,max:3.2,c:'#ff4d6d',f:30,al:1});tone(220,.25,'square',.07);tone(165,.35,'square',.07,0,.22);if(!S.reduce){flashA=.25;flashC='#ff4d6d'}}
+  // o aviso de novo perigo só aparece até o primeiro chefe; depois a corrida já é rápida
+  const hz=hzAt(ball.x);if(hz>curHz){curHz=hz;if(linWorld(ball.x)<5){pops.push({t:TX('⚠ NOVO PERIGO!',"⚠ NEW HAZARD!"),sub:HZ_T[hz]||'',x:ball.x,y:150,life:3.2,max:3.2,c:'#ff4d6d',f:30,al:1});tone(220,.25,'square',.07);tone(165,.35,'square',.07,0,.22);if(!S.reduce){flashA=.25;flashC='#ff4d6d'}}}
   if(hz>=1&&!boss){missileT-=h;if(missileT<=0)spawnMissile(dl,hz)}
   for(const ms of missiles){
     if(ms.ph==='warn'){ms.t-=h;if(ms.t<=0){ms.ph='fly';ms.x=camX+W+40;tone(320,.3,'sawtooth',.05,.45)}continue}
