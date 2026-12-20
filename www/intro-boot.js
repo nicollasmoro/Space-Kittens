@@ -11,6 +11,8 @@
   addEventListener("keydown", guard, true);
   function done() { playing = false; removeEventListener("keydown", guard, true); }
   if (!window.MoonkitIntro) { done(); return; }
+  // o jogo recarregou para aplicar o progresso da nuvem (cloud-save.js): vai direto ao menu
+  try { if (sessionStorage.getItem("sk_skipIntro")) { sessionStorage.removeItem("sk_skipIntro"); done(); return; } } catch (e) {}
 
   function play() { window.MoonkitIntro.play({ night: NIGHT }).then(done, done); }
 

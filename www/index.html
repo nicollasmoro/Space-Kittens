@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.04';
+window.SK_VER='1.05';
 (function(){
   var list=[],box=null;
   function show(){
@@ -35,6 +35,7 @@ window.SK_VER='1.04';
 })();
 </script>
 <script src="native-bridge.js"></script>
+<script src="cloud-save.js"></script>
 <script src="moonkit-intro.js"></script>
 <style>
 /* Fonte Rubik embutida (funciona sem internet). Rubik © 2015 The Rubik Project Authors — SIL Open Font License 1.1 (veja fonts/OFL.txt) */
@@ -438,7 +439,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <button id="mBoost" class="boostBtn hidden"></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.04</span>
+      <span class="mn-ver">v1.05</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -536,7 +537,7 @@ const store={get(k,d){try{const v=localStorage.getItem('flip_'+k);if(v==null)ret
   if(Array.isArray(d))return Array.isArray(x)?x:d;
   if(d&&typeof d==='object')return (typeof x==='object'&&!Array.isArray(x))?x:d;
   if(typeof d==='number'&&typeof x!=='number'){const n=Number(x);return isFinite(n)?n:d}
-  return x}catch(e){return d}},set(k,v){try{localStorage.setItem('flip_'+k,JSON.stringify(v))}catch(e){}}};
+  return x}catch(e){return d}},set(k,v){try{localStorage.setItem('flip_'+k,JSON.stringify(v))}catch(e){}try{if(window.SKCloud)window.SKCloud.dirty(k)}catch(e){}}};
 const S=Object.assign({daily:false,zen:false,speed:1,reduce:false,contrast:false,sound:true,music:true,ghost:false,quality:'auto',orient:'auto',tips:true},store.get('settings',{}));
 let totalSparks=store.get('sparks',0),runsTotal=store.get('runs',0);
 /* ---------- árvore de habilidades ---------- */
@@ -4476,6 +4477,7 @@ function buildSettings(){
   row('music',TX('Música',"Music"),TX('Trilha que muda no menu, na corrida, no perigo e nos chefes.',"Music that changes in the menu, during runs, in danger and in boss fights."))+
   row('sound',TX('Efeitos sonoros',"Sound effects"),TX('Sons de flip, faíscas, explosões e power-ups.',"Flip, spark, explosion and power-up sounds."))+
   '<div class="row"><div><b>'+TX('Rever dicas',"Replay tips")+'</b><small>'+(rp?TX('As etiquetas de novidade vão aparecer de novo na próxima corrida. Toque para cancelar.',"The new-thing tags will show up again on your next run. Tap to cancel."):TX('As etiquetas de novidade aparecem de novo na próxima corrida.',"The new-thing tags show up again on your next run."))+'</small></div><button id="tutReset" class="tog'+(rp?' on':'')+'" aria-pressed="'+!!rp+'">'+(rp?TX('✓ Ativado',"✓ On"):TX('Rever',"Replay"))+'</button></div>'+
+  (window.SKCloud?window.SKCloud.row(TX):'')+
   TX('<button id="closeSet" class="primary">Pronto</button>',"<button id=\"closeSet\" class=\"primary\">Done</button>");
 }
 function openSettings(){buildSettings();ui.settings.classList.remove('hidden');setTimeout(()=>{const b=$('closeSet');if(b)b.focus()},0)}
@@ -4483,6 +4485,7 @@ function closeSettings(){ui.settings.classList.add('hidden')}
 panel.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='closeSet'){closeSettings();return}
+  if(b.id==='cloudBtn'){if(window.SKCloud)window.SKCloud.signIn();return}
   if(b.id==='tutReset'){
     // liga/desliga: guarda o que já tinha sido mostrado para poder desfazer até a próxima corrida começar
     const rp=store.get('tipsReplay',null);
@@ -4641,6 +4644,9 @@ safe(updGuideBtn,'guia');
 
 /* ---------- app nativo: ganchos usados por native-bridge.js ---------- */
 // atualiza os botões da loja quando o app termina de carregar os produtos
+// progresso na nuvem (cloud-save.js): saber se está no menu e redesenhar os Ajustes abertos
+window.SKGameState=()=>state;
+window.SKRebuildSettings=()=>{try{if(!ui.settings.classList.contains('hidden'))buildSettings()}catch(e){}};
 window.SKRefresh=()=>{try{updShopBtns();if(!$('shop').classList.contains('hidden'))renderShop()}catch(e){}};
 // botão "voltar" do Android: true = o jogo tratou; false = o app minimiza
 window.SKBack=()=>{

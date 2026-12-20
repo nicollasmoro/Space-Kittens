@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // plugin do próprio app: deixa o jogo travar a tela deitada só durante a partida
         registerPlugin(OrientationPlugin.class);
+        // plugin do próprio app: progresso na nuvem do Google Play Games
+        registerPlugin(PlayGamesPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

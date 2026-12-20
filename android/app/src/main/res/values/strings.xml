@@ -6,4 +6,8 @@
     <string name="custom_url_scheme">com.nicollasmoro.spacekittens</string>
     <!-- AdMob App ID. Este é o ID de TESTE do Google: troque pelo seu antes de publicar -->
     <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- Google Play Games: ID do projeto (só números). Aparece na Play Console em
+         Play Games Services > Configuração e gerenciamento > Configuração, embaixo do nome do jogo.
+         Enquanto ficar 0000000000, o jogo funciona normal, só sem salvar na nuvem. -->
+    <string name="game_services_project_id" translatable="false">0000000000</string>
 </resources>
