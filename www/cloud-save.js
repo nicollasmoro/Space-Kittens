@@ -22,7 +22,9 @@
    - Estrelas, mundos vistos, dicas vistas e itens da coleção: soma os dois.
    - Habilidades: fica o nível maior de cada uma.
    - "Sem anúncios": se um dos dois tem, fica.
-   - Faíscas e o resto (visual escolhido etc.): ficam do save com mais
+   - Sequência do prêmio diário: fica a do aparelho que pegou o prêmio
+     mais recente (para não pegar o mesmo dia duas vezes).
+   - Faíscas, inventário, missões e o resto (visual escolhido etc.): ficam do save com mais
      corridas; empate, do que mudou por último. (Faíscas não usam "o maior"
      porque gastar no menu e depois juntar devolveria as faíscas gastas.)
    - Não vão para a nuvem: ajustes do aparelho (idioma, som, qualidade),
@@ -115,7 +117,13 @@
       for (c in p) w[c] = (Array.isArray(p[c]) && Array.isArray(o[c])) ? union(p[c], o[c]) : p[c];
       return w;
     }
-    return p; // faíscas e o resto: do save principal
+    if (k === 'flip_streak' && isObj(p) && isObj(o)) {
+      // fica a sequência do prêmio diário pego por último (datas "ano-mês-dia")
+      var dp = String(p.last || '').split('-').map(Number), dq = String(o.last || '').split('-').map(Number);
+      var np = (dp[0] || 0) * 10000 + (dp[1] || 0) * 100 + (dp[2] || 0), nq = (dq[0] || 0) * 10000 + (dq[1] || 0) * 100 + (dq[2] || 0);
+      return nq > np ? o : p;
+    }
+    return p; // faíscas, inventário, missões e o resto: do save principal
   }
   function merge(loc, cloud, lt, ct) {
     var lr = runsOf(loc), cr = runsOf(cloud);
