@@ -804,7 +804,7 @@ function genBranch(x0,wI,sk){
       if(rk&&R()<.22&&lh>100){const r=17,cx=x+r,m=divMid(cx),lm=lane===1?(ceilY(cx)+m-DIV_T)/2:(floorY(cx)+m+DIV_T)/2;list.push({t:'saw',x,w:r*2,r,cx,cy:lm,amp:sawMv(cx)?Math.max(0,lh/2-r-BR*2-6):0,ph:R()*6.28,lane});x+=r*2+cross+50+R()*50;continue}
       list.push({t:'spike',x,w,side,lane});
       const opp=side==='floor'?'ceil':'floor';
-      if(rk||R()<.35){const cnt=rk?4:2;for(let i=0;i<cnt;i++){const sx=x+w+30+i*26;bsp.push({x:sx,y:laneSparkY({x:sx,lane,side:opp}),got:false})}}
+      if(rk||R()<.35){const cnt=rk?4:2;for(let i=0;i<cnt;i++){const sx=x+w+30+i*26;bsp.push({x:sx,y:laneSparkY({x:sx,lane,side:opp}),got:false,lane})}}
       if(rk&&!HARD&&!starDone&&x>x0+len*.4&&w<=54){starDone=true;stars.push({x:x+w/2,lane,side,tipOff:56,w:wI,k:sk});starPl.add(starKey(wI,sk))}
       const nside=R()<.5?side:opp;
       x+=w+(nside===side&&last!==null?50+R()*70:cross+(rk?40:90)+R()*60);last=side;
@@ -3040,6 +3040,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
   for(const s of sparks){
     if(s.got)continue;if(s.x>ball.x+reach)break;
     if(magnetT>0||CR){const dx=ball.x-s.x,dy=ball.y-s.y,R2=magnetT>0?MR:CR;if(dx*dx+dy*dy<R2*R2){const k=Math.min(1,h*10);pullSpark(s,dx*k,dy*k)}}
+    if(ball.lane&&!secIn&&brAt(s.x)&&sparkLane(s,s.x)!==ball.lane)continue;
     if((s.x-ball.x)**2+(s.y-ball.y)**2<(br+12*(1+.35*(SKV.reach||0)))**2){const v=(doubleT>0?2:1)*(Math.random()<.2*(SKV.valuable||0)?2:1);s.got=true;joyT=.4;sparksRun+=v;burst(s.x,s.y,6,'#ffd84d',140);ring(s.x,s.y,'#ffd84d',v>1?40:26,2,.25);sfxSpark(v)}
   }
   // power-ups
@@ -3091,11 +3092,14 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
 
 // faísca puxada (ímã ou drone coletor): não atravessa chão, teto, paredes do terreno nem a divisória das bifurcações.
 // primeiro anda na vertical dentro da própria coluna; só avança na horizontal se o novo ponto estiver livre (assim ela "sobe" a parede em vez de atravessar)
+// a faixa (lane) da faísca: as da bifurcação já nascem com ela; as outras ganham a faixa do lado da divisória em que estão ao entrar na bifurcação
+function sparkLane(s,x){if(s.lane)return s.lane;return brAt(x)?(s.y<divMid(x)?1:2):0}
 function pullSpark(s,mx,my){
   if(s.sec&&!secIn)return;
-  const r=7,ln=s.lane||0,gap=x=>{if(s.sec){const z=secIn;return z.side==='floor'?[BOT-SEC_S+r,BOT-r]:[TOP+r,TOP+SEC_S-r]}let c=laneC(x,ln)+r,f=laneF(x,ln)-r;if(f<c){c=f=(c+f)/2}return[c,f]};
+  const r=7,gap=x=>{if(s.sec){const z=secIn;return z.side==='floor'?[BOT-SEC_S+r,BOT-r]:[TOP+r,TOP+SEC_S-r]}const ln=sparkLane(s,x);let c=laneC(x,ln)+r,f=laneF(x,ln)-r;if(f<c){c=f=(c+f)/2}return[c,f]};
+  if(!s.lane&&brAt(s.x))s.lane=sparkLane(s,s.x);
   const [c0,f0]=gap(s.x);s.y=Math.max(c0,Math.min(f0,s.y+my));
-  const nx=s.x+mx,[c1,f1]=gap(nx);if(s.y>=c1&&s.y<=f1)s.x=nx;
+  const nx=s.x+mx,[c1,f1]=gap(nx);if(s.y>=c1&&s.y<=f1){s.x=nx;if(!s.lane&&brAt(nx))s.lane=sparkLane(s,nx)}
 }
 function land(v,y,side){
   if(v<500)return;
