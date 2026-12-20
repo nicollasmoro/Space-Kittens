@@ -9,5 +9,5 @@
     <!-- Google Play Games: ID do projeto (só números). Aparece na Play Console em
          Play Games Services > Configuração e gerenciamento > Configuração, embaixo do nome do jogo.
          Enquanto ficar 0000000000, o jogo funciona normal, só sem salvar na nuvem. -->
-    <string name="game_services_project_id" translatable="false">0000000000</string>
+    <string name="game_services_project_id" translatable="false">149431060188</string>
 </resources>
