@@ -1,6 +1,7 @@
 package com.nicollasmoro.spacekittens;
 
 import android.app.Activity;
+import android.util.Log;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -42,15 +43,19 @@ public class PlayGamesPlugin extends Plugin {
         if (!SpaceKittensApp.playGamesReady) { notAvailable(call); return; }
         Activity a = getActivity();
         PlayGames.getGamesSignInClient(a).isAuthenticated().addOnCompleteListener(t ->
-            answerWithPlayer(call, t.isSuccessful() && t.getResult() != null && t.getResult().isAuthenticated()));
+            answerWithPlayer(call, t.isSuccessful() && t.getResult() != null && t.getResult().isAuthenticated(), codeOf(t.getException())));
     }
 
     @PluginMethod
     public void signIn(PluginCall call) {
         if (!SpaceKittensApp.playGamesReady) { notAvailable(call); return; }
         Activity a = getActivity();
-        PlayGames.getGamesSignInClient(a).signIn().addOnCompleteListener(t ->
-            answerWithPlayer(call, t.isSuccessful() && t.getResult() != null && t.getResult().isAuthenticated()));
+        PlayGames.getGamesSignInClient(a).signIn().addOnCompleteListener(t -> {
+            boolean ok = t.isSuccessful() && t.getResult() != null && t.getResult().isAuthenticated();
+            // aparece no Logcat do Android Studio (filtro: SKPlayGames)
+            Log.w("SKPlayGames", "signIn: ok=" + ok + " sucesso=" + t.isSuccessful(), t.getException());
+            answerWithPlayer(call, ok, codeOf(t.getException()));
+        });
     }
 
     @PluginMethod
@@ -128,10 +133,12 @@ public class PlayGamesPlugin extends Plugin {
         return a.getMetadata().getLastModifiedTimestamp() >= b.getMetadata().getLastModifiedTimestamp() ? a : b;
     }
 
-    private void answerWithPlayer(PluginCall call, boolean signedIn) {
+    private void answerWithPlayer(PluginCall call, boolean signedIn, String error) {
         final JSObject r = new JSObject();
         r.put("available", true);
         r.put("signedIn", signedIn);
+        // código do erro do Google, quando houver (aparece nos Ajustes para achar a causa)
+        if (!signedIn && error != null) r.put("error", error);
         if (!signedIn) { call.resolve(r); return; }
         PlayGames.getPlayersClient(getActivity()).getCurrentPlayer().addOnCompleteListener(t -> {
             if (t.isSuccessful() && t.getResult() != null) r.put("name", t.getResult().getDisplayName());
@@ -146,10 +153,16 @@ public class PlayGamesPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Código numérico do erro do Google (ex.: 10 = credencial ou SHA-1), ou null. */
+    private static String codeOf(Exception e) {
+        if (e instanceof ApiException) return String.valueOf(((ApiException) e).getStatusCode());
+        if (e != null && e.getCause() instanceof ApiException) return String.valueOf(((ApiException) e.getCause()).getStatusCode());
+        return e == null ? null : "error";
+    }
+
     private static void fail(PluginCall call, Exception e) {
-        String code = "error";
-        if (e instanceof ApiException) code = String.valueOf(((ApiException) e).getStatusCode());
-        else if (e != null && e.getCause() instanceof ApiException) code = String.valueOf(((ApiException) e.getCause()).getStatusCode());
+        String c = codeOf(e);
+        String code = c == null ? "error" : c;
         call.reject(e == null ? "erro do Play Games" : String.valueOf(e.getMessage()), code, e);
     }
 }

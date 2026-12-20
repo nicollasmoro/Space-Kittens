@@ -236,10 +236,24 @@
     var wait = Math.max(MIN_WAIT, MIN_GAP - (Date.now() - st.lastSave));
     st.timer = setTimeout(function () { st.timer = 0; saveNow(); }, wait);
   }
+  // explica os códigos de erro mais comuns do Google Play Games
+  function explain(code) {
+    code = String(code || '');
+    if (code === '10') return L('a credencial do app não bate com a Play Console (SHA-1 ou nome do pacote)', "the app credential doesn't match Play Console (SHA-1 or package name)");
+    if (code === '7') return L('sem internet', 'no internet');
+    if (code === '4') return L('precisa entrar no Play Games', 'Play Games sign-in needed');
+    return '';
+  }
+  function withCode(msg, code) {
+    if (!code || code === 'error') return msg;
+    var ex = explain(code);
+    return msg + ' (' + L('código ', 'code ') + code + (ex ? ': ' + ex : '') + ')';
+  }
   function handleError(e) {
     var code = e && (e.code || e.errorCode);
     log('erro', code, e && e.message);
     if (String(code) === '4') { st.signedIn = false; st.err = ''; } // SIGN_IN_REQUIRED
+    else if (st.err) st.err = withCode(st.err, String(code || ''));
     refreshUI();
   }
 
@@ -249,6 +263,7 @@
     st.available = !!r.available;
     st.signedIn = !!r.signedIn;
     st.name = r.name || '';
+    st.loginErr = (!st.signedIn && r.error) ? String(r.error) : '';
     refreshUI();
   }
   function signIn() {
@@ -257,7 +272,7 @@
     return PG.signIn().then(function (r) {
       st.signingIn = false;
       setStatus(r);
-      if (!st.signedIn) { st.err = L('Login não concluído.', 'Sign-in not completed.'); refreshUI(); return; }
+      if (!st.signedIn) { st.err = withCode(L('Login não concluído.', 'Sign-in not completed.'), st.loginErr); refreshUI(); return; }
       if (!st.loaded) return syncDown();
       return saveNow();
     }).catch(function (e) {
@@ -284,6 +299,7 @@
                 'Sign in with Google Play Games to keep your progress and get it back if you change phones or reinstall the game.');
       btn = '<button id="cloudBtn" class="tog">' + (st.signingIn ? TX('Conectando…', 'Connecting…') : TX('Conectar', 'Connect')) + '</button>';
     }
+    if (!st.signedIn && st.loginErr && !st.err) info += ' <span style="color:#ff9a9a">' + esc(withCode(L('O login automático falhou.', 'Automatic sign-in failed.'), st.loginErr)) + '</span>';
     if (st.err) info += ' <span style="color:#ff9a9a">' + esc(st.err) + '</span>';
     return '<div class="row"><div><b>' + TX('Progresso na nuvem', 'Cloud save') + '</b><small>' + info + '</small></div>' + btn + '</div>';
   }
