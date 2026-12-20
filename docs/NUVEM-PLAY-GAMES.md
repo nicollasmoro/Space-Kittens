@@ -1,6 +1,6 @@
 # Progresso na nuvem (Google Play Games)
 
-A partir da versão 1.05, o Space Kittens guarda o progresso na conta Google Play Games
+A partir da versão 1.06, o Space Kittens guarda o progresso na conta Google Play Games
 do jogador. Se ele apagar e instalar o jogo de novo, ou trocar de celular, o progresso volta.
 É grátis (o Google guarda até 3 MB por save; o nosso tem poucos KB).
 
