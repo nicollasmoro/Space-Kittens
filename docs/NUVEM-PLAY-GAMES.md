@@ -4,8 +4,15 @@ A partir da versão 1.06, o Space Kittens guarda o progresso na conta Google Pla
 do jogador. Se ele apagar e instalar o jogo de novo, ou trocar de celular, o progresso volta.
 É grátis (o Google guarda até 3 MB por save; o nosso tem poucos KB).
 
-O código já está pronto, com o ID do projeto. Falta terminar a configuração na Play Console,
-que só você consegue fazer. Até lá, o jogo funciona normal, só sem a nuvem.
+O código já está pronto, com o ID do projeto (`149431060188`).
+
+**Situação em 20/12:** a configuração na Play Console está feita e publicada (Jogos salvos ligado,
+tela de consentimento OAuth externa publicada, credencial Android com o SHA-1 da chave de
+assinatura, testers). O único item aberto na lista da Play Console, "Adicione o SDK ao seu APK",
+fecha sozinho quando a versão 1.06 (com este código) for enviada.
+
+Se algum tester não conseguir entrar no Play Games, crie uma segunda credencial Android com o
+SHA-1 da chave de assinatura anterior (passo 3).
 
 ## O que o jogo faz
 
