@@ -48,7 +48,7 @@ window.SK_VER='1.06';
 #inv button canvas{width:40px;height:40px;display:block}
 #inv button b{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#1a1426;font:900 12px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px}
 #inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}
-#sbxTag{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;pointer-events:none;background:#ff4d6d;color:#fff;font:900 11px Rubik,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#sbxTag{position:fixed;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));right:max(14px,env(safe-area-inset-right));z-index:50;pointer-events:none;background:#ff4d6d;color:#fff;font:900 11px Rubik,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #miss,#dbg{justify-content:flex-start;background:rgba(8,10,22,.95)}
 .msbody,.dbgbody{display:flex;flex-direction:column;gap:12px;padding:2px 2px 12px}
 .ms-sec,.dbg-sec{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#ffffff0a;border:1px solid #ffffff14}
@@ -558,7 +558,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* safe(): roda um passo da inicialização sem deixar um erro nele derrubar o resto (o botão Jogar sempre funciona); o erro aparece na caixinha da tela */
 function safe(fn,where){try{return fn()}catch(e){if(window.skErr)window.skErr(e,where);else if(window.console)console.error(e)}}
 /* ---------- idioma (pt/en): textos trocados por L(pt,en); muda pelo menu Ajustes (recarrega a página) ---------- */
-const LANG=(()=>{try{const o=JSON.parse(localStorage.getItem('flip_settings')||'{}');if(o.lang)return o.lang}catch(e){}return /^pt/i.test(navigator.language||'pt')?'pt':'en'})();
+const LANG=(()=>{try{const o=JSON.parse(localStorage.getItem((localStorage.getItem('sk_sandbox')==='1'?'flipsbx_':'flip_')+'settings')||'{}');if(o.lang)return o.lang}catch(e){}return /^pt/i.test(navigator.language||'pt')?'pt':'en'})();
 const TX=(p,e)=>LANG==='en'?e:p;
 if(LANG==='en'){document.documentElement.lang='en';const HT={"JOGAR":"PLAY","JOGAR DE NOVO":"PLAY AGAIN","Ajustes": "Settings", "CHEFE DERROTADO!": "BOSS DEFEATED!", "Capacetes": "Helmets", "Coleção": "Collection", "Começar em (teste)": "Start at (test)", "Cores": "Colors", "DISTÂNCIA": "DISTANCE", "Encerrar corrida": "End run", "Escolha um bônus": "Choose a bonus", "Fases": "Stages", "Fechar": "Close", "Gire o celular 🐱": "Turn your phone 🐱", "Habilidades": "Skills", "Pausado": "Paused", "Rastros": "Trails", "Raças": "Breeds", "Space Kittens é jogado na horizontal. Vire o celular para continuar.": "Space Kittens is played in landscape. Turn your phone to continue.", "TOQUE PARA CONTINUAR": "TAP TO CONTINUE", "Trajes": "Suits", "fica com você até o fim desta corrida": "stays with you until the end of this run", "mundos e chefes": "worlds and bosses", "recorde 0 m": "record 0 m", "skins e rastros": "skins and trails", "som, velocidade…": "sound, speed…", "toque para inverter ↕": "tap to flip ↕", "← Voltar ao menu": "← Back to menu", "▶ JOGAR": "▶ PLAY", "▶ JOGAR DE NOVO": "▶ PLAY AGAIN", "◉ Coleção": "◉ Collection", "☁ Céu · ● Centro · 🔥 Subsolo — cada nível guarda 1 estrela escondida": "☁ Sky · ● Center · 🔥 Underground — each level hides 1 star", "★ Habilidades": "★ Skills", "⚙ Ajustes": "⚙ Settings", "🎲 Modo Normal": "🎲 Normal Mode", "🔥 Desafio Diário": "🔥 Daily Challenge", "🗺 Fases": "🗺 Stages"};
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);
@@ -2821,7 +2821,7 @@ function nineRevive(){const x0=ball.x-60,x1=ball.x+W*.55;for(const o of obs)if(!
   for(let k=0;k<3;k++)ring(ball.x,ball.y,k?'#ffffff':'#ff5d8f',90+k*60,5-k,.5+k*.15);burst(ball.x,ball.y,30,'#ff5d8f',300);sfxPU();sfxMeowHappy&&sfxMeowHappy(.4);
   pops.push({t:TX('NOVE VIDAS!',"NINE LIVES!"),sub:TX('renasceu no mesmo lugar',"back right where you were"),x:ball.x,y:200,life:1.6,max:1.6,c:'#ff5d8f',f:30});if(!S.reduce){flashA=.4;flashC='#ffd0e0'}}
 // Buraco negro: suga e destrói o que estiver perto (e puxa as faíscas, no laço das faíscas)
-function bholeTick(h){const R=280;
+function bholeTick(h){const R=320;
   for(const o of obs){if(o.dead)continue;if(o.x>ball.x+R)break;if(o.x+o.w<ball.x-40)continue;
     const cx=o.t==='saw'?o.cx:o.x+o.w/2,cy=objY(o),d=Math.hypot(cx-ball.x,cy-ball.y);if(d>R)continue;
     o.bh=(o.bh||0)+h*(1.5-d/R);if(Math.random()<h*40)particles.push({k:'ember',x:cx+(Math.random()-.5)*20,y:cy+(Math.random()-.5)*20,vx:(ball.x-cx)*3,vy:(ball.y-cy)*3,life:.3,max:.3,c:Math.random()<.5?'#b98cff':'#ff9df5',s:2,g:0});
@@ -2885,7 +2885,7 @@ function activatePU(type,px,py){
   else if(type==='giant'){giantT=d.dur*DM;if(!secIn)miniT=0} // dentro da passagem secreta ele só cresce ao sair
   else if(type==='rain'){rainT=d.dur*DM;rainCd=0}
   else if(type==='portal')openPortal();
-  else if(type==='warp'){if(!tryWarp())warpQ=1}
+  else if(type==='warp'){if(!tryWarp()){warpQ=1;pops.push({t:TX('DOBRA NA ESPERA',"FOLD ON HOLD"),sub:TX('dispara assim que você voltar ao túnel principal',"it fires as soon as you are back in the main tunnel"),x:ball.x,y:270,life:1.6,max:1.6,c:'#6df0ff',f:20})}}
   else if(type==='nine')nineLife=1;
 }
 /* ---------- passagens secretas do MINI ----------
@@ -4733,7 +4733,7 @@ function sbxCopy(){const ks=[];for(let i=0;i<localStorage.length;i++){const k=lo
   for(const k of ks)if(k.indexOf('flip_')===0)localStorage.setItem('flipsbx_'+k.slice(5),localStorage.getItem(k))}
 function sbxEnter(fresh){try{if(fresh||!localStorage.getItem('flipsbx_settings'))sbxCopy();localStorage.setItem('sk_sandbox','1');sessionStorage.setItem('sk_skipIntro','1')}catch(e){}location.reload()}
 function sbxExit(){try{localStorage.removeItem('sk_sandbox');localStorage.removeItem('sk_god');sessionStorage.setItem('sk_skipIntro','1')}catch(e){}location.reload()}
-function dbgPwOpen(){if(dbgOk||SBX){dbgOpen();return}$('dbgPwIn').value='';$('dbgPwErr').textContent='';$('dbgPw').classList.remove('hidden');setTimeout(()=>$('dbgPwIn').focus(),50)}
+function dbgPwOpen(){closeSettings();if(dbgOk||SBX){dbgOpen();return}$('dbgPwIn').value='';$('dbgPwErr').textContent='';$('dbgPw').classList.remove('hidden');setTimeout(()=>$('dbgPwIn').focus(),50)}
 function dbgPwGo(){if($('dbgPwIn').value===DEBUG_PASS){dbgOk=true;$('dbgPw').classList.add('hidden');dbgOpen()}else{$('dbgPwErr').textContent=TX('Senha errada.','Wrong password.');$('dbgPwIn').select()}}
 function dbgOpen(){closeSettings();const b=$('dbgBody');
   if(!SBX){b.innerHTML='<p>'+TX('O modo teste usa uma cópia do seu save. Nada do que você fizer lá (faíscas, recorde, missões, prêmio diário) vai para o save real nem para a nuvem.','Test mode uses a copy of your save. Nothing you do there (sparks, record, missions, daily reward) goes to your real save or to the cloud.')+'</p><button class="againBtn" data-a="enter">'+TX('Ligar o modo teste','Turn on test mode')+'</button>';$('dbg').classList.remove('hidden');return}
