@@ -3098,17 +3098,19 @@ function drawIcon(t,x,y,s,alpha){
    Cada vez que a gravidade do gatinho inverte, a causa vai para o console com a etiqueta [SK gravidade]
    (no Logcat do Android Studio aparece em Capacitor/Console, só em build de depuração).
    No modo teste (menu de teste com senha) a causa também aparece num quadrinho embaixo, no meio da tela.
-   Jogador normal não vê nada. As últimas 30 ficam em window.SKGrav. */
+   Jogador normal não vê nada. As últimas 30 ficam em window.SKGrav.
+   Durante a partida também ficam registrados eventos do celular que podem coincidir com uma inversão
+   (notificação, barra do sistema, perda de foco, toque cancelado, tecla, tela travada): começam com "·". */
 let flipSrc=null,gravTouch=null,gravHideT=0;const gravHist=[];window.SKGrav=gravHist;
 function gravLog(cause){
   if(!ball)return;
   const d=new Date(),hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
   const m=Math.floor((HARD?runX()-runStart:runX())/M),to=ball.dir===1?TX('chão','floor'):TX('teto','ceiling');
-  const line=hh+' · '+m+' m · '+cause+(cause.startsWith('↳')?'':' → '+to);
+  const ev=cause.startsWith('↳')||cause.startsWith('·'),line=hh+' · '+m+' m · '+cause+(ev?'':' → '+to);
   gravHist.push(line);if(gravHist.length>30)gravHist.shift();
   try{console.log('[SK gravidade]',line)}catch(e){}
   if(!SBX)return;const el=$('gravDbg');if(!el)return;
-  el.textContent=gravHist.slice(-4).join('\n');el.classList.remove('hidden');
+  el.textContent=gravHist.slice(-6).join('\n');el.classList.remove('hidden');
   clearTimeout(gravHideT);gravHideT=setTimeout(()=>el.classList.add('hidden'),7000);
 }
 // texto da causa de uma inversão por toque ou tecla
@@ -3116,7 +3118,7 @@ function gravTapTxt(e){
   if(!e)return TX('toque','tap');
   if(e.type==='keydown')return TX('tecla ','key ')+e.code;
   const x=e.clientX,y=e.clientY,vw=innerWidth,vh=innerHeight,ed=Math.min(x,y,vw-x,vh-y);
-  return TX('toque','tap')+(e.pointerType&&e.pointerType!=='touch'?' ('+e.pointerType+')':'')+' x'+Math.round(x)+' y'+Math.round(y)+(ed<30?TX(' NA BORDA',' AT THE EDGE'):'');
+  return TX('toque','tap')+(e.pointerType&&e.pointerType!=='touch'?' ('+e.pointerType+')':'')+(e.isPrimary===false?TX(' (outro dedo)',' (another finger)'):'')+' x'+Math.round(x)+' y'+Math.round(y)+(ed<30?TX(' NA BORDA',' AT THE EDGE'):'');
 }
 function flip(){
   if(BOOST)return;
@@ -4856,6 +4858,7 @@ safe(()=>{
 /* ---------- laço ---------- */
 let last=performance.now(),lastDist=-1,lastSpk=-1,menuX=0;let orientWant=null;
 function frame(now){
+  if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
   // app Android: tela deitada só durante a partida (e ao pedir para começar); nos menus segue o sensor
   {const ow=(state!=='menu'&&state!=='dead')||wantStart||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
@@ -4917,6 +4920,14 @@ addEventListener('pointerdown',e=>{if(e.target.closest('button,select,.panel,.tr
 // diagnóstico: o Android cancela toques de palma e gestos da borda depois de já entregar o início do toque
 addEventListener('pointercancel',e=>{if(gravTouch&&gravTouch.id===e.pointerId&&gravTouch.flip&&state==='play')gravLog(TX('↳ o Android cancelou esse toque (palma ou gesto da borda?)','↳ Android cancelled that tap (palm or edge gesture?)'));if(gravTouch&&gravTouch.id===e.pointerId)gravTouch=null});
 addEventListener('pointerup',e=>{if(gravTouch&&gravTouch.id===e.pointerId)gravTouch=null});
+// diagnóstico: eventos do celular durante a partida (para ver se algum coincide com uma inversão sem toque)
+{const ev=t=>{if(ball&&(state==='play'||state==='paused'))gravLog('· '+t)};
+ addEventListener('resize',()=>ev(TX('tela mudou de tamanho ','screen resized ')+innerWidth+'×'+innerHeight));
+ addEventListener('blur',()=>ev(TX('jogo perdeu o foco','game lost focus')));addEventListener('focus',()=>ev(TX('jogo voltou ao foco','game got focus back')));
+ document.addEventListener('visibilitychange',()=>ev(document.hidden?TX('jogo escondido','game hidden'):TX('jogo visível de novo','game visible again')));
+ addEventListener('pointercancel',e=>{if(!gravTouch||gravTouch.id!==e.pointerId||!gravTouch.flip)ev(TX('toque cancelado pelo Android','tap cancelled by Android'))});
+ addEventListener('keydown',e=>ev(TX('tecla ','key ')+(e.code||e.key||'?')+(e.repeat?' (repetida)':'')),true);
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>ev(TX('área visível mudou ','visible area changed ')+Math.round(visualViewport.width)+'×'+Math.round(visualViewport.height)));}
 $('playBtn').addEventListener('click',()=>{if(state==='menu'){audio();start()}});
 $('againBtn').addEventListener('click',()=>{if(state==='dead'&&performance.now()-deadAt>350){audio();start()}});
 addEventListener('keydown',e=>{
