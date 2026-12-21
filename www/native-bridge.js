@@ -94,15 +94,22 @@
   var TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917';
   var ad = { loaded: false, loading: false, showing: false, retry: 0 };
 
-  function adId() { return CONFIG.admobRewardedId || TEST_REWARDED; }
-  function isTest() { return !CONFIG.admobRewardedId; }
+  // no modo teste do jogo (menu de teste com senha) usa sempre o anúncio de TESTE do Google,
+  // para dar para ver o vídeo mesmo enquanto a conta do AdMob está em análise
+  function sandbox() { try { return localStorage.getItem('sk_sandbox') === '1'; } catch (e) { return false; } }
+  function isTest() { return !CONFIG.admobRewardedId || sandbox(); }
+  function adId() { return isTest() ? TEST_REWARDED : CONFIG.admobRewardedId; }
 
   function prepareAd() {
     if (!AdMob || ad.loaded || ad.loading) return;
     ad.loading = true;
+    var t0 = Date.now();
+    adLog('pedindo vídeo premiado ao Google (' + (isTest() ? 'anúncio de TESTE' : 'anúncio real') + ')');
+    var slow = setTimeout(function () { if (ad.loading) adLog('ainda esperando o Google responder (30 s)'); }, 30000);
     AdMob.prepareRewardVideoAd({ adId: adId(), isTesting: isTest() })
-      .then(function () { ad.loaded = true; ad.loading = false; ad.retry = 0; adLog('vídeo premiado carregado'); })
+      .then(function () { clearTimeout(slow); ad.loaded = true; ad.loading = false; ad.retry = 0; adLog('vídeo premiado carregado em ' + Math.round((Date.now() - t0) / 1000) + ' s; o botão de vídeo já aparece ao morrer'); })
       .catch(function (e) {
+        clearTimeout(slow);
         ad.loading = false;
         // tenta de novo com espera crescente (30s, 60s, ... até 5 min)
         ad.retry = Math.min(ad.retry + 1, 10);
