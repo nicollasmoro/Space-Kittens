@@ -4456,6 +4456,7 @@ function drawBG(i,a,tm,lc){
     const s=pr*2/.935;ctx.drawImage(c,px-s/2,py-s/2,s,s);
     return true;
   }
+  const SWAY={arvore:.05,cogumelo:.035,raiz:.03,coral:.06,onda:.07,fio:.03,colina:.015};
   // silhuetas do meio pintadas com a cor da camada (as ilhas flutuam, as outras ficam no chão do fundo)
   function mid(type,lc,d,col,k,sc){
     const K=kitCur(),t=K&&K.mids[type];if(!t)return false;
@@ -4463,23 +4464,36 @@ function drawBG(i,a,tm,lc){
     for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){
       const v=1+Math.floor(h01(i*3.1+k*7)*5),c=tinted(K.p+'-silhueta-'+t+'-'+v,stops);if(!c)continue;
       const s=sc*(.62+h01(i+k+2)*.32),w=160*s,h=220*s,x=i*sp-off+h01(i+k)*sp*.35;
-      if(t==='ilha')ctx.drawImage(c,x-w/2,yb-150*sc-h01(i*1.9+k)*60*sc-h/2,w,h);
+      if(t==='ilha'||t==='nuvem'){const by=Math.sin(tmG*.8+i*1.7)*4*sc;
+        if(t==='ilha')ctx.drawImage(c,x-w/2,yb-150*sc-h01(i*1.9+k)*60*sc-h/2+by,w,h);else ctx.drawImage(c,x-w/2,yb-h+by,w,h)}
+      else if(SWAY[t]){const q=Math.sin(tmG*1.2+i*1.3+k)*SWAY[t];ctx.save();ctx.translate(x,yb);ctx.transform(1,0,q,1,0,0);ctx.drawImage(c,-w/2,-h,w,h);ctx.restore()}
       else ctx.drawImage(c,x-w/2,yb-h,w,h);
     }
     return true;
   }
-  // enfeites de chão e de teto, atrás do túnel (não entram no espaço do jogo)
-  function deco(lc){
-    const K=kitCur();if(!K)return;
-    const off=lc*.55,sp=230,s=.32;ctx.globalAlpha=GA*.5; // apagados: ficam no fundo e não parecem obstáculos
-    for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){
-      const r=h01(i*5.3+11);if(r<.35)continue;
-      const top=h01(i*2.7+3)<.4,x=i*sp-off+h01(i+21)*sp*.5;
-      const src=im(K.p+(top?'-teto-enfeite-'+(1+Math.floor(h01(i+31)*4)):'-chao-enfeite-'+(1+Math.floor(h01(i+41)*6))));if(!src)continue;
-      const w=src.naturalWidth*s,h=src.naturalHeight*s;
-      if(top)ctx.drawImage(src,x-w/2,TOP-SURF-2,w,h);else ctx.drawImage(src,x-w/2,BOT+SURF+2-h,w,h);
+  // (1.1) os enfeites saíram do fundo e foram para o chão e o teto, como no mockup das famílias: ver props()
+  function deco(lc){}
+  // enfeites no chão e pendurados no teto, na frente, onde o chão é reto e longe de espinhos, serras e flippers.
+  // Não têm colisão: são só aparência. Os pendurados balançam; plantas e algas mexem com a corrente.
+  const ORGANIC=new Set(['planta','agua','macio']);
+  function clear(x0,x1){
+    for(const o of obs||[]){const ow=o.w||(o.r?o.r*2:40),ox=o.t==='saw'&&o.cx!=null?o.cx-ow/2:o.x;if(ox<x1+60&&ox+ow>x0-60)return false}
+    for(const q of pads||[])if(q.x<x1+50&&q.x+q.w>x0-50)return false;
+    return true;
+  }
+  function props(XS,FY,CY,N,fam){
+    const step=XS.length>1?XS[1]-XS[0]:8,sp=290,sc=.3,x0=XS[0],x1=XS[N-1],t=tmG;
+    const col=x=>Math.max(0,Math.min(N-1,Math.floor((x-x0)/step)));
+    for(let k=Math.floor(x0/sp);k<=Math.floor(x1/sp);k++){
+      if(h01(k*5.3+11)<.3)continue;
+      const x=k*sp+h01(k+21)*sp*.5,i=col(x),f=fam[i];if(!f)continue;const K=KITS[f],top=h01(k*2.7+3)<.42;
+      const src=im(K.p+(top?'-teto-enfeite-'+(1+Math.floor(h01(k+31)*4)):'-chao-enfeite-'+(1+Math.floor(h01(k+41)*6))));if(!src)continue;
+      const w=src.naturalWidth*sc,h=src.naturalHeight*sc,ia=col(x-w/2),ib=col(x+w/2),Y=top?CY:FY;
+      if(Y[ia]!==Y[i]||Y[ib]!==Y[i]||fam[ia]!==f||fam[ib]!==f)continue; // só em trecho reto
+      if(!clear(x-w/2,x+w/2))continue;
+      if(top){const a=Math.sin(t*1.6+k*1.3)*.07,y=Y[i]-SURF+1;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(src,-w/2,0,w,h);ctx.restore()}
+      else{const y=Y[i]+SURF-1;if(ORGANIC.has(K.p)){const q=Math.sin(t*1.4+k)*.06;ctx.save();ctx.translate(x,y);ctx.transform(1,0,q,1,0,0);ctx.drawImage(src,-w/2,-h,w,h);ctx.restore()}else ctx.drawImage(src,x-w/2,y-h,w,h)}
     }
-    ctx.globalAlpha=GA;
   }
   // marcos grandes: mesmo quadro de 460 × 400 do desenho por código, base na linha 380
   function lm(type,B,flip,sc){
@@ -4490,8 +4504,78 @@ function drawBG(i,a,tm,lc){
     c=document.createElement('canvas');c.width=Math.ceil(460*sc);c.height=Math.ceil(400*sc);const g=c.getContext('2d');
     g.scale(sc,sc);if(flip){g.translate(460,0);g.scale(-1,1)}
     g.globalAlpha=.72;g.drawImage(src,0,up?0:-20,460,400); // um pouco transparente, como os marcos por código
-    c.kfloat=up;LM.set(key,c);return c;
+    c.kfloat=up;c.kit=1;c.kname=n;c.kflip=!!flip;c.koff=up?0:-20;LM.set(key,c);return c;
   }
+
+  // ---------- movimento dos marcos (1.1) ----------
+  // m: como o desenho se mexe; fx: efeitos por cima (pontos em frações do desenho de 460 × 400)
+  const ANIM={
+    'metal-marco-1':{m:'float',fx:['lights']},'metal-marco-2':{fx:['lights']},'metal-marco-3':{fx:['lights']},
+    'gelo-marco-1':{fx:['snow','sparkle']},'gelo-marco-2':{fx:['sparkle','snow']},'gelo-marco-3':{fx:['snow','sparkle']},
+    'planta-marco-1':{m:'sway',k:.018,fx:['flies']},'planta-marco-2':{m:'sway',k:.04,fx:['flies']},'planta-marco-3':{m:'sway',k:.025,fx:['spores']},
+    'rocha-marco-1':{fx:['dust']},'rocha-marco-2':{fx:['dust']},'rocha-marco-3':{fx:['dust','sparkle']},
+    'cristal-marco-1':{fx:['glow','sparkle'],g:[.5,.45,'#e080ff']},'cristal-marco-2':{fx:['glow','sparkle'],g:[.5,.5,'#ff5ad9']},'cristal-marco-3':{fx:['glow','sparkle'],g:[.5,.32,'#ff7ae0']},
+    'fogo-marco-1':{fx:['volcano']},'fogo-marco-2':{fx:['lavafall']},'fogo-marco-3':{fx:['glow','embers'],g:[.5,.6,'#ff7a2a']},
+    'neon-marco-1':{fx:['lights']},'neon-marco-2':{m:'flicker',fx:['holo']},'neon-marco-3':{fx:['lights','sparkle']},
+    'agua-marco-1':{m:'sway',k:.06,fx:['bubbles']},'agua-marco-2':{fx:['bubbles']},'agua-marco-3':{m:'pulse',fx:['bubbles']},
+    'macio-marco-1':{m:'bob',fx:['sparkle']},'macio-marco-2':{m:'float'},'macio-marco-3':{m:'sway',k:.03},
+    'cosmico-marco-1':{m:'float',fx:['sparkle']},'cosmico-marco-2':{m:'turn',fx:['spiral']},'cosmico-marco-3':{m:'breathe',fx:['sparkle']}
+  };
+  function lmDraw(c,x,yb,s){
+    const A=ANIM[c.kname];if(!A)return false;
+    const t=tmG,L=x-230*s,T=yb-380*s,Wd=460*s,Hd=400*s,fl=c.kflip,off=c.koff;
+    const P=(u,v)=>[L+(fl?1-u:u)*Wd,T+(v*400+off)*s];
+    ctx.save();
+    const m=A.m;let dy=0;
+    if(m==='bob'||m==='float'||m==='pulse')dy=Math.sin(t*1.1+x*.001)*(m==='bob'?3:6)*s;
+    ctx.translate(0,dy);
+    if(m==='sway'){const [bx,by]=P(.5,1),k=Math.sin(t*1.25)*(A.k||.03);ctx.translate(bx,by);ctx.transform(1,0,k,1,0,0);ctx.translate(-bx,-by)}
+    else if(m==='float'){const [cx,cy]=P(.5,.5),r=Math.sin(t*.7)*.035;ctx.translate(cx,cy);ctx.rotate(r);ctx.translate(-cx,-cy)}
+    else if(m==='turn'){const [cx,cy]=P(.5,.5),r=Math.sin(t*.5)*.06;ctx.translate(cx,cy);ctx.rotate(r);ctx.scale(1+.03*Math.sin(t*1.7),1+.03*Math.sin(t*1.7));ctx.translate(-cx,-cy)}
+    else if(m==='pulse'){const [cx,cy]=P(.5,.3),q=Math.sin(t*2.4);ctx.translate(cx,cy);ctx.scale(1+.045*q,1-.04*q);ctx.translate(-cx,-cy)}
+    else if(m==='breathe'){const [cx,cy]=P(.5,1),q=Math.sin(t*.9);ctx.translate(cx,cy);ctx.scale(1+.02*q,1+.035*q);ctx.translate(-cx,-cy)}
+    else if(m==='flicker'){const g=Math.sin(t*17)>.93||Math.sin(t*3.1)>.985;ctx.globalAlpha*=g?.45:.85+.15*Math.sin(t*6);if(g)ctx.translate((Math.random()-.5)*4*s,0)}
+    ctx.drawImage(c,L,T,Wd,Hd);
+    ctx.restore();
+    const a0=ctx.globalAlpha;ctx.save();ctx.translate(0,dy);
+    for(const f of A.fx||[])try{FX[f](P,t,s,A,L,T,Wd,Hd)}catch(e){}
+    ctx.restore();ctx.globalAlpha=a0;
+    return true;
+  }
+  const dot=(x,y,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
+  const glowAt=(x,y,r,col,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(col,a));g.addColorStop(1,rgba(col,0));ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)};
+  const star4=(x,y,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.22,y-r*.22);ctx.lineTo(x+r,y);ctx.lineTo(x+r*.22,y+r*.22);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.22,y+r*.22);ctx.lineTo(x-r,y);ctx.lineTo(x-r*.22,y-r*.22);ctx.closePath();ctx.fill()};
+  const FX={
+    // vulcão: lava que sobe e cai de volta, brilho na cratera e fumaça subindo
+    volcano(P,t,s){const [cx,cy]=P(.44,.36),a=ctx.globalAlpha;
+      for(let i=0;i<5;i++){const q=(t*.11+i/5)%1,[sx,sy]=P(.45+Math.sin(q*3+i)*.05,.16);dot(sx,sy-q*90*s,(16+q*30)*s,'rgba(70,50,55,'+(.32*(1-q)).toFixed(3)+')')}
+      ctx.globalCompositeOperation='lighter';glowAt(cx,cy,(46+8*Math.sin(t*3))*s,'#ff7a2a',.55);
+      for(let i=0;i<18;i++){const per=1.7,q=((t+i*per/18)%per)/per,tau=q*per,vx=(h01(i*7.3)-.5)*110*s,vy=-(150+h01(i*3.1)*120)*s,g=280*s;
+        const X=cx+vx*tau,Y=cy+vy*tau+.5*g*tau*tau;if(Y>cy+70*s)continue;ctx.globalAlpha=a*(1-q*.55);
+        dot(X,Y,(2.2+h01(i)*2.6)*s,q<.45?'#ffe27a':'#ff7a2a')}
+      ctx.globalAlpha=a;ctx.globalCompositeOperation='source-over'},
+    // cachoeira de lava: gotas descendo e o poço brilhando
+    lavafall(P,t,s){const a=ctx.globalAlpha;ctx.globalCompositeOperation='lighter';
+      for(let i=0;i<14;i++){const q=(t*.75+i/14)%1,u=.43+h01(i*2.1)*.09,[X,Y]=P(u,.28+q*.58);ctx.globalAlpha=a*.85;ctx.fillStyle=i%3?'#ffd24d':'#fff3a0';ctx.fillRect(X-1.5*s,Y,3*s,(8+h01(i)*10)*s)}
+      const [px,py]=P(.47,.88);ctx.globalAlpha=a;glowAt(px,py,(60+10*Math.sin(t*2.6))*s,'#ff9a2a',.5);
+      for(let i=0;i<6;i++){const q=(t*1.3+i/6)%1,[X,Y]=P(.44+h01(i+9)*.08,.86);dot(X+(h01(i)-.5)*30*s*q,Y-Math.sin(q*Math.PI)*22*s,2.2*s,'rgba(255,220,120,'+(1-q).toFixed(2)+')')}
+      ctx.globalCompositeOperation='source-over'},
+    glow(P,t,s,A){const [x,y]=P(A.g[0],A.g[1]);ctx.globalCompositeOperation='lighter';glowAt(x,y,(90+14*Math.sin(t*1.8))*s,A.g[2],.28+.12*Math.sin(t*1.8));ctx.globalCompositeOperation='source-over'},
+    embers(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<10;i++){const q=(t*.3+i/10)%1,[X,Y]=P(.3+h01(i*4.1)*.4,.8);dot(X+Math.sin(t*2+i)*8*s,Y-q*200*s,1.8*s,'rgba(255,170,70,'+(1-q).toFixed(2)+')')}ctx.globalCompositeOperation='source-over'},
+    bubbles(P,t,s){ctx.strokeStyle='rgba(200,240,255,.55)';ctx.lineWidth=1.2*s;
+      for(let i=0;i<9;i++){const q=(t*.28+i/9)%1,[X,Y]=P(.3+h01(i*3.7)*.4,.85);const r=(2+h01(i)*3)*s;ctx.globalAlpha*=1;ctx.beginPath();ctx.arc(X+Math.sin(t*1.6+i)*7*s,Y-q*300*s,r*(.6+q*.6),0,Math.PI*2);ctx.stroke()}},
+    snow(P,t,s,A,L,T,Wd,Hd){ctx.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<18;i++){const sp=.5+h01(i+3),X=L+((h01(i)*Wd+Math.sin(t*.8+i)*12*s)%Wd),Y=T+((h01(i+11)*Hd+t*28*s*sp)%Hd);ctx.fillRect(X,Y,2*s,2*s)}},
+    sparkle(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<6;i++){const k=Math.max(0,Math.sin(t*2.1+i*1.9))**6;if(k<.05)continue;const [X,Y]=P(.25+h01(i*5.3+1)*.5,.2+h01(i*2.9+4)*.6);star4(X,Y,7*s*k,'rgba(255,255,255,'+(.9*k).toFixed(2)+')')}ctx.globalCompositeOperation='source-over'},
+    flies(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const [X,Y]=P(.15+h01(i*2.3)*.7,.25+h01(i*4.7)*.6),k=.4+.6*Math.max(0,Math.sin(t*2.5+i*2.2));glowAt(X+Math.sin(t*.7+i)*26*s,Y+Math.cos(t*.9+i*2)*18*s,7*s,'#e8ff7a',.7*k)}ctx.globalCompositeOperation='source-over'},
+    spores(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<10;i++){const q=(t*.12+i/10)%1,[X,Y]=P(.25+h01(i*3.3)*.5,.45);glowAt(X+Math.sin(t+i)*14*s,Y-q*160*s,6*s,'#7affd8',.6*(1-q))}ctx.globalCompositeOperation='source-over'},
+    dust(P,t,s,A,L,T,Wd,Hd){ctx.fillStyle='rgba(255,220,170,.4)';for(let i=0;i<12;i++){const X=L+((h01(i)*Wd+t*22*s*(.6+h01(i+2)))%Wd),Y=T+Hd*(.5+.42*h01(i+5))+Math.sin(t*1.3+i)*6*s;ctx.fillRect(X,Y,2.4*s,1.6*s)}},
+    lights(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<9;i++){if(Math.sin(t*2.6+i*2.3)<.1)continue;const [X,Y]=P(.15+h01(i*6.1)*.7,.12+h01(i*3.3)*.7);glowAt(X,Y,6*s,i%3?'#7cf7ff':'#ff5ad9',.9);dot(X,Y,1.4*s,'#ffffff')}ctx.globalCompositeOperation='source-over'},
+    holo(P,t,s){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(120,240,255,.12)';for(let i=0;i<4;i++){const q=(t*.35+i/4)%1,[X0,Y]=P(.25,.05+q*.78),[X1]=P(.75,0);ctx.fillRect(Math.min(X0,X1),Y,Math.abs(X1-X0),3*s)}ctx.globalCompositeOperation='source-over'},
+    spiral(P,t,s){const [cx,cy]=P(.5,.5);ctx.globalCompositeOperation='lighter';glowAt(cx,cy,(70+10*Math.sin(t*2))*s,'#9a7cff',.25);
+      for(let i=0;i<22;i++){const q=(t*.22+i/22)%1,ang=i*2.4+q*8,r=(1-q)*170*s,x=Math.cos(ang)*r,y=Math.sin(ang)*r*.42,c=Math.cos(-.3),sn=Math.sin(-.3);
+        dot(cx+x*c-y*sn,cy+x*sn+y*c,(1.2+q*1.8)*s,'rgba(210,190,255,'+(Math.min(1,q*2)*.85).toFixed(2)+')')}
+      ctx.globalCompositeOperation='source-over'}
+  };
 
   // ---------- chão e teto ----------
   // tile das paredes + faixas de chão e teto, coluna a coluna, com o kit da família de cada coluna
@@ -4522,6 +4606,7 @@ function drawBG(i,a,tm,lc){
       for(let i=0;i<N;i++){if(!fam[i])continue;const img=im(KITS[fam[i]].p+part);if(!img)continue;const n=Math.min(N-1,i+1);
         if(Y[n]!==Y[i]){slice(img,XS[i],step,Y[i],Y[n],dy);continue}
         const j=span(i,Y,512);slice(img,XS[i],XS[j]-XS[i]+step,Y[i],Y[i],dy);i=j}
+    props(XS,FY,CY,N,fam);
   }
 
   // ---------- perigos ----------
@@ -4550,7 +4635,7 @@ function drawBG(i,a,tm,lc){
     return true;
   }
 
-  window.SKKIT={tick,need,ok,setWorld,sky,skyOn,cel,planet,mid,deco,lm,terrain,spike,saw,star,pad};
+  window.SKKIT={tick,need,ok,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad};
 })();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
@@ -4701,7 +4786,7 @@ function scenLM(i,lc){
   if(S.contrast)return;const B=BIOMES[i],cur=worldAt(SCN.x)===i;if(!cur)return;
   const sp=secPos(SCN.x),L=secLook(i,sp.n),c=lmSpr(L.lm,B,L.flip),s=L.s,x=W*1.22-sp.pr*W*1.75,yb=(c&&c.kfloat!=null?c.kfloat:LM_FLOAT.has(L.lm))?BOT-40:BOT+28;
   if(x<-260*s||x>W+260*s)return;
-  ctx.globalAlpha=GA*.9;ctx.drawImage(c,x-230*s,yb-380*s,460*s,400*s);ctx.globalAlpha=GA;
+  ctx.globalAlpha=GA*.9;if(!(c.kit&&SKKIT.lmDraw(c,x,yb,s)))ctx.drawImage(c,x-230*s,yb-380*s,460*s,400*s);ctx.globalAlpha=GA;
 }
 // luz e silhuetas de cada trecho (por cima da arte do mundo, por baixo do escurecimento)
 function scenSec(i,lc){
