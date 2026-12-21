@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.08';
+window.SK_VER='1.09';
 (function(){
   var list=[],box=null;
   function show(){
@@ -49,6 +49,7 @@ window.SK_VER='1.08';
 #inv button b{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#1a1426;font:900 12px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px}
 #inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}
 #sbxTag{position:fixed;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));right:max(14px,env(safe-area-inset-right));z-index:50;pointer-events:none;background:#ff4d6d;color:#fff;font:900 11px Rubik,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#gravDbg{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;pointer-events:none;background:rgba(10,12,28,.82);color:#fff;font:700 11px/1.45 Rubik,sans-serif;padding:5px 10px;border-radius:8px;border:1px solid #ff4d6d;white-space:pre;max-width:92vw;overflow:hidden}
 #miss,#dbg{justify-content:flex-start;background:rgba(8,10,22,.95)}
 .msbody,.dbgbody{display:flex;flex-direction:column;gap:12px;padding:2px 2px 12px}
 .ms-sec,.dbg-sec{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#ffffff0a;border:1px solid #ffffff14}
@@ -473,7 +474,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div id="combo"></div>
   <div class="right"><div id="spk">✦ 0</div><button id="pauseBtn" aria-label="Pausar">❚❚</button></div>
 </div>
-<div id="inv" class="hidden"></div><div id="sbxTag" class="hidden">MODO TESTE</div>
+<div id="inv" class="hidden"></div><div id="sbxTag" class="hidden">MODO TESTE</div><div id="gravDbg" class="hidden"></div>
 <div id="banner" class="hidden"><div id="bName"></div><div id="bRule"></div></div>
 <div id="hint" class="hidden">toque para inverter ↕</div>
 <div id="rot" class="hidden"><div class="ph"></div><b>Gire o celular 🐱</b><small id="rotSub">Space Kittens é jogado na horizontal. Vire o celular para continuar.</small><button id="rotBack" class="hidden">← Voltar ao menu</button></div>
@@ -487,7 +488,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.08</span>
+      <span class="mn-ver">v1.09</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -1421,7 +1422,7 @@ function boostUpd(h){
 function boostEnd(){
   const B=BOOST;BOOST=null;ball.x=B.x1;curSpeed=speedAt(ball.x);
   const b=brAt(ball.x);if(b){ball.lane=1;ball.y=(laneC(ball.x,1)+laneF(ball.x,1))/2}else ball.y=(floorY(ball.x)+ceilY(ball.x))/2;
-  ball.vy=0;ball.dir=1;missiles=[];missileT=Math.max(missileT,3);arrivalSafe();invuln=Math.max(invuln,1.6);
+  {const d0=ball.dir;ball.vy=0;ball.dir=1;if(d0!==1)gravLog(TX('fim do propulsor/dobra','end of boost/fold'))}missiles=[];missileT=Math.max(missileT,3);arrivalSafe();invuln=Math.max(invuln,1.6);
   const mm=Math.floor((HARD?runX()-runStart:runX())/M);nextMile=Math.floor(mm/100)*100+100;
   ring(ball.x,ball.y,'#ffffff',220,6,.6);burst(ball.x,ball.y,26,'#7cf7ff',320);if(!S.reduce){flashA=.35;flashC='#ffffff';shakeT=.3;shakeM=6}
   if(B.warp){const v=B.got*(doubleT>0?2:1);sparksRun+=v;pops.push({t:'+'+fmtN(B.m)+' m!',sub:TX('dobra espacial · +',"space fold · +")+v+' ✦',x:ball.x+40,y:285,life:1.8,max:1.8,c:'#6df0ff',f:30})}
@@ -1748,7 +1749,7 @@ function secondAd(){if(state!=='second'||adBusy||!adContOk())return;adBusy=true;
 function scRevive(sub){
   $('second').classList.add('hidden');state='play';
   const x0=ball.x-60,x1=ball.x+W*.55;for(const o of obs)if(o.x+o.w>x0&&o.x<x1)o.dead=true;
-  bshots=[];missiles=[];ball.dir=1;ball.vy=0;ball.y=laneF(ball.x,ball.lane)-BR;invuln=2.5;combo=0;$('combo').textContent='';
+  bshots=[];missiles=[];{const d0=ball.dir;ball.dir=1;if(d0!==1)gravLog(TX('mais uma chance','one more chance'))}ball.vy=0;ball.y=laneF(ball.x,ball.lane)-BR;invuln=2.5;combo=0;$('combo').textContent='';
   ring(ball.x,ball.y,'#ffd24d',160,6,.6);burst(ball.x,ball.y,18,'#ffd24d',260);sfxPU();
   pops.push({t:TX('MAIS UMA CHANCE!',"ONE MORE CHANCE!"),sub,x:ball.x,y:200,life:1.3,max:1.3,c:'#ffd24d',f:30});last=performance.now()}
 function secondNo(){if(state!=='second'||adBusy)return;$('second').classList.add('hidden');state='play';endRun(true)}
@@ -1997,7 +1998,7 @@ function bossUpdate(h,hb){
   if(b.warn){if(b.warn.home)b.warn.lane=ball.dir===1?'floor':'ceil';b.warn.t-=h*WK;if(b.warn.t<=0){fireOrb(b.warn);b.warn=null}}
   for(const w of b.q){w.t-=h*WK;if(w.t<=0&&!w.done){if(w.k==='beam'){if(b.beam){w.t=.05;continue}b.beam={lane:w.lane,warn:.75,on:.4}}else fireOrb(w);w.done=1}}
   if(b.q.length)b.q=b.q.filter(w=>!w.done);
-  if(b.grav){b.grav-=h;if(b.grav<=0){b.grav=0;ball.dir*=-1;flipsRun++;ring(ball.x,ball.y,b.D.c,80,4,.4);ring(ball.x,ball.y,'#ffffff',50,3,.3);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;particles.push({k:'ember',x:ball.x,y:ball.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,life:.35,max:.35,c:i%2?'#ffffff':b.D.c,s:2.6,g:0})}tone(300,.2,'triangle',.08,2);b.q.push({k:'orb',lane:ball.dir===1?'floor':'ceil',t:.35,spd:Math.min(620,330+18*b.k)})}}
+  if(b.grav){b.grav-=h;if(b.grav<=0){b.grav=0;ball.dir*=-1;flipsRun++;gravLog(TX('ataque de gravidade do chefe','boss gravity attack'));ring(ball.x,ball.y,b.D.c,80,4,.4);ring(ball.x,ball.y,'#ffffff',50,3,.3);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;particles.push({k:'ember',x:ball.x,y:ball.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,life:.35,max:.35,c:i%2?'#ffffff':b.D.c,s:2.6,g:0})}tone(300,.2,'triangle',.08,2);b.q.push({k:'orb',lane:ball.dir===1?'floor':'ceil',t:.35,spd:Math.min(620,330+18*b.k)})}}
   if(b.beam){const bm=b.beam;if(bm.warn>0){bm.warn-=h*WK;if(bm.warn<=0)tone(180,.45,'sawtooth',.08,.6)}else{bm.on-=h;
       const m2=(floorY(ball.x)+ceilY(ball.x))/2,inTop=ball.y<m2;if((bm.lane==='ceil')===inTop&&!bm.hit){bm.hit=1;bossHitPlayer(ball.x,ball.y);if(state!=='play')return}
       if(bm.on<=0)b.beam=null}}
@@ -2834,7 +2835,7 @@ function mirrorTick(hb){if(SUCK||secIn)return;const my=mirY();
     mirrorT=0;flipNH=0;explode(ball.x,my,'#ff9df5',1.1);sfxMeowScared&&sfxMeowScared();
     pops.push({t:TX('O ESPELHO BATEU!',"THE MIRROR CRASHED!"),sub:TX('você segue sozinho',"you keep going alone"),x:ball.x,y:my<200?my+50:my-50,life:1.2,max:1.2,c:'#ff9df5',f:22});return}}
 function mirrorSwap(){const my=mirY();explode(ball.x,ball.y,'#ff9df5',1.2);burst(ball.x,my,16,'#ff9df5',240);
-  ball.y=my;ball.dir*=-1;ball.vy=0;mirrorT=0;invuln=Math.max(invuln,1.2);combo=0;$('combo').textContent='';
+  ball.y=my;ball.dir*=-1;gravLog(TX('gatinho espelho (troca de lado)','mirror kitten (swap)'));ball.vy=0;mirrorT=0;invuln=Math.max(invuln,1.2);combo=0;$('combo').textContent='';
   pops.push({t:TX('O ESPELHO SEGUE!',"THE MIRROR CARRIES ON!"),sub:TX('o outro gatinho continua a corrida',"the other kitten keeps running"),x:ball.x,y:200,life:1.4,max:1.4,c:'#ff9df5',f:26});
   tone(660,.12,'triangle',.07);tone(990,.18,'triangle',.07,0,.1);vib([20,30,20])}
 // Nove vidas: renasce uma vez no mesmo lugar, com a área em volta limpa
@@ -2965,7 +2966,7 @@ function secTick(br){
     if(z.portal){
       if(giantT>0){if(!z.big){z.big=1;pops.push({t:TX('GRANDE DEMAIS!',"TOO BIG!"),sub:TX('o gatinho gigante não cabe no portal',"the giant kitten doesn't fit in the portal"),x:ball.x,y:150,life:1.4,max:1.4,c:'#ff6a3d',f:22})}continue}
       // o portal puxa o gatinho para dentro do túnel, de qualquer altura, e ele encolhe até sair
-      secIn=z;missileT=Math.max(missileT,2);ball.dir=z.side==='floor'?1:-1;ball.vy=0;ball.y=z.side==='floor'?BOT-7:TOP+7;miniT=Math.max(miniT,.35);
+      secIn=z;missileT=Math.max(missileT,2);{const d0=ball.dir;ball.dir=z.side==='floor'?1:-1;if(ball.dir!==d0)gravLog(TX('portal secreto','secret portal'))}ball.vy=0;ball.y=z.side==='floor'?BOT-7:TOP+7;miniT=Math.max(miniT,.35);
       ring(ball.x,ball.y,'#3dffb0',90,5,.5);burst(ball.x,ball.y,20,'#3dffb0',240);
       pops.push({t:TX('PORTAL SECRETO!',"SECRET PORTAL!"),sub:TX('o tesouro está no fim do túnel',"the treasure is at the end of the tunnel"),x:ball.x,y:z.side==='floor'?150:250,life:1.6,max:1.6,c:'#3dffb0',f:22});
       tone(440,.12,'sine',.07,2.5);tone(880,.2,'triangle',.07,0,.1);break}
@@ -3093,6 +3094,30 @@ function drawIcon(t,x,y,s,alpha){
   ctx.save();ctx.translate(x,y);if(ctx.getTransform().b!==0)ctx.rotate(Math.PI/2);if(alpha!=null)ctx.globalAlpha=alpha;const k=s/S2;ctx.scale(k,k);ctx.drawImage(c,-S2*.8,-S2*.8,S2*1.6,S2*1.6);ctx.restore();
 }
 
+/* Diagnóstico das inversões de gravidade (1.09).
+   Cada vez que a gravidade do gatinho inverte, a causa vai para o console com a etiqueta [SK gravidade]
+   (no Logcat do Android Studio aparece em Capacitor/Console, só em build de depuração).
+   No modo teste (menu de teste com senha) a causa também aparece num quadrinho embaixo, no meio da tela.
+   Jogador normal não vê nada. As últimas 30 ficam em window.SKGrav. */
+let flipSrc=null,gravTouch=null,gravHideT=0;const gravHist=[];window.SKGrav=gravHist;
+function gravLog(cause){
+  if(!ball)return;
+  const d=new Date(),hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  const m=Math.floor((HARD?runX()-runStart:runX())/M),to=ball.dir===1?TX('chão','floor'):TX('teto','ceiling');
+  const line=hh+' · '+m+' m · '+cause+(cause.startsWith('↳')?'':' → '+to);
+  gravHist.push(line);if(gravHist.length>30)gravHist.shift();
+  try{console.log('[SK gravidade]',line)}catch(e){}
+  if(!SBX)return;const el=$('gravDbg');if(!el)return;
+  el.textContent=gravHist.slice(-4).join('\n');el.classList.remove('hidden');
+  clearTimeout(gravHideT);gravHideT=setTimeout(()=>el.classList.add('hidden'),7000);
+}
+// texto da causa de uma inversão por toque ou tecla
+function gravTapTxt(e){
+  if(!e)return TX('toque','tap');
+  if(e.type==='keydown')return TX('tecla ','key ')+e.code;
+  const x=e.clientX,y=e.clientY,vw=innerWidth,vh=innerHeight,ed=Math.min(x,y,vw-x,vh-y);
+  return TX('toque','tap')+(e.pointerType&&e.pointerType!=='touch'?' ('+e.pointerType+')':'')+' x'+Math.round(x)+' y'+Math.round(y)+(ed<30?TX(' NA BORDA',' AT THE EDGE'):'');
+}
 function flip(){
   if(BOOST)return;
   if(TUT.on&&TUT.block){tutNext();return}
@@ -3106,6 +3131,7 @@ function flip(){
     if(d>=-4&&d<=curSpeed*0.14*(1+Math.min(1.5,.3*(SKV.window||0)+.03*(SKV.precision||0)))){perfect=true;break}
   }
   ball.dir*=-1;flipsRun++;whoosh(ball.dir<0);tutFlip();
+  {const e=flipSrc;flipSrc=null;gravLog(gravTapTxt(e));if(e&&e.type==='pointerdown'&&gravTouch&&gravTouch.id===e.pointerId)gravTouch.flip=1}
   if(shield<lastShield)flipNH=0;lastShield=shield;flipNH++;if(flipNH>flipNHMax)flipNHMax=flipNH;if(feverT>0)feverBurst();
   $('hint').classList.add('hidden');
   for(let i=0;i<8;i++)particles.push({x:ball.x-6,y:ball.y,vx:-80-Math.random()*160,vy:(Math.random()-.5)*160-ball.dir*60,life:.35,max:.35,c:'#7cf7ff',s:2+Math.random()*2});
@@ -3273,7 +3299,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
     if(q.x>ball.x+BR)break;if(q.x+q.w<ball.x-BR||q.cd>0)continue;
     const onF=q.side==='floor';if((ball.dir===1)!==onF)continue;
     const sy=onF?floorY(ball.x):ceilY(ball.x);if(Math.abs(ball.y-sy)>BR+5)continue;
-    q.cd=.7;q.glow=.5;ball.dir*=-1;flipsRun++;whoosh(ball.dir<0);
+    q.cd=.7;q.glow=.5;ball.dir*=-1;flipsRun++;whoosh(ball.dir<0);gravLog(TX('inversor roxo','purple flipper')+' ('+(onF?TX('chão','floor'):TX('teto','ceiling'))+')');
     ring(ball.x,sy,'#d070ff',90,4,.4);tone(330,.12,'square',.07,2.2);tone(660,.16,'triangle',.06,0,.06);
     for(let i=0;i<14;i++)particles.push({k:'ember',x:ball.x+(Math.random()-.5)*30,y:sy,vx:(Math.random()-.5)*120,vy:(onF?-1:1)*(120+Math.random()*260),life:.45,max:.45,c:i%2?'#d070ff':'#ffffff',s:2.4,g:0});
     if(!S.reduce){flashA=.12;flashC='#d070ff'}
@@ -4119,7 +4145,7 @@ function arrivalSafe(){
 }
 function goLayer(lv,from){
   switchLayer(lv);arrivalSafe();const up=lv===1||(lv===0&&from===-1);
-  if(up){ball.y=floorY(ball.x)-BR-1;ball.vy=-520;ball.dir=-1}else{ball.y=ceilY(ball.x)+BR+1;ball.vy=520;ball.dir=1}
+  {const d0=ball.dir;if(up){ball.y=floorY(ball.x)-BR-1;ball.vy=-520;ball.dir=-1}else{ball.y=ceilY(ball.x)+BR+1;ball.vy=520;ball.dir=1}if(ball.dir!==d0)gravLog(TX('troca de camada','layer change'))}
   lvSlide=.55;lvDir=up?1:-1;
   const nm=lv===1?[TX('ROTA CELESTE',"SKY ROUTE"),TX('acima do cenário · inversores e serras',"above the scenery · flippers and saws"),'#bfe8ff']:lv===-1?[TX('ROTA SUBTERRÂNEA',"UNDERGROUND ROUTE"),TX('abaixo do cenário · escuro e cristais caindo',"below the scenery · darkness and falling crystals"),'#ffb347']:[TX('NÍVEL CENTRAL',"CENTER LEVEL"),TX('de volta ao meio do cenário',"back to the middle of the scenery"),'#ffffff'];
   pops.push({t:nm[0],sub:nm[1],x:ball.x,y:150,life:1.8,max:1.8,c:nm[2],f:24});
@@ -4882,12 +4908,15 @@ function press(e){
   if(['miss','daily','dbg','dbgPw'].some(id=>!$(id).classList.contains('hidden')))return;
   if(!ui.tree.classList.contains('hidden')||!ui.coll.classList.contains('hidden'))return;
   if(!ui.settings.classList.contains('hidden')){closeSettings();return}
-  if(state==='play')flip();
+  if(state==='play'){flipSrc=e||null;flip();flipSrc=null}
   else if(state==='menu')start();
   else if(state==='dead'){if(performance.now()-deadAt>350)start()}
   else if(state==='paused')resume();
 }
-addEventListener('pointerdown',e=>{if(e.target.closest('button,select,.panel,.tree-wrap,.coll-wrap'))return;if(state==='dead'||state==='menu')return;press(e)},{passive:false});
+addEventListener('pointerdown',e=>{if(e.target.closest('button,select,.panel,.tree-wrap,.coll-wrap'))return;if(state==='dead'||state==='menu')return;gravTouch={id:e.pointerId,flip:0};press(e)},{passive:false});
+// diagnóstico: o Android cancela toques de palma e gestos da borda depois de já entregar o início do toque
+addEventListener('pointercancel',e=>{if(gravTouch&&gravTouch.id===e.pointerId&&gravTouch.flip&&state==='play')gravLog(TX('↳ o Android cancelou esse toque (palma ou gesto da borda?)','↳ Android cancelled that tap (palm or edge gesture?)'));if(gravTouch&&gravTouch.id===e.pointerId)gravTouch=null});
+addEventListener('pointerup',e=>{if(gravTouch&&gravTouch.id===e.pointerId)gravTouch=null});
 $('playBtn').addEventListener('click',()=>{if(state==='menu'){audio();start()}});
 $('againBtn').addEventListener('click',()=>{if(state==='dead'&&performance.now()-deadAt>350){audio();start()}});
 addEventListener('keydown',e=>{
