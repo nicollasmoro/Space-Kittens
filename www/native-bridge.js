@@ -85,6 +85,12 @@
 
   /* ---------- 3. anúncios premiados (AdMob) ---------- */
   var AdMob = plugin('AdMob');
+  // log dos anúncios: no Logcat, filtre por "SK anúncio" (aparece na tag Capacitor/Console)
+  function adLog(what, e) {
+    var det = '';
+    try { if (e) det = [e.code, e.message || e.errorMessage, e.data && JSON.stringify(e.data)].filter(function (x) { return x != null && x !== ''; }).join(' | '); } catch (x) {}
+    try { console.log('[SK anúncio] ' + what + (det ? ': ' + det : '')); } catch (x) {}
+  }
   var TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917';
   var ad = { loaded: false, loading: false, showing: false, retry: 0 };
 
@@ -95,16 +101,17 @@
     if (!AdMob || ad.loaded || ad.loading) return;
     ad.loading = true;
     AdMob.prepareRewardVideoAd({ adId: adId(), isTesting: isTest() })
-      .then(function () { ad.loaded = true; ad.loading = false; ad.retry = 0; })
+      .then(function () { ad.loaded = true; ad.loading = false; ad.retry = 0; adLog('vídeo premiado carregado'); })
       .catch(function (e) {
         ad.loading = false;
         // tenta de novo com espera crescente (30s, 60s, ... até 5 min)
         ad.retry = Math.min(ad.retry + 1, 10);
         setTimeout(prepareAd, Math.min(30000 * ad.retry, 300000));
-        log('anúncio não carregou', e && e.message);
+        adLog('vídeo premiado não carregou (nova tentativa em ' + Math.min(30 * ad.retry, 300) + ' s)', e);
       });
   }
 
+  if (CONFIG.adsEnabled && Cap.isPluginAvailable && !Cap.isPluginAvailable('AdMob')) adLog('plugin AdMob não está no app (falta npm install + npx cap sync android)');
   if (CONFIG.adsEnabled && AdMob) {
     AdMob.initialize({
       // jogo para todas as idades: regras de conteúdo infantil (COPPA / Famílias do Google Play)
@@ -112,7 +119,14 @@
       tagForUnderAgeOfConsent: true,
       maxAdContentRating: 'General',
       initializeForTesting: isTest()
-    }).then(prepareAd).catch(function (e) { log('AdMob não iniciou', e && e.message); });
+    }).then(function () { adLog('AdMob iniciou' + (isTest() ? ' (modo de teste)' : '')); prepareAd(); })
+      .catch(function (e) { adLog('AdMob não iniciou', e); });
+    // detalhes do Google quando o vídeo não carrega ou não abre (código do erro do AdMob)
+    try {
+      AdMob.addListener('onRewardedVideoAdFailedToLoad', function (e) { adLog('Google não entregou vídeo', e); });
+      AdMob.addListener('onRewardedVideoAdFailedToShow', function (e) { adLog('vídeo não abriu', e); });
+    } catch (e) {}
+
 
     window.SKAds = {
       ready: function () { return ad.loaded && !ad.showing; },
@@ -128,7 +142,7 @@
         AdMob.addListener('onRewardedVideoAdFailedToShow', function () { done(); })
           .then(function (h) { subs.push(h); });
         return AdMob.showRewardVideoAd()
-          .then(function () { earned = true; }, function () { earned = false; done(); })
+          .then(function () { earned = true; adLog('recompensa ganha'); }, function (e) { earned = false; adLog('vídeo fechado sem recompensa', e); done(); })
           .then(function () {
             return Promise.race([closed, new Promise(function (r) { setTimeout(r, 120000); })]);
           })
