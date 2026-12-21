@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.09';
+window.SK_VER='1.091';
 (function(){
   var list=[],box=null;
   function show(){
@@ -490,7 +490,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.09</span>
+      <span class="mn-ver">v1.091</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -2987,13 +2987,14 @@ function secTick(br){
     const ok=z.side==='floor'?ball.dir===1&&ball.y>=BOT-SEC_S+br-1:ball.dir===-1&&ball.y<=TOP+SEC_S-br+1;
     if(!ok)continue;secIn=z;missileT=Math.max(missileT,2);
     pops.push({t:TX('PASSAGEM SECRETA!',"SECRET PASSAGE!"),sub:TX('você só cresce de novo quando sair',"you only grow back when you get out"),x:ball.x,y:z.side==='floor'?150:250,life:1.6,max:1.6,c:'#b6ff3d',f:22});
-    tone(660,.1,'triangle',.07);tone(880,.1,'triangle',.07,0,.08);tone(1175,.2,'triangle',.07,0,.16);ring(ball.x,ball.y,'#b6ff3d',70,3,.4);bonusStart(z);break}
+    tone(660,.1,'triangle',.07);tone(880,.1,'triangle',.07,0,.08);tone(1175,.2,'triangle',.07,0,.16);ring(ball.x,ball.y,'#b6ff3d',70,3,.4);break}
 }
 function secExit(){const z=secIn;secIn=null;z.done=true;sparksRun+=z.bonus;invuln=Math.max(invuln,.6);
   const y=z.side==='floor'?BOT-40:TOP+40;burst(ball.x,y,30,'#ffd84d',320);burst(ball.x,y,16,'#b6ff3d',260);ring(ball.x,ball.y,'#ffd84d',160,6,.6);
   pops.push({t:TX('TESOURO SECRETO! +',"SECRET TREASURE! +")+z.bonus+' ✦',x:ball.x,y:z.side==='floor'?140:260,life:2,max:2,c:'#ffd84d',f:28});
   [784,988,1175,1568].forEach((f,i)=>bell(f,.35,.07,.07*i));if(!S.reduce){flashA=.3;flashC='#ffd84d'}vib([20,30,40])}
-/* ---------- fases bônus (1.09): a passagem secreta e o Portal Secreto levam a um minigame ----------
+/* ---------- fases bônus (1.09): o Portal Secreto leva a um minigame ----------
+   (1.091) Só o portal leva à fase bônus. A passagem estreita do gatinho mini continua como antes: ele passa pequeno e ganha o tesouro no fim.
    Cinco minigames, cada um com cenário próprio, todos com o mesmo toque do jogo (inverter).
    O gatinho nunca morre aqui: se bater, o minigame acaba e ele volta para a corrida com as faíscas que pegou.
    Se completar, ganha o bônus grande e volta com uma explosão que destrói os obstáculos à frente. */
