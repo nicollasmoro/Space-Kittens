@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.094';
+window.SK_VER='1.1';
 (function(){
   var list=[],box=null;
   function show(){
@@ -490,7 +490,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.094</span>
+      <span class="mn-ver">v1.1</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -4232,8 +4232,9 @@ let GA=1,tmG=0;
 const rgba=(c,a)=>{const v=parseC(c);return'rgba('+v[0]+','+v[1]+','+v[2]+','+a+')'};
 function starsBG(k,tint,n,par){for(let i=0;i<n;i++){const d=.02+h01(i+k)*par,x=((h01(i+k+50)*W*4-camX*d)%W+W)%W,y=-40+h01(i+k+90)*480,s=.8+h01(i+k+7)*1.6;ctx.globalAlpha=GA*(.3+.55*Math.sin(tmG*1.5+i)**2);ctx.fillStyle=i%4?tint:'#ffffff';ctx.fillRect(x,y,s,s)}ctx.globalAlpha=GA}
 function bgStation(lc){
-  starsBG(11,'#bcd7ff',80,.08);
+  if(!(window.SKKIT&&SKKIT.sky(0,lc)))starsBG(11,'#bcd7ff',80,.08);
   const px=W*.8-lc*.012,py=345,pr=200;
+  if(!(window.SKKIT&&SKKIT.planet(px,py,pr))){ // planeta desenhado (kit) ou por código
   let g=ctx.createRadialGradient(px,py,pr*.92,px,py,pr*1.28);g.addColorStop(0,'rgba(90,170,255,.4)');g.addColorStop(1,'rgba(90,170,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,pr*1.28,0,Math.PI*2);ctx.fill();
   g=ctx.createRadialGradient(px-70,py-90,20,px,py,pr);g.addColorStop(0,'#6cb8ff');g.addColorStop(.6,'#1f5fc4');g.addColorStop(1,'#0a1f55');ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,pr,0,Math.PI*2);ctx.fill();
   ctx.save();ctx.beginPath();ctx.arc(px,py,pr,0,Math.PI*2);ctx.clip();
@@ -4243,6 +4244,7 @@ function bgStation(lc){
   for(let i=0;i<10;i++){const a=h01(i+600)*6.28,d=h01(i+620)*pr*.9;ctx.beginPath();ctx.ellipse(px+Math.cos(a)*d+Math.sin(tmG*.1+i)*8,py+Math.sin(a)*d,30+h01(i+640)*40,5+h01(i+660)*6,.2,0,Math.PI*2);ctx.fill()}
   g=ctx.createLinearGradient(px-pr,py-pr,px+pr*.7,py+pr*.7);g.addColorStop(0,'rgba(0,0,10,0)');g.addColorStop(.55,'rgba(0,0,10,.15)');g.addColorStop(1,'rgba(0,0,10,.8)');ctx.fillStyle=g;ctx.fillRect(px-pr,py-pr,pr*2,pr*2);
   ctx.restore();
+  }
   // treliças da estação
   const off=lc*.35,col='rgba(150,170,220,.3)';ctx.lineWidth=3;
   for(let i=Math.floor(off/260)-1;i<Math.floor((off+W)/260)+2;i++){
@@ -4253,6 +4255,7 @@ function bgStation(lc){
     const on=Math.sin(tmG*3+i)>0;ctx.fillStyle=on?'#ff4d6d':'rgba(255,77,109,.3)';
     ctx.beginPath();ctx.arc(x+100,TOP+56,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x+100,BOT-56,3,0,Math.PI*2);ctx.fill();
   }
+  if(window.SKKIT)SKKIT.deco(lc);
 }
 function bgIce(lc){
   starsBG(21,'#d8f3ff',70,.08);
@@ -4308,12 +4311,231 @@ function bgHole(lc){
 }
 const BG_ART=[bgStation,bgIce,bgForest,bgSolar,bgDesert,bgGas,bgShip,bgFuture,bgNova,bgAndromeda,bgHole,bgWorm];
 function drawBG(i,a,tm,lc){
-  const B=BIOMES[i];GA=a;tmG=tm;ctx.globalAlpha=a;
+  const B=BIOMES[i];GA=a;tmG=tm;ctx.globalAlpha=a;if(window.SKKIT)SKKIT.setWorld(B);
   const g=ctx.createLinearGradient(0,-60,0,460);g.addColorStop(0,B.bg);g.addColorStop(.5,B.bg2);g.addColorStop(1,B.bg);
   ctx.fillStyle=g;ctx.fillRect(-20,-300,W+40,1000);
   if(!S.contrast){if(BG_ART[i])scenLM(i,lc);(BG_ART[i]||bgGeneric)(lc,i);scenSec(i,lc);ctx.globalAlpha=a*Math.min(.85,.3+(B.m.fog||0));ctx.fillStyle=B.bg2;ctx.fillRect(-20,-300,W+40,1000)}
   ctx.globalAlpha=1;GA=1;
 }
+
+/* ---------- arte desenhada dos cenários (kits por família de tema) ----------
+   Piloto (1.093): família metal, a da Estação Orbital, mais as peças comuns (faísca e gravity flipper).
+   Cada kit são imagens WebP em www/kits/<família>/. Só ficam na memória o kit da família do mundo atual
+   e o da do próximo mundo; os outros são soltos. Enquanto um kit não terminou de carregar (ou no modo
+   de alto contraste), o jogo desenha o cenário por código como antes. Nada aqui muda colisão,
+   geração de fases ou dificuldade: é só a aparência.
+   As peças em cinza (silhuetas, fundo distante, corpos celestes) são pintadas com as cores de cada
+   mundo uma vez e guardadas prontas. */
+(function(){
+  'use strict';
+  const BASE='kits/';
+  const KITS={
+    metal:{dir:'metal/',files:['metal-parede-tile','metal-chao-tile','metal-teto-tile','metal-espinho','metal-serra','metal-fundo-tile',
+      'metal-marco-1','metal-marco-2','metal-marco-3',
+      'metal-chao-enfeite-1','metal-chao-enfeite-2','metal-chao-enfeite-3','metal-chao-enfeite-4','metal-chao-enfeite-5','metal-chao-enfeite-6',
+      'metal-teto-enfeite-1','metal-teto-enfeite-2','metal-teto-enfeite-3','metal-teto-enfeite-4',
+      ...['torre','antena','cano','caixa'].flatMap(t=>[1,2,3,4,5].map(n=>'metal-silhueta-'+t+'-'+n))],
+      // no piloto os corpos celestes (peças comuns) só aparecem nos mundos de metal, então vêm junto com este kit
+      extra:{dir:'comum/',files:['comum-celeste-lua','comum-celeste-planeta','comum-celeste-planeta-anel','comum-celeste-sol',
+        'comum-celeste-nebulosa','comum-celeste-galaxia','comum-celeste-cometa','comum-celeste-pulsar']}}
+  };
+  const COMMON={dir:'comum/',files:['comum-faisca','comum-faisca-coletada','comum-gravity-flipper']};
+
+  const IMG={};           // nome -> {im, ok}
+  const want=new Set();   // famílias pedidas agora
+  const ready={};         // família -> true quando todas as imagens carregaram
+  const TINT=new Map();   // peças pintadas com as cores de um mundo
+  const LM=new Map();     // marcos prontos no tamanho do fundo
+
+  function load(dir,name){
+    let o=IMG[name];if(o)return o;
+    const im=new Image();o=IMG[name]={im,ok:false,err:false};
+    im.onload=()=>{const done=()=>{o.ok=true};if(im.decode)im.decode().then(done,done);else done()};
+    im.onerror=()=>{o.err=true};
+    im.src=BASE+dir+name+'.webp';
+    return o;
+  }
+  function groups(f){const k=KITS[f];return k?[k,k.extra].filter(Boolean):[]}
+  function need(fams){
+    for(const f of fams)if(KITS[f]&&!want.has(f)){want.add(f);for(const g of groups(f))for(const n of g.files)load(g.dir,n)}
+    for(const f of [...want])if(!fams.includes(f)){ // solta o que não está mais perto
+      want.delete(f);ready[f]=false;
+      for(const g of groups(f))for(const n of g.files)delete IMG[n];
+      TINT.clear();LM.clear();
+    }
+  }
+  function ok(f){
+    if(S.contrast)return false;
+    if(ready[f])return true;if(!want.has(f))return false;
+    for(const g of groups(f))for(const n of g.files){const o=IMG[n];if(!o||!o.ok)return false}
+    return ready[f]=true;
+  }
+  const im=n=>{const o=IMG[n];return o&&o.ok?o.im:null};
+  const comOk=()=>!S.contrast&&COMMON.files.every(n=>IMG[n]&&IMG[n].ok);
+  for(const n of COMMON.files)load(COMMON.dir,n);
+  need(['metal']); // o primeiro mundo do jogo é de metal: já começa carregando
+
+  // a cada quadro: família do mundo na tela e a do próximo
+  function tick(){
+    try{
+      const x=camX+W*.5,i=linWorld(x),f0=BIOMES[worldAt(x)].fam,f1=BIOMES[worldAt(Math.min(W_END,i+1)*BIO_LEN+1)].fam;
+      need(f0===f1?[f0]:[f0,f1]);
+    }catch(e){}
+  }
+
+  // ---------- pintura das peças em cinza ----------
+  function rgbOf(c){if(Array.isArray(c))return c;return parseC(c)}
+  // stops: [[posição 0..1, cor], ...] aplicados pela luminância; o alfa original fica
+  function tinted(name,stops){
+    const key=name+'|'+stops.map(s=>s[0]+':'+s[1]).join('|');
+    let c=TINT.get(key);if(c)return c;
+    const src=im(name);if(!src)return null;
+    if(TINT.size>=160)TINT.delete(TINT.keys().next().value); // folga para todas as camadas de um mundo (senão repinta a cada quadro)
+    c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0);
+    const d=g.getImageData(0,0,c.width,c.height),p=d.data,st=stops.map(s=>[s[0],rgbOf(s[1])]);
+    const lut=new Uint8ClampedArray(256*3);
+    for(let v=0;v<256;v++){const t=v/255;let j=0;while(j<st.length-2&&t>st[j+1][0])j++;
+      const a=st[j],b=st[j+1],k=Math.max(0,Math.min(1,(t-a[0])/((b[0]-a[0])||1)));
+      for(let q=0;q<3;q++)lut[v*3+q]=a[1][q]+(b[1][q]-a[1][q])*k}
+    for(let i=0;i<p.length;i+=4){const v=Math.round(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=lut[v*3];p[i+1]=lut[v*3+1];p[i+2]=lut[v*3+2]}
+    g.putImageData(d,0,0);TINT.set(key,c);return c;
+  }
+
+  // ---------- fundo ----------
+  let curFam=null;
+  function setWorld(B){curFam=B.fam}
+  // fundo distante (campo de estrelas) no lugar das estrelas desenhadas por código
+  function sky(i,lc){
+    const B=BIOMES[i];if(B.fam!=='metal'||!ok('metal'))return false;
+    const c=tinted('metal-fundo-tile',[[0,B.bg2],[.16,B.bg2],[.3,mix2(B.bg,B.edge,.12)],[.45,mix2(B.bg,B.edge,.45)],[1,'#ffffff']]);if(!c)return false;
+    const w=1024,off=((camX*.05)%w+w)%w;
+    for(let x=-off;x<W;x+=w)ctx.drawImage(c,x,0,w+.5,400);
+    return true;
+  }
+  // corpos celestes no lugar do desenho por código (mesmo lugar e tamanho parecido)
+  const CEL={P:['planeta',150,205],E:['planeta-anel',170,330],R:['planeta-anel',140,340],M:['lua',90,110],MC:['lua',100,130],
+    S1:['sol',90,190],G:['galaxia',170,300],G2:['galaxia',150,240],N:['nebulosa',190,360],C:['cometa',100,300],Q:['pulsar',180,190]};
+  function celStops(c){return[[0,shade(c,-.75)],[.35,shade(c,-.35)],[.7,c],[1,mix2(c,'#ffffff',.6)]]}
+  function cel(code,lc,B){
+    if(!code||B.fam!=='metal'||!ok('metal'))return false;
+    const [t,c1,c2,c3]=code.split(':'),x0=W*.72-lc*.012;
+    const one=(kind,x,y,size,col)=>{const c=tinted('comum-celeste-'+kind,celStops(col));if(c)ctx.drawImage(c,x-size/2,y-size/2,size,size)};
+    if(t==='S2'){one('sol',x0-60,85,160,c1||B.edge);one('sol',x0+75,145,95,c2||B.edge);return true}
+    if(t==='S3'){one('sol',x0-90,80,120,c1||B.edge);one('sol',x0+10,135,90,c2||B.edge);one('sol',x0+90,70,72,c3||B.edge);return true}
+    const d=CEL[t];if(!d)return false;
+    let x=x0;if(t==='N')x=x0-W*.2;if(t==='C')x=x0+120;
+    one(d[0],x,d[1],d[2],c1||B.edge);if(t==='G2')one('galaxia',x0+90,200,200,c1||B.edge);
+    return true;
+  }
+  // planeta da Estação Orbital
+  function planet(px,py,pr){
+    if(!ok('metal'))return false;
+    const c=tinted('comum-celeste-planeta',[[0,'#041033'],[.28,'#174fae'],[.48,'#2f86e0'],[.6,'#2f8a52'],[.78,'#5cc46a'],[.88,'#d8f2ff'],[1,'#ffffff']]);if(!c)return false;
+    const g=ctx.createRadialGradient(px,py,pr*.92,px,py,pr*1.28);g.addColorStop(0,'rgba(90,170,255,.35)');g.addColorStop(1,'rgba(90,170,255,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,pr*1.28,0,Math.PI*2);ctx.fill();
+    const s=pr*2/.935;ctx.drawImage(c,px-s/2,py-s/2,s,s);
+    return true;
+  }
+  // silhuetas do meio (torres, antenas, canos e caixas) pintadas com a cor da camada
+  const MID={twr:'torre',ant:'antena',pipe:'cano',box:'caixa'};
+  function mid(type,lc,d,col,k,sc){
+    const t=MID[type];if(!t||curFam!=='metal'||!ok('metal'))return false;
+    const off=lc*d,yb=BOT+SURF,sp=135*sc,stops=[[0,shade(col,-.45)],[.55,col],[1,shade(col,.3)]];
+    for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){
+      const v=1+Math.floor(h01(i*3.1+k*7)*5),c=tinted('metal-silhueta-'+t+'-'+v,stops);if(!c)continue;
+      const s=sc*(.62+h01(i+k+2)*.32),w=160*s,h=220*s,x=i*sp-off+h01(i+k)*sp*.35;
+      ctx.drawImage(c,x-w/2,yb-h,w,h);
+    }
+    return true;
+  }
+  // enfeites de chão e de teto, atrás do túnel (não entram no espaço do jogo)
+  const DF=[1,2,3,4,5,6].map(n=>['metal-chao-enfeite-'+n,[160,172,136,176,192,184][n-1],[112,116,96,116,128,108][n-1]]);
+  const DC=[1,2,3,4].map(n=>['metal-teto-enfeite-'+n,[100,128,124,128][n-1],[196,220,220,216][n-1]]);
+  function deco(lc){
+    if(curFam!=='metal'||!ok('metal'))return;
+    const off=lc*.55,sp=230,s=.32;ctx.globalAlpha=GA*.5; // apagados: ficam no fundo e não parecem obstáculos
+    for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){
+      const r=h01(i*5.3+11);if(r<.35)continue;
+      const top=h01(i*2.7+3)<.4,x=i*sp-off+h01(i+21)*sp*.5;
+      if(top){const p=DC[Math.floor(h01(i+31)*DC.length)],o=IMG[p[0]];if(!o||!o.ok)continue;ctx.drawImage(o.im,x-p[1]*s/2,TOP-SURF-2,p[1]*s,p[2]*s)}
+      else{const p=DF[Math.floor(h01(i+41)*DF.length)],o=IMG[p[0]];if(!o||!o.ok)continue;ctx.drawImage(o.im,x-p[1]*s/2,BOT+SURF+2-p[2]*s,p[1]*s,p[2]*s)}
+    }
+    ctx.globalAlpha=GA;
+  }
+  // marcos grandes: mesmo quadro de 460 × 400 do desenho por código, base na linha 380
+  const LMN={station:'metal-marco-1',dish:'metal-marco-2',crane:'metal-marco-3'};
+  function lm(type,B,flip,sc){
+    const n=LMN[type];if(!n||B.fam!=='metal'||!ok('metal'))return null;
+    const key=n+(flip?1:0)+'@'+sc;let c=LM.get(key);if(c)return c;
+    const src=im(n);if(!src)return null;
+    c=document.createElement('canvas');c.width=Math.ceil(460*sc);c.height=Math.ceil(400*sc);const g=c.getContext('2d');
+    g.scale(sc,sc);if(flip){g.translate(460,0);g.scale(-1,1)}
+    g.globalAlpha=.72;g.drawImage(src,0,type==='station'?0:-20,460,400); // um pouco transparente, como os marcos por código
+    LM.set(key,c);return c;
+  }
+
+  // ---------- chão e teto ----------
+  // tile das paredes + faixas de chão e teto, só nas colunas de mundos de metal
+  function terrain(XS,FY,CY,N){
+    if(!ok('metal'))return;
+    const on=new Array(N);let any=false;
+    for(let i=0;i<N;i++){on[i]=famAt(XS[i]+4)==='metal';any=any||on[i]}
+    if(!any)return;
+    const pw=im('metal-parede-tile'),cf=im('metal-chao-tile'),ct=im('metal-teto-tile');
+    const step=XS.length>1?XS[1]-XS[0]:8;
+    // paredes: fatias do tile de 512 × 512 (256 no jogo) por coluna, só onde aparecem abaixo do chão e acima do teto
+    // (sem recorte nem padrão repetido: os dois ficavam lentos no celular)
+    const T=256,col=(x,y0,y1)=>{if(y1<=y0)return;const sx=((x%T)+T)%T*2;let y=y0;
+      while(y<y1){const ty=((y%T)+T)%T,h=Math.min(y1-y,T-ty);ctx.drawImage(pw,sx,ty*2,step*2,h*2,x,y,step+.4,h);y+=h}};
+    const gF=ctx.createLinearGradient(0,BOT,0,H+40),gC=ctx.createLinearGradient(0,TOP,0,-40);
+    for(const g of [gF,gC]){g.addColorStop(0,'rgba(4,6,14,.1)');g.addColorStop(1,'rgba(4,6,14,.6)')}
+    // colunas vizinhas na mesma altura viram um desenho só (até a borda do tile)
+    const span=(i,Y,f)=>{let j=i;while(j+1<N&&on[j+1]&&Y[j+1]===Y[i]&&Y[j+2<N?j+2:j+1]===Y[i]&&Math.floor(XS[j+1]/f)===Math.floor(XS[i]/f))j++;return j};
+    for(let i=0;i<N;i++){if(!on[i])continue;const n=Math.min(N-1,i+1);
+      const f0=Math.min(FY[i],FY[n])+SURF+38,c0=Math.max(CY[i],CY[n])-SURF-38;
+      if(f0<H+4){col(XS[i],Math.floor(f0),H+4);ctx.fillStyle=gF;ctx.fillRect(XS[i],f0,step+.4,H+4-f0)} // só o que fica na tela
+      if(c0>-4){col(XS[i],-4,Math.ceil(c0));ctx.fillStyle=gC;ctx.fillRect(XS[i],-4,step+.4,c0+4)}
+    }
+    // faixas de 1024 × 96 (512 × 48 no jogo), em fatias que acompanham a altura do terreno
+    // (em subida ou descida a fatia é inclinada junto com o terreno, para não ficar em degraus)
+    const slice=(img,x,w,y0,y1,dy)=>{const sx=((x%512)+512)%512*2;
+      if(y1===y0){ctx.drawImage(img,sx,0,w*2,96,x,y0+dy,w+.4,48);return}
+      ctx.save();ctx.transform(1,(y1-y0)/step,0,1,x,y0+dy);ctx.drawImage(img,sx,0,w*2,96,0,0,w+.4,48);ctx.restore()};
+    for(const [Y,img,dy] of [[FY,cf,SURF-3],[CY,ct,-SURF+3-48]])
+      for(let i=0;i<N;i++){if(!on[i])continue;const n=Math.min(N-1,i+1);
+        if(Y[n]!==Y[i]){slice(img,XS[i],step,Y[i],Y[n],dy);continue}
+        const j=span(i,Y,512);slice(img,XS[i],XS[j]-XS[i]+step,Y[i],Y[i],dy);i=j}
+  }
+
+  // ---------- perigos ----------
+  function spike(f){
+    if(f!=='metal'||!ok('metal'))return null;const src=im('metal-espinho');
+    return spr('ksp_metal',20,40,g=>{g.drawImage(src,0,-2,20,40)});
+  }
+  function saw(r,f){
+    if(f!=='metal'||!ok('metal'))return null;const src=im('metal-serra');
+    const c=spr('ksaw_metal'+r,r*2+4,r*2+4,g=>{g.drawImage(src,2,2,r*2,r*2)});c.kit=1;return c;
+  }
+
+  // ---------- peças comuns (todos os mundos) ----------
+  function star(old){
+    if(!comOk())return null;
+    if(old){const src=im('comum-faisca-coletada');return spr('kstar_old',40,40,g=>{g.globalAlpha=.85;g.drawImage(src,3,3,34,34)})}
+    const f=Math.floor(performance.now()/100)%4,src=im('comum-faisca');
+    return spr('kstar'+f,40,40,g=>{const gg=g.createRadialGradient(20,20,0,20,20,20);gg.addColorStop(0,'rgba(255,240,150,.5)');gg.addColorStop(1,'rgba(255,224,102,0)');
+      g.fillStyle=gg;g.beginPath();g.arc(20,20,20,0,7);g.fill();g.drawImage(src,f*80,0,80,80,3,3,34,34)});
+  }
+  // placa do gravity flipper (o campo e as setas continuam por código); o chamador já espelha no teto
+  function pad(q,act){
+    if(!comOk())return false;const src=im('comum-gravity-flipper'),w=q.w,h=w*.38;
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(2,4,w/2+2,4,0,0,Math.PI*2);ctx.fill();
+    ctx.drawImage(src,act?0:120,0,120,60,-w/2,-h+6,w,h);
+    return true;
+  }
+
+  window.SKKIT={tick,need,ok,setWorld,sky,cel,planet,mid,deco,lm,terrain,spike,saw,star,pad};
+})();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
    Cada mundo pertence a uma família de tema. A família escolhe o chão e o teto, o visual dos espinhos e das serras,
@@ -4354,6 +4576,7 @@ function secLook(i,n){
 // marcos do fundo, desenhados uma vez num canvas e reaproveitados
 function lmSpr(type,B,flip){
   const sc=Math.min(2,Math.max(.75,Math.round(scale*bpr*4)/4)),key=type+B.bg2+B.wall+B.edge+B.spike+(flip?1:0)+'@'+sc;
+  {const kc=window.SKKIT&&SKKIT.lm(type,B,flip,sc);if(kc)return kc} // marco desenhado (kit)
   let c=SCN.lm.get(key);if(c)return c;
   if(SCN.lm.size>=8)SCN.lm.delete(SCN.lm.keys().next().value);
   c=document.createElement('canvas');c.width=Math.ceil(460*sc);c.height=Math.ceil(400*sc);const g=c.getContext('2d');
@@ -4542,7 +4765,7 @@ const SPK_SKIN={
   soft(g,c,x,b,a){g.fillStyle='#fff6fb';g.beginPath();g.moveTo(x+1,b);g.lineTo(x+9,a);g.lineTo(x+17,b);g.closePath();g.fill();g.save();g.clip();g.strokeStyle=c;g.lineWidth=3.2;g.beginPath();for(let k=-3;k<6;k++){g.moveTo(x-4,b-k*8);g.lineTo(x+22,b-k*8-10)}g.stroke();g.restore();
     g.strokeStyle=OLs;g.lineWidth=1;g.beginPath();g.moveTo(x+1,b);g.lineTo(x+9,a);g.lineTo(x+17,b);g.stroke()}
 };
-function spikeSprF(c,f){const sk=SPK_SKIN[f];if(!sk)return spikeSpr(c);return spr('sp'+f+c,20,40,g=>{sk(g,c,1,38,4);g.fillStyle=shade(c,-.3);g.fillRect(.5,35.4,19,2.6)})}
+function spikeSprF(c,f){{const kk=window.SKKIT&&SKKIT.spike(f);if(kk)return kk}const sk=SPK_SKIN[f];if(!sk)return spikeSpr(c);return spr('sp'+f+c,20,40,g=>{sk(g,c,1,38,4);g.fillStyle=shade(c,-.3);g.fillRect(.5,35.4,19,2.6)})}
 const SAW_SKIN={
   ice(g,r,c){const L=mix2(c,'#ffffff',.65);g.strokeStyle=rgba(L,.95);g.lineWidth=r*.2;g.lineCap='round';g.beginPath();for(let k=0;k<6;k++){const a=k/6*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);g.moveTo(0,0);g.lineTo(ca*r*.92,sa*r*.92);
     for(const d of [.45,.7]){const px=ca*r*d,py=sa*r*d;g.moveTo(px,py);g.lineTo(px+Math.cos(a+.7)*r*.22,py+Math.sin(a+.7)*r*.22);g.moveTo(px,py);g.lineTo(px+Math.cos(a-.7)*r*.22,py+Math.sin(a-.7)*r*.22)}}g.stroke();
@@ -4565,7 +4788,7 @@ const SAW_SKIN={
   soft(g,r,c){g.fillStyle='#fff6fb';g.beginPath();for(let k=0;k<16;k++){const a=k/16*Math.PI*2,q=k%2?r*.7:r;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fill();g.strokeStyle=OLs;g.lineWidth=1.2;g.stroke();
     g.strokeStyle=c;g.lineWidth=r*.12;g.beginPath();for(let a=0;a<Math.PI*5;a+=.2){const q=a/(Math.PI*5)*r*.6;a?g.lineTo(Math.cos(a)*q,Math.sin(a)*q):g.moveTo(0,0)}g.stroke()}
 };
-function sawSprF(r,f,c){const sk=SAW_SKIN[f];if(!sk)return sawSpr(r);return spr('saw'+f+r+c,r*2+4,r*2+4,g=>{g.translate(r+2,r+2);sk(g,r,c)})}
+function sawSprF(r,f,c){{const kk=window.SKKIT&&SKKIT.saw(r,f);if(kk)return kk}const sk=SAW_SKIN[f];if(!sk)return sawSpr(r);return spr('saw'+f+r+c,r*2+4,r*2+4,g=>{g.translate(r+2,r+2);sk(g,r,c)})}
 // coisas que passam no fundo, de acordo com o tema
 const FAM_PASS={metal:['ufo','sat','ship','drone'],ice:['comet','rock','sat'],plant:['bird','ufo','balloon'],rock:['rock','comet','ufo'],crystal:['comet','rock','drone'],fire:['comet','rock','ship'],neon:['ufo','drone','ship'],water:['whale','jelly','fish'],soft:['balloon','whale','jelly'],cosmic:['whale','ufo','comet','sat']};
 const PASS2={jelly:1,fish:1,bird:1,ship:1,rock:1,balloon:1,drone:1};
@@ -4624,6 +4847,7 @@ function galD(x,y,sc,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scal
   for(let arm=0;arm<2;arm++)for(let i=0;i<90;i++){const t=i/90*4,r=12+t*45,a=t*1.2+arm*Math.PI+tmG*.04;ctx.fillStyle=i%2?'rgba(190,200,255,.75)':'rgba(255,190,230,.65)';ctx.fillRect(Math.cos(a)*r,Math.sin(a)*r,2,3)}ctx.restore()}
 function celDraw(code,lc,B){
   if(!code||code==='K')return;
+  if(window.SKKIT&&SKKIT.cel(code,lc,B))return; // corpo celeste desenhado (kit)
   const [t,c1,c2,c3]=code.split(':'),x0=W*.72-lc*.012,e=B.edge,wl=B.wall;
   switch(t){
     case 'P':planetD(x0,150,95,c1||e,c2||wl,false);break;
@@ -4680,6 +4904,7 @@ function midEl(type,x,i,k,sc,yb,col){
 }
 function midLayer(type,lc,d,col,k,sc){
   if(!type||type==='none')return;type=MID_ALIAS[type]||type;
+  if(window.SKKIT&&SKKIT.mid(type,lc,d,col,k,sc))return; // silhuetas desenhadas (kit)
   const off=lc*d,yb=BOT+SURF;
   if(type==='wave'){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-20,yb+20);for(let x=-20;x<=W+28;x+=12)ctx.lineTo(x,yb-50*sc-22*sc*Math.sin((x+off)*.012+tmG*1.2+k));ctx.lineTo(W+28,yb+20);ctx.closePath();ctx.fill();return}
   if(type==='pipe'){ctx.fillStyle=col;for(const yy of [TOP+30+k*20,BOT-40-k*20]){ctx.fillRect(-20,yy,W+40,10*sc);for(let i=Math.floor(off/90)-1;i<(off+W)/90+2;i++)ctx.fillRect(i*90-off,yy-3,8,10*sc+6)}return}
@@ -4709,12 +4934,13 @@ function partLayer(type,lc){
 }
 function bgGeneric(lc,i){
   const B=BIOMES[i];
-  starsBG(i*7,shade(B.edge,.4),70,.06);
+  if(!(window.SKKIT&&SKKIT.sky(i,lc)))starsBG(i*7,shade(B.edge,.4),70,.06);
   celDraw(B.cel,lc,B);scenLM(i,lc);
   const far=mix2(B.bg2,B.wall,.38),near=mix2(B.bg2,B.wall,.68);
   midLayer(B.mid,lc,.15,far,1,.8);
   ctx.globalAlpha=GA*.16;ctx.fillStyle=B.bg;ctx.fillRect(-20,-300,W+40,1000);ctx.globalAlpha=GA;
   midLayer(B.mid,lc,.38,near,2,1.1);
+  if(window.SKKIT)SKKIT.deco(lc);
   partLayer(B.part,lc);
 }
 /* obstáculos temáticos */
@@ -4734,7 +4960,7 @@ function drawDivider(b,P,tm,L,Rr){
       ctx.fillStyle=rk?'#ffb347':'#9affb8';ctx.font='900 11px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';wtxt(rk?TX('★ ARRISCADA',"★ RISKY"):TX('SEGURA',"SAFE"),x,y+1);ctx.textBaseline='alphabetic';
       const ar=Math.sin(tm*6)*3;ctx.fillStyle=rk?'#ff8a3d':'#6dff8a';ctx.beginPath();const ax=PORT?x+20:x+40;ctx.moveTo(ax+ar,y-6);ctx.lineTo(ax+8+ar,y);ctx.lineTo(ax+ar,y+6);ctx.closePath();ctx.fill()}}
 }
-function starSpr(old){return spr('hstar'+(old?1:0),40,40,g=>{g.translate(20,20);const st=(r1,r2)=>{g.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?r1:r2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath()};
+function starSpr(old){{const kk=window.SKKIT&&SKKIT.star(old);if(kk)return kk}return spr('hstar'+(old?1:0),40,40,g=>{g.translate(20,20);const st=(r1,r2)=>{g.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?r1:r2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath()};
   if(old){st(6,14);g.fillStyle='rgba(200,210,255,.18)';g.fill();g.setLineDash([3,3]);g.strokeStyle='rgba(220,230,255,.7)';g.lineWidth=1.6;g.stroke();return}
   const gg=g.createRadialGradient(0,0,0,0,0,20);gg.addColorStop(0,'rgba(255,240,150,.55)');gg.addColorStop(1,'rgba(255,224,102,0)');g.fillStyle=gg;g.beginPath();g.arc(0,0,20,0,7);g.fill();
   const sg=g.createLinearGradient(-10,-12,10,12);sg.addColorStop(0,'#fffbe0');sg.addColorStop(.45,'#ffe066');sg.addColorStop(1,'#e8900c');st(6.4,15);g.fillStyle=sg;g.fill();g.strokeStyle=OLs;g.lineWidth=1.6;g.stroke();
@@ -4907,6 +5133,7 @@ function drawPad(q,tm){
   // setas subindo
   if(act||gl>0){for(let i=0;i<3;i++){const ph=(tm*1.4+i/3)%1,y=-6-ph*40;ctx.globalAlpha=(1-ph)*(act?.9:.4);ctx.strokeStyle=i%2?'#ffffff':'#e0a0ff';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-8,y+5);ctx.lineTo(0,y-2);ctx.lineTo(8,y+5);ctx.stroke()}ctx.globalAlpha=1}
   // placa
+  if(window.SKKIT&&SKKIT.pad(q,act)){ctx.restore();return} // placa desenhada (kit)
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(2,3,q.w/2+2,4,0,0,Math.PI*2);ctx.fill();
   const pg=ctx.createLinearGradient(0,-8,0,3);pg.addColorStop(0,act?'#f0d0ff':'#8a7a9a');pg.addColorStop(.45,act?c:'#5a4a6a');pg.addColorStop(1,act?'#4a1a7a':'#2a2234');
   ctx.fillStyle=pg;rr(-q.w/2,-8,q.w,10,4);ctx.fill();ctx.strokeStyle=OLs;ctx.lineWidth=1.3;ctx.stroke();
@@ -4983,6 +5210,7 @@ function drawGateObs(o,P,tm){
   if(warn){const a0=top?mid+6:cy+8,a1=top?fy-8:mid-6;ctx.setLineDash([6,6]);ctx.strokeStyle=rgba(C,.7);ctx.strokeRect(o.x+2,a0,o.w-4,a1-a0);ctx.setLineDash([])}
 }
 function render(){
+  if(window.SKKIT)SKKIT.tick();
   if(BON&&ball&&state!=='menu'){bonusRender();return}
   const P=palette();
   const tm=state==='menu'?performance.now()/1000:gameT;
@@ -5053,6 +5281,7 @@ function render(){
     else{ctx.strokeStyle='rgba(255,220,160,.25)';ctx.lineWidth=1.2;ctx.beginPath();for(let r=0;r<2;r++){const yy=fy+6+r*9,y2=cy-6-r*9;ctx.moveTo(xf,yy);ctx.quadraticCurveTo(xf+16,yy-3,xf+32,yy);ctx.quadraticCurveTo(xf+48,yy+3,xf+64,yy);ctx.moveTo(xf,y2);ctx.quadraticCurveTo(xf+16,y2-3,xf+32,y2);ctx.quadraticCurveTo(xf+48,y2+3,xf+64,y2)}ctx.stroke()}
   }
   scenTerrain(L,Rr,tm);
+  if(window.SKKIT)SKKIT.terrain(XS,FY,CY,N); // paredes, chão e teto desenhados (kit)
   // bordas brilhantes
   ctx.strokeStyle=P.edge;ctx.lineWidth=2.5;ctx.shadowColor=P.edge;ctx.shadowBlur=0;
   ctx.beginPath();along(FY,SURF);along(CY,-SURF);ctx.stroke();ctx.globalAlpha=.22;ctx.lineWidth=8;ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;
@@ -5117,8 +5346,8 @@ function render(){
         const R0=Math.round(o.r),sp=sawSprF(R0,famAt(o.cx),BIOMES[worldAt(o.cx)].spike),k=o.r/R0;
         ctx.fillStyle='rgba(20,16,40,.45)';ctx.beginPath();ctx.arc(o.cx+3.5,oy+3.5,o.r,0,Math.PI*2);ctx.fill();
         ctx.save();ctx.translate(o.cx,oy);ctx.rotate(rot);ctx.scale(k,k);ctx.drawImage(sp,-R0-2,-R0-2,R0*2+4,R0*2+4);ctx.restore();
-        ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(o.cx,oy,o.r-3,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(o.cx,oy,o.r*.8,Math.PI*1.1,Math.PI*1.45);ctx.stroke();
+        if(!sp.kit){ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(o.cx,oy,o.r-3,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(o.cx,oy,o.r*.8,Math.PI*1.1,Math.PI*1.45);ctx.stroke()}
       }
     }
   }
