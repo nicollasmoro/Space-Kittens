@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.082';
+window.SK_VER='1.09';
 (function(){
   var list=[],box=null;
   function show(){
@@ -488,7 +488,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.082</span>
+      <span class="mn-ver">v1.09</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -591,8 +591,9 @@ if(LANG==='en'){document.documentElement.lang='en';const HT={"JOGAR":"PLAY","JOG
 
 {
 const $=id=>document.getElementById(id);
-const cv=$('c');let ctx=cv.getContext('2d');
-const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d');let bpr=.5,autoLvl=0,perfAcc=0,perfN=0;
+// (1.09) as duas telas de desenho são opacas (o fundo é pintado inteiro a cada quadro); avisar isso ao navegador poupa trabalho do celular para juntar a imagem
+const cv=$('c');let ctx=cv.getContext('2d',{alpha:false});
+const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d',{alpha:false});let bpr=.5,autoLvl=0,perfAcc=0,perfN=0;
 const H=400,TOP=40,BOT=360,BR=12,M=20,BIO_LEN=800*M;
 
 /* ---------- armazenamento ---------- */
@@ -2859,6 +2860,16 @@ function feverBurst(){const v=3*(doubleT>0?2:1);sparksRun+=v;
   pops.push({t:'+'+v+'✦',x:ball.x-60,y:ball.y<200?ball.y+40:ball.y-40,life:.6,max:.6,c:'#ffb020',f:18});sfxSpark(v)}
 // faísca nova no meio do cenário (a lista precisa ficar em ordem de x)
 // empilha avisos que nasceram no mesmo lugar (ex.: dois poderes ao mesmo tempo), em vez de um escrever por cima do outro
+// (1.09) o texto de cada aviso é desenhado uma vez numa imagem e depois só copiado a cada quadro.
+// Texto com contorno é das coisas mais caras de desenhar no celular, e antes era refeito em todos os quadros.
+function popSpr(p){const R=Math.max(1,Math.min(4,dpr*scale*1.15));if(p._spr&&p._spr.R===R)return p._spr;
+  const f=p.f||22,F1='900 '+f+'px Rubik,sans-serif',F2=(p.al?'800 17px':'700 15px')+' Rubik,sans-serif',sy=p.al?26:22;
+  const c=document.createElement('canvas'),g=c.getContext('2d');g.font=F1;let w=g.measureText(p.t).width;if(p.sub){g.font=F2;w=Math.max(w,g.measureText(p.sub).width)}
+  const pad=8,top=f+pad,bot=(p.sub?sy+6:6)+pad,lw=w+pad*2,lh=top+bot;c.width=Math.max(1,Math.ceil(lw*R));c.height=Math.max(1,Math.ceil(lh*R));
+  g.scale(R,R);g.translate(lw/2,top);g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';g.strokeStyle='rgba(0,0,0,.55)';
+  g.font=F1;g.lineWidth=5;g.strokeText(p.t,0,0);g.fillStyle=p.c||'#ffd84d';g.fillText(p.t,0,0);
+  if(p.sub){g.font=F2;g.lineWidth=4;g.strokeText(p.sub,0,sy);g.fillStyle=p.al?'#ffe0e6':'#ffffff';g.fillText(p.sub,0,sy)}
+  c.R=R;c.ox=lw/2;c.oy=top;c.lw=lw;c.lh=lh;return p._spr=c}
 function stackPops(){for(const p of pops){if(p.al||p.stk)continue;p.stk=1;const hp=(p.f||22)+(p.sub?20:4)+6,y0=p.y,up=y0>=200;
   const free=y=>!pops.some(q=>q!==p&&q.stk&&!q.al&&q.life>0&&Math.abs(q.x-p.x)<=260&&Math.abs(q.y-y)<(hp+(q.f||22)+(q.sub?20:4)+6)/2);
   // tenta o lugar original e depois degraus para cima (ou para baixo), sem sair da tela
@@ -3025,6 +3036,8 @@ function sawSpr(r){return spr('saw'+r,r*2+4,r*2+4,g=>{g.translate(r+2,r+2);
   g.fillStyle='rgba(20,24,50,.75)';for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4;g.beginPath();g.arc(Math.cos(a)*r*.42,Math.sin(a)*r*.42,r*.1,0,7);g.fill()}
   g.fillStyle='#2b3266';g.beginPath();g.arc(0,0,r*.27,0,7);g.fill();g.fillStyle='#ffcc33';g.beginPath();g.arc(0,0,r*.17,0,7);g.fill();
   g.fillStyle='#1a1a22';g.beginPath();g.moveTo(0,0);g.arc(0,0,r*.17,0,Math.PI/2);g.closePath();g.moveTo(0,0);g.arc(0,0,r*.17,Math.PI,Math.PI*1.5);g.closePath();g.fill()})}
+// brilho redondo das explosões, desenhado uma vez por cor (antes era um degradê novo por partícula a cada quadro)
+const flashSpr=c=>spr('fl'+c,64,64,g=>{const gg=g.createRadialGradient(32,32,0,32,32,32);gg.addColorStop(0,'rgba(255,255,255,.95)');gg.addColorStop(.35,rgba(c,.6));gg.addColorStop(1,rgba(c,0));g.fillStyle=gg;g.fillRect(0,0,64,64)});
 const sparkSpr=()=>spr('spark',28,28,g=>{g.translate(14,14);const gg=g.createRadialGradient(0,0,0,0,0,14);gg.addColorStop(0,'rgba(255,240,160,.6)');gg.addColorStop(1,'rgba(255,216,77,0)');g.fillStyle=gg;g.beginPath();g.arc(0,0,14,0,7);g.fill();
   const st=()=>{g.beginPath();g.moveTo(0,-10);g.quadraticCurveTo(1.7,-1.7,10,0);g.quadraticCurveTo(1.7,1.7,0,10);g.quadraticCurveTo(-1.7,1.7,-10,0);g.quadraticCurveTo(-1.7,-1.7,0,-10);g.closePath()};
   const sg=g.createLinearGradient(-8,-8,8,8);sg.addColorStop(0,'#fff8d0');sg.addColorStop(.5,'#ffd84d');sg.addColorStop(1,'#e8900c');st();g.fillStyle=sg;g.fill();g.strokeStyle='rgba(120,60,0,.6)';g.lineWidth=.9;g.stroke();
@@ -4431,8 +4444,8 @@ function render(){
   for(let xf=Math.floor(L/64)*64-64;xf<Rr+64;xf+=64){
     const b=BIOMES[worldAt(xf)].m.deco||0,t=terrAt(xf+32),fy=BOT-t.f+SURF,cy=TOP+t.c-SURF,hh=h01((xf+VOFF)*.37+1);
     if(S.contrast)break;
-    if(b===0){ctx.fillStyle='rgba(255,255,255,.22)';for(const [dx,dy] of [[6,5],[58,5]]){ctx.beginPath();ctx.arc(xf+dx,fy+dy,1.6,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(xf+dx,cy-dy,1.6,0,Math.PI*2);ctx.fill()}
-      if(hh<.22)for(let j=0;j<8;j++){ctx.fillStyle=j%2?'#1a1a22':'#ffcc33';ctx.fillRect(xf+8+j*6,fy+16,6,6);ctx.fillRect(xf+8+j*6,cy-22,6,6)}}
+    if(b===0){ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();for(const dx of [6,58]){ctx.moveTo(xf+dx+1.6,fy+5);ctx.arc(xf+dx,fy+5,1.6,0,Math.PI*2);ctx.moveTo(xf+dx+1.6,cy-5);ctx.arc(xf+dx,cy-5,1.6,0,Math.PI*2)}ctx.fill();
+      if(hh<.22)for(const c2 of [0,1]){ctx.fillStyle=c2?'#1a1a22':'#ffcc33';ctx.beginPath();for(let j=c2;j<8;j+=2){ctx.rect(xf+8+j*6,fy+16,6,6);ctx.rect(xf+8+j*6,cy-22,6,6)}ctx.fill()}}
     else if(b===1){ctx.fillStyle='rgba(230,248,255,.4)';for(let j=0;j<3;j++){const dx=8+h01((xf+VOFF)+j)*48,dy=4+h01((xf+VOFF)+j+9)*18,s=2+h01((xf+VOFF)+j+5)*3;ctx.beginPath();ctx.moveTo(xf+dx,fy+dy-s);ctx.lineTo(xf+dx+s*.6,fy+dy);ctx.lineTo(xf+dx,fy+dy+s);ctx.lineTo(xf+dx-s*.6,fy+dy);ctx.fill();ctx.beginPath();ctx.moveTo(xf+dx,cy-dy-s);ctx.lineTo(xf+dx+s*.6,cy-dy);ctx.lineTo(xf+dx,cy-dy+s);ctx.lineTo(xf+dx-s*.6,cy-dy);ctx.fill()}}
     else if(b===2){if(hh<.65){ctx.strokeStyle='rgba(255,122,42,'+(.45+.3*Math.sin(tm*3+xf)).toFixed(2)+')';ctx.lineWidth=1.8;ctx.shadowColor='#ff7a2a';ctx.shadowBlur=0;const a=xf+10+hh*30;ctx.beginPath();ctx.moveTo(a,fy+1);ctx.lineTo(a+6,fy+8);ctx.lineTo(a+1,fy+15);ctx.lineTo(a+9,fy+24);ctx.moveTo(a+20,cy-1);ctx.lineTo(a+14,cy-9);ctx.lineTo(a+21,cy-17);ctx.stroke();ctx.shadowBlur=0}}
     else if(b===3){const p=.35+.35*Math.sin(tm*2.5+xf*.05);ctx.strokeStyle='rgba(255,79,216,'+p.toFixed(2)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xf+10,fy+8);ctx.lineTo(xf+42,fy+8);ctx.moveTo(xf+30,cy-10);ctx.lineTo(xf+58,cy-10);ctx.stroke();ctx.fillStyle='rgba(124,247,255,'+p.toFixed(2)+')';ctx.beginPath();ctx.arc(xf+48,fy+8,1.8,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(xf+22,cy-10,1.8,0,Math.PI*2);ctx.fill()}
@@ -4619,22 +4632,35 @@ function render(){
   // escuridão do subsolo: só a luz do capacete
   if(LV===-1&&!S.contrast&&ball){const g=ctx.createRadialGradient(catX,catY,50,catX,catY,330);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(4,2,6,.8)');ctx.fillStyle=g;ctx.fillRect(camX-300,-600,W+600,1600)}
   // partículas
+  // (1.09) partículas em duas passadas: primeiro as de mistura normal, depois todas as que somam luz ('lighter') de uma vez.
+  // Antes o modo de mistura mudava 2 vezes por partícula (centenas de trocas por quadro), o que pesa na placa de vídeo do celular.
+  // Somar luz não depende da ordem, então a imagem fica igual. Partículas fora da tela não são desenhadas.
+  const PL=camX-80,PR=camX+W+80;let nAdd=0;
   for(const p of particles){
+    if(p.x<PL||p.x>PR)continue;
+    const k=p.k;if(k==='flash'||k==='streak'||k==='star4'||k==='ember'){nAdd++;continue}
     const a=Math.max(0,p.life/p.max);
-    if(p.k==='smoke'){ctx.globalAlpha=a*.32;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,Math.PI*2);ctx.fill()}
-    else if(p.k==='tri'){ctx.globalAlpha=a;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(p.s,p.s);ctx.lineTo(-p.s,p.s);ctx.closePath();ctx.fill();ctx.restore()}
-    else if(p.k==='flash'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s*(.55+.75*(1-a)));g.addColorStop(0,'rgba(255,255,255,'+(a*.95).toFixed(2)+')');g.addColorStop(.35,rgba(p.c,a*.6));g.addColorStop(1,rgba(p.c,0));ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1;ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.s*(.55+.75*(1-a)),0,Math.PI*2);ctx.fill();ctx.globalCompositeOperation='source-over'}
-    else if(p.k==='streak'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.strokeStyle=p.c;ctx.lineWidth=p.s*a+.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035);ctx.stroke();ctx.globalCompositeOperation='source-over'}
-    else if(p.k==='star4'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.fillStyle=p.c;const r=p.s*(.4+.6*Math.abs(Math.sin(p.life*14)));ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*.22,-r*.22);ctx.lineTo(r,0);ctx.lineTo(r*.22,r*.22);ctx.lineTo(0,r);ctx.lineTo(-r*.22,r*.22);ctx.lineTo(-r,0);ctx.lineTo(-r*.22,-r*.22);ctx.closePath();ctx.fill();ctx.restore();ctx.globalCompositeOperation='source-over'}
-    else if(p.k==='ember'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s*a+.6,0,Math.PI*2);ctx.fill();ctx.globalCompositeOperation='source-over'}
+    if(k==='smoke'){ctx.globalAlpha=a*.32;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,Math.PI*2);ctx.fill()}
+    else if(k==='tri'){ctx.globalAlpha=a;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.c;ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(p.s,p.s);ctx.lineTo(-p.s,p.s);ctx.closePath();ctx.fill();ctx.restore()}
     else{ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
   }
+  if(nAdd){ctx.globalCompositeOperation='lighter';
+  for(const p of particles){
+    const k=p.k;if(k!=='flash'&&k!=='streak'&&k!=='star4'&&k!=='ember')continue;
+    if(p.x<PL||p.x>PR)continue;
+    const a=Math.max(0,p.life/p.max);
+    if(k==='ember'){ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s*a+.6,0,Math.PI*2);ctx.fill()}
+    else if(k==='flash'){const r=p.s*(.55+.75*(1-a));ctx.globalAlpha=a;ctx.drawImage(flashSpr(p.c),p.x-r,p.y-r,r*2,r*2)}
+    else if(k==='streak'){ctx.lineCap='round';ctx.globalAlpha=a;ctx.strokeStyle=p.c;ctx.lineWidth=p.s*a+.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035);ctx.stroke()}
+    else{ctx.globalAlpha=a;ctx.fillStyle=p.c;const r=p.s*(.4+.6*Math.abs(Math.sin(p.life*14)));ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*.22,-r*.22);ctx.lineTo(r,0);ctx.lineTo(r*.22,r*.22);ctx.lineTo(0,r);ctx.lineTo(-r*.22,r*.22);ctx.lineTo(-r,0);ctx.lineTo(-r*.22,-r*.22);ctx.closePath();ctx.fill();ctx.restore()}
+  }
+  ctx.globalCompositeOperation='source-over'}
   ctx.globalAlpha=1;
   drawWarnings(tm);drawBossIntro();drawGuideTag(tm);
   // textos flutuantes
   ctx.textAlign='center';
   // largura da caixa dos avisos: o maior entre o título e a linha de baixo, mais folga dos dois lados
-  const alW=p=>{ctx.font='900 '+(p.f||22)+'px Rubik,sans-serif';const a=ctx.measureText(p.t).width;ctx.font='800 17px Rubik,sans-serif';return Math.max(a,ctx.measureText(p.sub||'').width,200)+56};
+  const alW=p=>{if(p._w)return p._w;ctx.font='900 '+(p.f||22)+'px Rubik,sans-serif';const a=ctx.measureText(p.t).width;ctx.font='800 17px Rubik,sans-serif';return p._w=Math.max(a,ctx.measureText(p.sub||'').width,200)+56};
   stackPops();
   for(const p of pops){
     const mx=p.max||.9,t=1-p.life/mx,sc=t<.12?.6+t/.12*.5:t<.2?1.1-(t-.12)/.08*.1:1;
@@ -4643,8 +4669,7 @@ function render(){
       if(!PORT&&ball){const w=alW(p)-56,ce=ball.x+(giantT>0&&!secIn?GIANT_R:BR)*3.6+14,rt=camX+W-12,av=rt-ce;k=Math.min(1,av/w);const hw=w*k/2;px=Math.min(Math.max(px,ce+hw),rt-hw)}
       ctx.translate(px,p.y-t*36);if(PORT)ctx.rotate(Math.PI/2);ctx.scale(sc*k,sc*k)}ctx.globalAlpha=Math.min(1,p.life*2.5);
     if(p.al){const tw=alW(p),pu=.5+.5*Math.sin(gameT*10);ctx.fillStyle='rgba(20,6,14,.82)';rr(-tw/2,-34,tw,72,14);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='rgba(255,77,109,'+(.55+.45*pu).toFixed(2)+')';ctx.stroke();ctx.fillStyle='rgba(255,77,109,'+(.12*pu).toFixed(2)+')';ctx.fill()}
-    ctx.font='900 '+(p.f||22)+'px Rubik,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(p.t,0,0);ctx.fillStyle=p.c||'#ffd84d';ctx.fillText(p.t,0,0);
-    if(p.sub){ctx.font=(p.al?'800 17px':'700 15px')+' Rubik,sans-serif';ctx.lineWidth=4;ctx.strokeText(p.sub,0,p.al?26:22);ctx.fillStyle=p.al?'#ffe0e6':'#ffffff';ctx.fillText(p.sub,0,p.al?26:22)}
+    {const sp=popSpr(p);ctx.drawImage(sp,-sp.ox,-sp.oy,sp.lw,sp.lh)}
     ctx.restore();
   }
   ctx.globalAlpha=1;ctx.restore();
@@ -4856,8 +4881,16 @@ safe(()=>{
 },'menu de teste');
 
 /* ---------- laço ---------- */
+// (1.09) tira os itens vencidos da própria lista, sem criar uma lista nova a cada quadro (menos lixo para o navegador limpar no meio da corrida)
+function keepIf(a,f){let j=0;for(let i=0;i<a.length;i++){const x=a[i];if(f(x))a[j++]=x}a.length=j;return a}
 let last=performance.now(),lastDist=-1,lastSpk=-1,menuX=0;let orientWant=null;
+// (1.09) no máximo 60 quadros por segundo (qualidade Automática e Leve). Em celulares com tela de 90 ou 120 Hz
+// o jogo tentava desenhar 120 vezes por segundo, não conseguia manter e alternava entre rápido e lento,
+// o que aparece como travadinhas. Com o limite, o ritmo fica estável e a placa de vídeo trabalha metade.
+// Na qualidade Alta não há limite.
+let nextF=0;const FRAME_MS=1000/60;
 function frame(now){
+  if(S.quality!=='high'){if(now<nextF-4){requestAnimationFrame(frame);return}nextF=now-nextF>FRAME_MS?now+FRAME_MS:nextF+FRAME_MS}
   if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
   // app Android: tela deitada só durante a partida (e ao pedir para começar); nos menus segue o sensor
@@ -4890,9 +4923,9 @@ function frame(now){
   if(state!=='paused'){
     for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*(p.g==null?1:p.g)*dt;p.life-=dt;if(p.k==='tri')p.rot+=p.vr*dt;else if(p.k==='smoke'){p.s+=24*dt;p.vx*=.97}else if(p.k==='streak'){p.vx*=.93;p.vy*=.93}}
     if(particles.length>900)particles.splice(0,particles.length-900);
-    for(const r of rings)r.life-=rdt;rings=rings.filter(r=>r.life>0);for(const n of novas)n.t+=rdt;novas=novas.filter(n=>n.t<2.4);
-    particles=particles.filter(p=>p.life>0);
-    for(const p of pops)p.life-=rdt;pops=pops.filter(p=>p.life>0);
+    for(const r of rings)r.life-=rdt;keepIf(rings,r=>r.life>0);for(const n of novas)n.t+=rdt;keepIf(novas,n=>n.t<2.4);
+    keepIf(particles,p=>p.life>0);
+    for(const p of pops)p.life-=rdt;keepIf(pops,p=>p.life>0);
     if(shakeT>0)shakeT-=rdt;if(flashA>0)flashA=Math.max(0,flashA-rdt*1.6);
     squash*=Math.pow(.0005,rdt);
   }
@@ -4955,7 +4988,7 @@ function buildSettings(){
   row('reduce',TX('Efeitos reduzidos',"Reduced effects"),TX('Sem tremor de tela, flashes ou vibração.',"No screen shake, flashes or vibration."))+
   row('contrast',TX('Alto contraste',"High contrast"),TX('Fundo preto, perigos amarelos com contorno.',"Black background, yellow outlined hazards."))+
   row('ghost',TX('Fantasma do recorde',"Record ghost"),TX('Mostra sua melhor partida do Desafio Diário como um gatinho translúcido.',"Shows your best Daily Challenge run as a translucent kitten."))+
-  TX('<div class="row"><div><b>Qualidade gráfica</b><small>Leve diminui a resolução e simplifica as animações dos chefes. Automático faz isso sozinho se o jogo ficar lento.</small></div><div class="seg">',"<div class=\"row\"><div><b>Graphics quality</b><small>Light lowers the resolution and simplifies boss animations. Auto does it by itself if the game slows down.</small></div><div class=\"seg\">")+[['auto','Auto'],['high',TX('Alta',"High")],['low',TX('Leve',"Light")]].map(q=>'<button data-q="'+q[0]+'" class="'+(S.quality===q[0]?'on':'')+'">'+q[1]+'</button>').join('')+'</div></div>'+
+  TX('<div class="row"><div><b>Qualidade gráfica</b><small>Leve diminui a resolução e simplifica as animações dos chefes. Automático faz isso sozinho se o jogo ficar lento. Alta tira o limite de 60 quadros por segundo.</small></div><div class="seg">',"<div class=\"row\"><div><b>Graphics quality</b><small>Light lowers the resolution and simplifies boss animations. Auto does it by itself if the game slows down. High removes the 60 frames per second limit.</small></div><div class=\"seg\">")+[['auto','Auto'],['high',TX('Alta',"High")],['low',TX('Leve',"Light")]].map(q=>'<button data-q="'+q[0]+'" class="'+(S.quality===q[0]?'on':'')+'">'+q[1]+'</button>').join('')+'</div></div>'+
   row('music',TX('Música',"Music"),TX('Trilha que muda no menu, na corrida, no perigo e nos chefes.',"Music that changes in the menu, during runs, in danger and in boss fights."))+
   row('sound',TX('Efeitos sonoros',"Sound effects"),TX('Sons de flip, faíscas, explosões e power-ups.',"Flip, spark, explosion and power-up sounds."))+
   '<div class="row"><div><b>'+TX('Rever dicas',"Replay tips")+'</b><small>'+(rp?TX('As etiquetas de novidade vão aparecer de novo na próxima corrida. Toque para cancelar.',"The new-thing tags will show up again on your next run. Tap to cancel."):TX('As etiquetas de novidade aparecem de novo na próxima corrida.',"The new-thing tags show up again on your next run."))+'</small></div><button id="tutReset" class="tog'+(rp?' on':'')+'" aria-pressed="'+!!rp+'">'+(rp?TX('✓ Ativado',"✓ On"):TX('Rever',"Replay"))+'</button></div>'+
