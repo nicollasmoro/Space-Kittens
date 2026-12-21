@@ -114,9 +114,10 @@
   if (CONFIG.adsEnabled && Cap.isPluginAvailable && !Cap.isPluginAvailable('AdMob')) adLog('plugin AdMob não está no app (falta npm install + npx cap sync android)');
   if (CONFIG.adsEnabled && AdMob) {
     AdMob.initialize({
-      // jogo para todas as idades: regras de conteúdo infantil (COPPA / Famílias do Google Play)
-      tagForChildDirectedTreatment: true,
-      tagForUnderAgeOfConsent: true,
+      // público 13+ na Play Console: os anúncios não são marcados como para crianças.
+      // O conteúdo dos anúncios continua limitado a "para todos" (General).
+      tagForChildDirectedTreatment: false,
+      tagForUnderAgeOfConsent: false,
       maxAdContentRating: 'General',
       initializeForTesting: isTest()
     }).then(function () { adLog('AdMob iniciou' + (isTest() ? ' (modo de teste)' : '')); prepareAd(); })
