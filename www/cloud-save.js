@@ -234,7 +234,12 @@
   function schedule() {
     if (!st.loaded || !st.signedIn || st.timer) return;
     var wait = Math.max(MIN_WAIT, MIN_GAP - (Date.now() - st.lastSave));
-    st.timer = setTimeout(function () { st.timer = 0; saveNow(); }, wait);
+    // (1.09) não envia para a nuvem no meio da corrida (ler e mandar todo o progresso pesa e travava o jogo);
+    // espera a corrida acabar, a pausa ou o menu
+    st.timer = setTimeout(function tick() {
+      if (gameState() === 'play') { st.timer = setTimeout(tick, 3000); return; }
+      st.timer = 0; saveNow();
+    }, wait);
   }
   // explica os códigos de erro mais comuns do Google Play Games
   function explain(code) {

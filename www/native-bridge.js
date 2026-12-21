@@ -113,9 +113,19 @@
         ad.loading = false;
         // tenta de novo com espera crescente (30s, 60s, ... até 5 min)
         ad.retry = Math.min(ad.retry + 1, 10);
-        setTimeout(prepareAd, Math.min(30000 * ad.retry, 300000));
+        setTimeout(prepareAdWhenIdle, Math.min(30000 * ad.retry, 300000));
         adLog('vídeo premiado não carregou (nova tentativa em ' + Math.min(30 * ad.retry, 300) + ' s)', e);
       });
+  }
+
+  // (1.09) nova tentativa de carregar o vídeo só fora da corrida: carregar um anúncio
+  // pesa no celular e causava uma travadinha no meio da partida. Espera o menu,
+  // a pausa, a tela de "continuar" ou o fim da corrida.
+  function prepareAdWhenIdle() {
+    var st = 'menu';
+    try { st = window.SKGameState ? window.SKGameState() : 'menu'; } catch (e) {}
+    if (st === 'play') { setTimeout(prepareAdWhenIdle, 2000); return; }
+    prepareAd();
   }
 
   if (CONFIG.adsEnabled && Cap.isPluginAvailable && !Cap.isPluginAvailable('AdMob')) adLog('plugin AdMob não está no app (falta npm install + npx cap sync android)');
