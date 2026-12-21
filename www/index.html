@@ -4334,7 +4334,6 @@ function drawBG(i,a,tm,lc){
   const ready={};         // família -> true quando todas as imagens carregaram
   const TINT=new Map();   // peças pintadas com as cores de um mundo
   const LM=new Map();     // marcos prontos no tamanho do fundo
-  let wallPat=null,wallCtx=null;
 
   function load(dir,name){
     let o=IMG[name];if(o)return o;
@@ -4350,7 +4349,7 @@ function drawBG(i,a,tm,lc){
     for(const f of [...want])if(!fams.includes(f)){ // solta o que não está mais perto
       want.delete(f);ready[f]=false;
       for(const g of groups(f))for(const n of g.files)delete IMG[n];
-      TINT.clear();LM.clear();if(f==='metal'){wallPat=null;wallCtx=null}
+      TINT.clear();LM.clear();
     }
   }
   function ok(f){
@@ -4379,7 +4378,7 @@ function drawBG(i,a,tm,lc){
     const key=name+'|'+stops.map(s=>s[0]+':'+s[1]).join('|');
     let c=TINT.get(key);if(c)return c;
     const src=im(name);if(!src)return null;
-    if(TINT.size>=48)TINT.delete(TINT.keys().next().value);
+    if(TINT.size>=160)TINT.delete(TINT.keys().next().value); // folga para todas as camadas de um mundo (senão repinta a cada quadro)
     c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;
     const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0);
     const d=g.getImageData(0,0,c.width,c.height),p=d.data,st=stops.map(s=>[s[0],rgbOf(s[1])]);
@@ -4472,26 +4471,29 @@ function drawBG(i,a,tm,lc){
     for(let i=0;i<N;i++){on[i]=famAt(XS[i]+4)==='metal';any=any||on[i]}
     if(!any)return;
     const pw=im('metal-parede-tile'),cf=im('metal-chao-tile'),ct=im('metal-teto-tile');
-    if(wallCtx!==ctx||!wallPat){wallPat=ctx.createPattern(pw,'repeat');if(wallPat.setTransform)wallPat.setTransform(new DOMMatrix().scale(.5));wallCtx=ctx}
-    const runs=[];for(let i=0;i<N;i++)if(on[i]){let j=i;while(j+1<N&&on[j+1])j++;runs.push([i,j]);i=j}
     const step=XS.length>1?XS[1]-XS[0]:8;
-    const body=(Y,o,far)=>{ctx.beginPath();for(let i=0;i<N;i++)i?ctx.lineTo(XS[i],Y[i]+o):ctx.moveTo(XS[i],Y[i]+o);ctx.lineTo(XS[N-1],far);ctx.lineTo(XS[0],far);ctx.closePath()};
-    for(const [Y,o,far,a,b] of [[FY,SURF,900,BOT,H+40],[CY,-SURF,-500,TOP,-40]]){
-      ctx.save();body(Y,o,far);ctx.clip();ctx.fillStyle=wallPat;
-      for(const [i,j] of runs)ctx.fillRect(XS[i],-600,XS[j]-XS[i]+step,1600);
-      const g=ctx.createLinearGradient(0,a,0,b);g.addColorStop(0,'rgba(4,6,14,.1)');g.addColorStop(1,'rgba(4,6,14,.6)');ctx.fillStyle=g;
-      for(const [i,j] of runs)ctx.fillRect(XS[i],-600,XS[j]-XS[i]+step,1600);
-      ctx.restore();
+    // paredes: fatias do tile de 512 × 512 (256 no jogo) por coluna, só onde aparecem abaixo do chão e acima do teto
+    // (sem recorte nem padrão repetido: os dois ficavam lentos no celular)
+    const T=256,col=(x,y0,y1)=>{if(y1<=y0)return;const sx=((x%T)+T)%T*2;let y=y0;
+      while(y<y1){const ty=((y%T)+T)%T,h=Math.min(y1-y,T-ty);ctx.drawImage(pw,sx,ty*2,step*2,h*2,x,y,step+.4,h);y+=h}};
+    const gF=ctx.createLinearGradient(0,BOT,0,H+40),gC=ctx.createLinearGradient(0,TOP,0,-40);
+    for(const g of [gF,gC]){g.addColorStop(0,'rgba(4,6,14,.1)');g.addColorStop(1,'rgba(4,6,14,.6)')}
+    // colunas vizinhas na mesma altura viram um desenho só (até a borda do tile)
+    const span=(i,Y,f)=>{let j=i;while(j+1<N&&on[j+1]&&Y[j+1]===Y[i]&&Y[j+2<N?j+2:j+1]===Y[i]&&Math.floor(XS[j+1]/f)===Math.floor(XS[i]/f))j++;return j};
+    for(let i=0;i<N;i++){if(!on[i])continue;const n=Math.min(N-1,i+1);
+      const f0=Math.min(FY[i],FY[n])+SURF+38,c0=Math.max(CY[i],CY[n])-SURF-38;
+      if(f0<H+4){col(XS[i],Math.floor(f0),H+4);ctx.fillStyle=gF;ctx.fillRect(XS[i],f0,step+.4,H+4-f0)} // só o que fica na tela
+      if(c0>-4){col(XS[i],-4,Math.ceil(c0));ctx.fillStyle=gC;ctx.fillRect(XS[i],-4,step+.4,c0+4)}
     }
     // faixas de 1024 × 96 (512 × 48 no jogo), em fatias que acompanham a altura do terreno
     // (em subida ou descida a fatia é inclinada junto com o terreno, para não ficar em degraus)
-    const slice=(img,x,y0,y1,dy)=>{const sx=((x%512)+512)%512*2;
-      if(y1===y0){ctx.drawImage(img,sx,0,step*2,96,x,y0+dy,step+.4,48);return}
-      ctx.save();ctx.transform(1,(y1-y0)/step,0,1,x,y0+dy);ctx.drawImage(img,sx,0,step*2,96,0,0,step+.4,48);ctx.restore()};
-    for(let i=0;i<N;i++){if(!on[i])continue;const j=Math.min(N-1,i+1);
-      slice(cf,XS[i],FY[i],FY[j],SURF-3);
-      slice(ct,XS[i],CY[i],CY[j],-SURF+3-48);
-    }
+    const slice=(img,x,w,y0,y1,dy)=>{const sx=((x%512)+512)%512*2;
+      if(y1===y0){ctx.drawImage(img,sx,0,w*2,96,x,y0+dy,w+.4,48);return}
+      ctx.save();ctx.transform(1,(y1-y0)/step,0,1,x,y0+dy);ctx.drawImage(img,sx,0,w*2,96,0,0,w+.4,48);ctx.restore()};
+    for(const [Y,img,dy] of [[FY,cf,SURF-3],[CY,ct,-SURF+3-48]])
+      for(let i=0;i<N;i++){if(!on[i])continue;const n=Math.min(N-1,i+1);
+        if(Y[n]!==Y[i]){slice(img,XS[i],step,Y[i],Y[n],dy);continue}
+        const j=span(i,Y,512);slice(img,XS[i],XS[j]-XS[i]+step,Y[i],Y[i],dy);i=j}
   }
 
   // ---------- perigos ----------
