@@ -16,7 +16,11 @@
  *   speed:      1     -> 1 = normal, 1.5 = mais rápido
  *   onDone:     função chamada quando acabar
  *   container:  elemento onde tocar (padrão: a tela toda)
- * Quando termina, a página também recebe o evento "moonkit-intro-done".
+ *   ready:      promessa; a animação só começa quando ela terminar (ex.: o jogo acabou de carregar).
+ *               Até lá fica o céu noturno parado. Depois ainda espera uns quadros calmos (no máximo 1 s).
+ *   onLeave:    função chamada quando a abertura começa a sumir (o jogo já pode voltar a desenhar)
+ * Quando começa a animar, a página recebe o evento "moonkit-intro-start";
+ * quando termina, recebe o evento "moonkit-intro-done".
  */
 (function (root) {
   "use strict";
@@ -305,32 +309,40 @@
       ov.style.cssText = "position:" + (opts.container ? "absolute" : "fixed") + ";inset:0;z-index:2147483647;background:" + night + ";opacity:1;transition:opacity .45s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden";
       (opts.container || doc.body || doc.documentElement).appendChild(ov);
 
-      var els = {}, L = null, curT = 0;
+      var els = {}, L = null, curT = 0, last = {};
       function build() {
         var W = Math.max(1, ov.clientWidth || root.innerWidth), H = Math.max(1, ov.clientHeight || root.innerHeight);
         ov.innerHTML = buildSVG(W, H, curT, { background: bg, night: night });
         var svg = ov.firstChild; svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
-        L = layout(W, H); els = {};
+        L = layout(W, H); els = {}; last = {};
         Object.keys(state(0, L)).forEach(function (k) { els[k] = doc.getElementById(P + k); });
       }
       build();
       var onResize = function () { build(); };
       root.addEventListener("resize", onResize);
 
-      var audio = null;
+      // o contexto de som nasce agora (ainda dentro do toque, se houve um), mas os sons
+      // só são agendados quando a animação começa de verdade, para ficarem juntos
+      var audio = null, resumed = null;
       if (opts.sound !== false) {
         try {
           var AC = root.AudioContext || root.webkitAudioContext;
           if (AC) {
             audio = new AC();
-            var asked = Date.now();
-            if (audio.state === "running") playSound(audio, audio.currentTime + 0.02, speed);
-            else audio.resume().then(function () {
-              var late = (Date.now() - asked) / 1000;
-              if (audio.state === "running" && late < 0.35) playSound(audio, audio.currentTime + 0.02 - late, speed);
-            }).catch(function () {});
+            if (audio.state !== "running") resumed = audio.resume();
           }
         } catch (e) { audio = null; }
+      }
+      function startSound() {
+        if (!audio) return;
+        try {
+          if (audio.state === "running") { playSound(audio, audio.currentTime + 0.02, speed); return; }
+          var asked = Date.now();
+          (resumed || audio.resume()).then(function () {
+            var late = (Date.now() - asked) / 1000;
+            if (audio.state === "running" && late < 0.35) playSound(audio, audio.currentTime + 0.02 - late, speed);
+          }).catch(function () {});
+        } catch (e) {}
       }
 
       var start = null, finished = false, raf = 0;
@@ -339,6 +351,7 @@
         if (finished) return; finished = true;
         cancelAnimationFrame(raf);
         ov.style.opacity = "0";
+        if (opts.onLeave) { try { opts.onLeave(); } catch (e) {} }
         if (audio && audio.state !== "closed") setTimeout(function () { try { audio.close(); } catch (e) {} }, 700);
         setTimeout(function () {
           root.removeEventListener("resize", onResize);
@@ -351,20 +364,41 @@
       }
       function skip(e) { if (e && e.preventDefault) e.preventDefault(); finish(); }
       if (opts.skippable !== false) { ptr.addEventListener("pointerdown", skip, true); root.addEventListener("keydown", skip, true); }
+      // só mexe no que mudou: a maioria das peças fica parada ou invisível na maior parte do tempo
+      function set(el, key, name, v) {
+        if (last[key] === v) return;
+        last[key] = v; el.setAttribute(name, v);
+      }
       function frame(now) {
         if (start === null) start = now;
         curT = Math.min((now - start) / 1000 * speed, DURATION);
         var S = state(curT, L);
         for (var k in S) {
           var el = els[k], s = S[k]; if (!el) continue;
-          if (s.tr != null) el.setAttribute("transform", s.tr);
-          if (s.o != null) el.setAttribute("opacity", s.o);
-          if (s.a) for (var a in s.a) el.setAttribute(a, s.a[a]);
+          if (s.tr != null) set(el, k + "|t", "transform", s.tr);
+          if (s.o != null) set(el, k + "|o", "opacity", s.o);
+          if (s.a) for (var a in s.a) set(el, k + "|" + a, a, s.a[a]);
         }
         if (curT >= DURATION) { finish(); return; }
         raf = requestAnimationFrame(frame);
       }
-      raf = requestAnimationFrame(frame);
+      // Antes de animar: espera o "ready" (o jogo terminar de carregar) e depois uns quadros calmos.
+      // Se a animação começasse junto com o carregamento, os primeiros segundos sairiam aos trancos.
+      var calm = 0, prev = 0, waitFrom = 0;
+      function settle(now) {
+        if (finished) return;
+        if (!waitFrom) waitFrom = now;
+        calm = prev && now - prev < 24 ? calm + 1 : 0; prev = now;
+        if (calm >= 3 || now - waitFrom > 1000) {
+          try { root.dispatchEvent(new Event("moonkit-intro-start")); } catch (e) {}
+          startSound();
+          raf = requestAnimationFrame(frame);
+          return;
+        }
+        raf = requestAnimationFrame(settle);
+      }
+      function go() { if (!finished) raf = requestAnimationFrame(settle); }
+      if (opts.ready && opts.ready.then) opts.ready.then(go, go); else go();
     });
   }
 

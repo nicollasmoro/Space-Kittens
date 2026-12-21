@@ -3,18 +3,39 @@
  * aparece "Toque para começar" e a abertura toca com som depois do toque.
  * Toque, clique ou tecla pula a abertura. Enquanto ela toca, as teclas
  * (Espaço, Enter, setas) não chegam ao jogo, para não começar uma corrida sem querer.
- * Para tirar a abertura: apague as linhas de moonkit-intro.js e intro-boot.js no index.html. */
+ * Para tirar a abertura: apague as linhas de moonkit-intro.js e intro-boot.js no index.html.
+ *
+ * (1.1) Fluidez: window.SK_INTRO diz ao laço do jogo o que fazer enquanto a abertura está na tela.
+ *   1 = o jogo está carregando e desenha o menu normalmente (por trás do céu noturno parado);
+ *   2 = a abertura está animando: o jogo não desenha nada, para não disputar o celular com ela;
+ *   0 = acabou (ou não teve abertura).
+ * A animação só começa depois que a página terminou de carregar e o jogo já desenhou uns quadros,
+ * porque começar junto com o carregamento deixava os primeiros segundos aos trancos. */
 (function () {
   var NIGHT = "#0b0d1a";
   var playing = true;
+  window.SK_INTRO = 1;
   function guard(e) { if (playing) e.stopPropagation(); }
   addEventListener("keydown", guard, true);
-  function done() { playing = false; removeEventListener("keydown", guard, true); }
+  function done() { playing = false; window.SK_INTRO = 0; removeEventListener("keydown", guard, true); }
   if (!window.MoonkitIntro) { done(); return; }
   // o jogo recarregou para aplicar o progresso da nuvem (cloud-save.js): vai direto ao menu
   try { if (sessionStorage.getItem("sk_skipIntro")) { sessionStorage.removeItem("sk_skipIntro"); done(); return; } } catch (e) {}
 
-  function play() { window.MoonkitIntro.play({ night: NIGHT }).then(done, done); }
+  // pronto para animar: página carregada + dois quadros do jogo (ele monta o menu e as artes nesse tempo);
+  // no máximo 4 s de espera, para nunca ficar presa no céu noturno
+  function ready() {
+    return new Promise(function (res) {
+      var ok = false;
+      function fin() { if (ok) return; ok = true; if (playing) window.SK_INTRO = 2; res(); }
+      function frames() { requestAnimationFrame(function () { requestAnimationFrame(fin); }); }
+      if (document.readyState === "complete") frames(); else addEventListener("load", frames);
+      setTimeout(fin, 4000);
+    });
+  }
+  function play() {
+    window.MoonkitIntro.play({ night: NIGHT, ready: ready(), onLeave: function () { window.SK_INTRO = 0; } }).then(done, done);
+  }
 
   // o som já está liberado? (no app Android costuma estar; no navegador e no app do Claude, não)
   function soundReady() {

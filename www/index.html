@@ -5721,6 +5721,8 @@ let last=performance.now(),lastDist=-1,lastSpk=-1,menuX=0;let orientWant=null;
 // Na qualidade Alta não há limite.
 let nextF=0;const FRAME_MS=1000/60;
 function frame(now){
+  // (1.1) enquanto a abertura da Moonkit anima, o menu não é desenhado por trás dela (ela travava disputando o celular com o jogo)
+  if(window.SK_INTRO===2){last=now;requestAnimationFrame(frame);return}
   if(S.quality!=='high'){if(now<nextF-4){requestAnimationFrame(frame);return}nextF=now-nextF>FRAME_MS?now+FRAME_MS:nextF+FRAME_MS}
   if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
