@@ -1335,6 +1335,16 @@ function rotTick(){if(!IN_FRAME||!TOUCHDEV)return;
   else if(ROT90){const b=document.body.style;if(b.width!==innerHeight+'px'||b.height!==innerWidth+'px'){rotSize();mqFix();resize()}}}
 // menus funcionam em pé; só a partida exige o celular deitado
 let wantStart=false;
+// (1.1) app Android: ao tocar em JOGAR em pé, a tela só é travada deitada depois que o celular é girado de verdade.
+// Antes ela era travada na hora: a tela girava sozinha, o aviso "Gire o celular" só piscava e a partida começava.
+// O giro é lido pelo acelerômetro, que funciona mesmo com a rotação automática do Android desligada.
+// Se o celular não mandar dados do acelerômetro, trava depois de 1,5 s, como antes.
+let gSide=false,gSeen=0,noSensT=0;
+if(window.SKOrient)addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==null)return;gSeen=performance.now();
+  const x=Math.abs(a.x),y=Math.abs(a.y);if(x>6.5&&x>y+2.5)gSide=true;else if(y>6.5&&y>x+1)gSide=false});
+function sideOK(){if(!wantStart){noSensT=0;return false}
+  if(gSeen&&performance.now()-gSeen<2000)return gSide;
+  if(!noSensT)noSensT=performance.now();return performance.now()-noSensT>1500}
 function checkRot(){rotTick();const p=isPortrait(),el=document.getElementById('rot');if(!el)return;
   if(ROT90&&rotWait){el.classList.remove('hidden');$('rotSub').textContent=TX('Deite o celular e toque na tela para começar!',"Turn your phone sideways and tap the screen to start!");$('rotBack').classList.remove('hidden');return}
   const need=p&&(wantStart||state==='play'||state==='paused');el.classList.toggle('hidden',!need);
@@ -5822,11 +5832,13 @@ let last=performance.now(),lastDist=-1,lastSpk=-1,menuX=0;let orientWant=null;
 // Na qualidade Alta não há limite.
 let nextF=0;const FRAME_MS=1000/60;
 function frame(now){
+  // (1.1) enquanto a abertura da Moonkit anima, o menu não é desenhado por trás dela (ela travava disputando o celular com o jogo)
+  if(window.SK_INTRO===2){last=now;requestAnimationFrame(frame);return}
   if(S.quality!=='high'){if(now<nextF-4){requestAnimationFrame(frame);return}nextF=now-nextF>FRAME_MS?now+FRAME_MS:nextF+FRAME_MS}
   if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
-  // app Android: tela deitada só durante a partida (e ao pedir para começar); nos menus segue o sensor
-  {const ow=(state!=='menu'&&state!=='dead')||wantStart||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
+  // app Android: tela deitada só durante a partida (e depois de girar o celular ao pedir para começar); nos menus segue o sensor
+  {const ow=(state!=='menu'&&state!=='dead')||sideOK()||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
   MZ.mode=state==='play'||state==='paused'||state==='second'?(boss?'boss':'play'):'menu';
   if(state==='second'&&!adBusy&&!$('second').classList.contains('hidden')){scT-=rdt;$('scBar').style.transform='scaleX('+Math.max(0,scT/6).toFixed(3)+')';if(scT<=0){$('second').classList.add('hidden');state='play';endRun(true)}}
   if(state==='play'&&S.quality==='auto'&&!document.hidden){perfAcc+=rdt;perfN++;if(perfN>=90){if(perfAcc/perfN>1/50&&autoLvl<2){autoLvl++;resize()}perfAcc=0;perfN=0}}
