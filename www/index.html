@@ -4230,7 +4230,8 @@ function drawWormPortal(bx,tm){
 
 let GA=1,tmG=0;
 const rgba=(c,a)=>{const v=parseC(c);return'rgba('+v[0]+','+v[1]+','+v[2]+','+a+')'};
-function starsBG(k,tint,n,par){for(let i=0;i<n;i++){const d=.02+h01(i+k)*par,x=((h01(i+k+50)*W*4-camX*d)%W+W)%W,y=-40+h01(i+k+90)*480,s=.8+h01(i+k+7)*1.6;ctx.globalAlpha=GA*(.3+.55*Math.sin(tmG*1.5+i)**2);ctx.fillStyle=i%4?tint:'#ffffff';ctx.fillRect(x,y,s,s)}ctx.globalAlpha=GA}
+function starsBG(k,tint,n,par){if(window.SKKIT&&SKKIT.skyOn())return; // o fundo desenhado (kit) já cobriu
+  for(let i=0;i<n;i++){const d=.02+h01(i+k)*par,x=((h01(i+k+50)*W*4-camX*d)%W+W)%W,y=-40+h01(i+k+90)*480,s=.8+h01(i+k+7)*1.6;ctx.globalAlpha=GA*(.3+.55*Math.sin(tmG*1.5+i)**2);ctx.fillStyle=i%4?tint:'#ffffff';ctx.fillRect(x,y,s,s)}ctx.globalAlpha=GA}
 function bgStation(lc){
   if(!(window.SKKIT&&SKKIT.sky(0,lc)))starsBG(11,'#bcd7ff',80,.08);
   const px=W*.8-lc*.012,py=345,pr=200;
@@ -4314,12 +4315,13 @@ function drawBG(i,a,tm,lc){
   const B=BIOMES[i];GA=a;tmG=tm;ctx.globalAlpha=a;if(window.SKKIT)SKKIT.setWorld(B);
   const g=ctx.createLinearGradient(0,-60,0,460);g.addColorStop(0,B.bg);g.addColorStop(.5,B.bg2);g.addColorStop(1,B.bg);
   ctx.fillStyle=g;ctx.fillRect(-20,-300,W+40,1000);
-  if(!S.contrast){if(BG_ART[i])scenLM(i,lc);(BG_ART[i]||bgGeneric)(lc,i);scenSec(i,lc);ctx.globalAlpha=a*Math.min(.85,.3+(B.m.fog||0));ctx.fillStyle=B.bg2;ctx.fillRect(-20,-300,W+40,1000)}
+  if(!S.contrast){if(BG_ART[i]){if(window.SKKIT)SKKIT.sky(i,lc);scenLM(i,lc)}(BG_ART[i]||bgGeneric)(lc,i);scenSec(i,lc);ctx.globalAlpha=a*Math.min(.85,.3+(B.m.fog||0));ctx.fillStyle=B.bg2;ctx.fillRect(-20,-300,W+40,1000)}
   ctx.globalAlpha=1;GA=1;
 }
 
 /* ---------- arte desenhada dos cenários (kits por família de tema) ----------
-   Piloto (1.093): família metal, a da Estação Orbital, mais as peças comuns (faísca e gravity flipper).
+   1.1: as 10 famílias de tema (metal, gelo, planta, rocha, cristal, fogo, neon, água, macio e cósmico)
+   mais as peças comuns (corpos celestes, faísca e gravity flipper).
    Cada kit são imagens WebP em www/kits/<família>/. Só ficam na memória o kit da família do mundo atual
    e o da do próximo mundo; os outros são soltos. Enquanto um kit não terminou de carregar (ou no modo
    de alto contraste), o jogo desenha o cenário por código como antes. Nada aqui muda colisão,
@@ -4329,17 +4331,31 @@ function drawBG(i,a,tm,lc){
 (function(){
   'use strict';
   const BASE='kits/';
-  const KITS={
-    metal:{dir:'metal/',files:['metal-parede-tile','metal-chao-tile','metal-teto-tile','metal-espinho','metal-serra','metal-fundo-tile',
-      'metal-marco-1','metal-marco-2','metal-marco-3',
-      'metal-chao-enfeite-1','metal-chao-enfeite-2','metal-chao-enfeite-3','metal-chao-enfeite-4','metal-chao-enfeite-5','metal-chao-enfeite-6',
-      'metal-teto-enfeite-1','metal-teto-enfeite-2','metal-teto-enfeite-3','metal-teto-enfeite-4',
-      ...['torre','antena','cano','caixa'].flatMap(t=>[1,2,3,4,5].map(n=>'metal-silhueta-'+t+'-'+n))],
-      // no piloto os corpos celestes (peças comuns) só aparecem nos mundos de metal, então vêm junto com este kit
-      extra:{dir:'comum/',files:['comum-celeste-lua','comum-celeste-planeta','comum-celeste-planeta-anel','comum-celeste-sol',
-        'comum-celeste-nebulosa','comum-celeste-galaxia','comum-celeste-cometa','comum-celeste-pulsar']}}
+  // família no código -> pasta do kit, silhuetas (tipo do código -> nome da peça) e marcos (na ordem de FAM_LM)
+  const DEF={
+    metal:  ['metal',  {twr:'torre',ant:'antena',pipe:'cano',box:'caixa'}],
+    ice:    ['gelo',   {cry:'cristal',isl:'ilha',mtn:'montanha'}],
+    plant:  ['planta', {tree:'arvore',mush:'cogumelo',root:'raiz'}],
+    rock:   ['rocha',  {mtn:'montanha',col:'coluna',ruin:'ruina',isl:'ilha'}],
+    crystal:['cristal',{cry:'cristal',glass:'vidro',isl:'ilha'}],
+    fire:   ['fogo',   {mtn:'montanha',col:'coluna',ruin:'ruina'}],
+    neon:   ['neon',   {twr:'torre',pix:'pixel',wire:'fio'}],
+    water:  ['agua',   {coral:'coral',ruin:'ruina',wave:'onda'}],
+    soft:   ['macio',  {cloud:'nuvem',hill:'colina',mush:'cogumelo'}],
+    cosmic: ['cosmico',{isl:'ilha',ruin:'ruina',cry:'cristal'}]
   };
-  const COMMON={dir:'comum/',files:['comum-faisca','comum-faisca-coletada','comum-gravity-flipper']};
+  // marcos que flutuam no desenho (os outros ficam em pé no chão do fundo)
+  const LM_UP=new Set(['metal-marco-1','agua-marco-3','cosmico-marco-1','cosmico-marco-2','cosmico-marco-3','macio-marco-2']);
+  const KITS={};
+  for(const f in DEF){const [d,mids]=DEF[f];
+    KITS[f]={dir:d+'/',p:d,mids,files:[d+'-parede-tile',d+'-chao-tile',d+'-teto-tile',d+'-espinho',d+'-serra',d+'-fundo-tile',
+      d+'-marco-1',d+'-marco-2',d+'-marco-3',
+      ...[1,2,3,4,5,6].map(n=>d+'-chao-enfeite-'+n),...[1,2,3,4].map(n=>d+'-teto-enfeite-'+n),
+      ...Object.values(mids).flatMap(t=>[1,2,3,4,5].map(n=>d+'-silhueta-'+t+'-'+n))]};
+  }
+  const COMMON={dir:'comum/',files:['comum-faisca','comum-faisca-coletada','comum-gravity-flipper',
+    'comum-celeste-lua','comum-celeste-planeta','comum-celeste-planeta-anel','comum-celeste-sol',
+    'comum-celeste-nebulosa','comum-celeste-galaxia','comum-celeste-cometa','comum-celeste-pulsar']};
 
   const IMG={};           // nome -> {im, ok}
   const want=new Set();   // famílias pedidas agora
@@ -4355,23 +4371,23 @@ function drawBG(i,a,tm,lc){
     im.src=BASE+dir+name+'.webp';
     return o;
   }
-  function groups(f){const k=KITS[f];return k?[k,k.extra].filter(Boolean):[]}
   function need(fams){
-    for(const f of fams)if(KITS[f]&&!want.has(f)){want.add(f);for(const g of groups(f))for(const n of g.files)load(g.dir,n)}
+    for(const f of fams)if(KITS[f]&&!want.has(f)){want.add(f);for(const n of KITS[f].files)load(KITS[f].dir,n)}
     for(const f of [...want])if(!fams.includes(f)){ // solta o que não está mais perto
       want.delete(f);ready[f]=false;
-      for(const g of groups(f))for(const n of g.files)delete IMG[n];
+      for(const n of KITS[f].files)delete IMG[n];
       TINT.clear();LM.clear();
     }
   }
   function ok(f){
-    if(S.contrast)return false;
+    if(S.contrast||!KITS[f])return false;
     if(ready[f])return true;if(!want.has(f))return false;
-    for(const g of groups(f))for(const n of g.files){const o=IMG[n];if(!o||!o.ok)return false}
+    for(const n of KITS[f].files){const o=IMG[n];if(!o||!o.ok)return false}
     return ready[f]=true;
   }
   const im=n=>{const o=IMG[n];return o&&o.ok?o.im:null};
-  const comOk=()=>!S.contrast&&COMMON.files.every(n=>IMG[n]&&IMG[n].ok);
+  let comReady=false;
+  const comOk=()=>!S.contrast&&(comReady||(comReady=COMMON.files.every(n=>IMG[n]&&IMG[n].ok)));
   for(const n of COMMON.files)load(COMMON.dir,n);
   need(['metal']); // o primeiro mundo do jogo é de metal: já começa carregando
 
@@ -4390,7 +4406,7 @@ function drawBG(i,a,tm,lc){
     const key=name+'|'+stops.map(s=>s[0]+':'+s[1]).join('|');
     let c=TINT.get(key);if(c)return c;
     const src=im(name);if(!src)return null;
-    if(TINT.size>=160)TINT.delete(TINT.keys().next().value); // folga para todas as camadas de um mundo (senão repinta a cada quadro)
+    if(TINT.size>=160)TINT.delete(TINT.keys().next().value); // folga para todas as camadas de dois mundos (senão repinta a cada quadro)
     c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;
     const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0);
     const d=g.getImageData(0,0,c.width,c.height),p=d.data,st=stops.map(s=>[s[0],rgbOf(s[1])]);
@@ -4403,22 +4419,25 @@ function drawBG(i,a,tm,lc){
   }
 
   // ---------- fundo ----------
-  let curFam=null;
-  function setWorld(B){curFam=B.fam}
-  // fundo distante (campo de estrelas) no lugar das estrelas desenhadas por código
+  let curFam=null,skyDone=false;
+  function setWorld(B){curFam=B.fam;skyDone=false}
+  const kitCur=()=>ok(curFam)?KITS[curFam]:null;
+  // fundo distante no lugar das estrelas desenhadas por código (uma vez por mundo e quadro)
   function sky(i,lc){
-    const B=BIOMES[i];if(B.fam!=='metal'||!ok('metal'))return false;
-    const c=tinted('metal-fundo-tile',[[0,B.bg2],[.16,B.bg2],[.3,mix2(B.bg,B.edge,.12)],[.45,mix2(B.bg,B.edge,.45)],[1,'#ffffff']]);if(!c)return false;
+    if(skyDone)return true;
+    const B=BIOMES[i];if(!ok(B.fam))return false;const p=KITS[B.fam].p;
+    const c=tinted(p+'-fundo-tile',[[0,B.bg2],[.16,B.bg2],[.3,mix2(B.bg,B.edge,.12)],[.45,mix2(B.bg,B.edge,.45)],[1,'#ffffff']]);if(!c)return false;
     const w=1024,off=((camX*.05)%w+w)%w;
     for(let x=-off;x<W;x+=w)ctx.drawImage(c,x,0,w+.5,400);
-    return true;
+    return skyDone=true;
   }
+  const skyOn=()=>skyDone;
   // corpos celestes no lugar do desenho por código (mesmo lugar e tamanho parecido)
   const CEL={P:['planeta',150,205],E:['planeta-anel',170,330],R:['planeta-anel',140,340],M:['lua',90,110],MC:['lua',100,130],
     S1:['sol',90,190],G:['galaxia',170,300],G2:['galaxia',150,240],N:['nebulosa',190,360],C:['cometa',100,300],Q:['pulsar',180,190]};
   function celStops(c){return[[0,shade(c,-.75)],[.35,shade(c,-.35)],[.7,c],[1,mix2(c,'#ffffff',.6)]]}
   function cel(code,lc,B){
-    if(!code||B.fam!=='metal'||!ok('metal'))return false;
+    if(!code||!ok(B.fam)||!comOk())return false;
     const [t,c1,c2,c3]=code.split(':'),x0=W*.72-lc*.012;
     const one=(kind,x,y,size,col)=>{const c=tinted('comum-celeste-'+kind,celStops(col));if(c)ctx.drawImage(c,x-size/2,y-size/2,size,size)};
     if(t==='S2'){one('sol',x0-60,85,160,c1||B.edge);one('sol',x0+75,145,95,c2||B.edge);return true}
@@ -4430,92 +4449,174 @@ function drawBG(i,a,tm,lc){
   }
   // planeta da Estação Orbital
   function planet(px,py,pr){
-    if(!ok('metal'))return false;
+    if(!ok('metal')||!comOk())return false;
     const c=tinted('comum-celeste-planeta',[[0,'#041033'],[.28,'#174fae'],[.48,'#2f86e0'],[.6,'#2f8a52'],[.78,'#5cc46a'],[.88,'#d8f2ff'],[1,'#ffffff']]);if(!c)return false;
     const g=ctx.createRadialGradient(px,py,pr*.92,px,py,pr*1.28);g.addColorStop(0,'rgba(90,170,255,.35)');g.addColorStop(1,'rgba(90,170,255,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,pr*1.28,0,Math.PI*2);ctx.fill();
     const s=pr*2/.935;ctx.drawImage(c,px-s/2,py-s/2,s,s);
     return true;
   }
-  // silhuetas do meio (torres, antenas, canos e caixas) pintadas com a cor da camada
-  const MID={twr:'torre',ant:'antena',pipe:'cano',box:'caixa'};
+  const SWAY={arvore:.05,cogumelo:.035,raiz:.03,coral:.06,onda:.07,fio:.03,colina:.015};
+  // silhuetas do meio pintadas com a cor da camada (as ilhas flutuam, as outras ficam no chão do fundo)
   function mid(type,lc,d,col,k,sc){
-    const t=MID[type];if(!t||curFam!=='metal'||!ok('metal'))return false;
-    const off=lc*d,yb=BOT+SURF,sp=135*sc,stops=[[0,shade(col,-.45)],[.55,col],[1,shade(col,.3)]];
+    const K=kitCur(),t=K&&K.mids[type];if(!t)return false;
+    const off=lc*d,yb=BOT+SURF,sp=(t==='ilha'||t==='nuvem'?170:135)*sc,stops=[[0,shade(col,-.45)],[.55,col],[1,shade(col,.3)]];
     for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){
-      const v=1+Math.floor(h01(i*3.1+k*7)*5),c=tinted('metal-silhueta-'+t+'-'+v,stops);if(!c)continue;
+      const v=1+Math.floor(h01(i*3.1+k*7)*5),c=tinted(K.p+'-silhueta-'+t+'-'+v,stops);if(!c)continue;
       const s=sc*(.62+h01(i+k+2)*.32),w=160*s,h=220*s,x=i*sp-off+h01(i+k)*sp*.35;
-      ctx.drawImage(c,x-w/2,yb-h,w,h);
+      if(t==='ilha'||t==='nuvem'){const by=Math.sin(tmG*.8+i*1.7)*4*sc;
+        if(t==='ilha')ctx.drawImage(c,x-w/2,yb-150*sc-h01(i*1.9+k)*60*sc-h/2+by,w,h);else ctx.drawImage(c,x-w/2,yb-h+by,w,h)}
+      else if(SWAY[t]){const q=Math.sin(tmG*1.2+i*1.3+k)*SWAY[t];ctx.save();ctx.translate(x,yb);ctx.transform(1,0,q,1,0,0);ctx.drawImage(c,-w/2,-h,w,h);ctx.restore()}
+      else ctx.drawImage(c,x-w/2,yb-h,w,h);
     }
     return true;
   }
-  // enfeites de chão e de teto, atrás do túnel (não entram no espaço do jogo)
-  const DF=[1,2,3,4,5,6].map(n=>['metal-chao-enfeite-'+n,[160,172,136,176,192,184][n-1],[112,116,96,116,128,108][n-1]]);
-  const DC=[1,2,3,4].map(n=>['metal-teto-enfeite-'+n,[100,128,124,128][n-1],[196,220,220,216][n-1]]);
-  function deco(lc){
-    if(curFam!=='metal'||!ok('metal'))return;
-    const off=lc*.55,sp=230,s=.32;ctx.globalAlpha=GA*.5; // apagados: ficam no fundo e não parecem obstáculos
-    for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){
-      const r=h01(i*5.3+11);if(r<.35)continue;
-      const top=h01(i*2.7+3)<.4,x=i*sp-off+h01(i+21)*sp*.5;
-      if(top){const p=DC[Math.floor(h01(i+31)*DC.length)],o=IMG[p[0]];if(!o||!o.ok)continue;ctx.drawImage(o.im,x-p[1]*s/2,TOP-SURF-2,p[1]*s,p[2]*s)}
-      else{const p=DF[Math.floor(h01(i+41)*DF.length)],o=IMG[p[0]];if(!o||!o.ok)continue;ctx.drawImage(o.im,x-p[1]*s/2,BOT+SURF+2-p[2]*s,p[1]*s,p[2]*s)}
+  // (1.1) os enfeites saíram do fundo e foram para o chão e o teto, como no mockup das famílias: ver props()
+  function deco(lc){}
+  // enfeites no chão e pendurados no teto, na frente, onde o chão é reto e longe de espinhos, serras e flippers.
+  // Não têm colisão: são só aparência. Os pendurados balançam; plantas e algas mexem com a corrente.
+  const ORGANIC=new Set(['planta','agua','macio']);
+  function clear(x0,x1){
+    for(const o of obs||[]){const ow=o.w||(o.r?o.r*2:40),ox=o.t==='saw'&&o.cx!=null?o.cx-ow/2:o.x;if(ox<x1+60&&ox+ow>x0-60)return false}
+    for(const q of pads||[])if(q.x<x1+50&&q.x+q.w>x0-50)return false;
+    return true;
+  }
+  function props(XS,FY,CY,N,fam){
+    const step=XS.length>1?XS[1]-XS[0]:8,sp=290,sc=.3,x0=XS[0],x1=XS[N-1],t=tmG;
+    const col=x=>Math.max(0,Math.min(N-1,Math.floor((x-x0)/step)));
+    for(let k=Math.floor(x0/sp);k<=Math.floor(x1/sp);k++){
+      if(h01(k*5.3+11)<.3)continue;
+      const x=k*sp+h01(k+21)*sp*.5,i=col(x),f=fam[i];if(!f)continue;const K=KITS[f],top=h01(k*2.7+3)<.42;
+      const src=im(K.p+(top?'-teto-enfeite-'+(1+Math.floor(h01(k+31)*4)):'-chao-enfeite-'+(1+Math.floor(h01(k+41)*6))));if(!src)continue;
+      const w=src.naturalWidth*sc,h=src.naturalHeight*sc,ia=col(x-w/2),ib=col(x+w/2),Y=top?CY:FY;
+      if(Y[ia]!==Y[i]||Y[ib]!==Y[i]||fam[ia]!==f||fam[ib]!==f)continue; // só em trecho reto
+      if(!clear(x-w/2,x+w/2))continue;
+      if(top){const a=Math.sin(t*1.6+k*1.3)*.07,y=Y[i]-SURF+1;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(src,-w/2,0,w,h);ctx.restore()}
+      else{const y=Y[i]+SURF-1;if(ORGANIC.has(K.p)){const q=Math.sin(t*1.4+k)*.06;ctx.save();ctx.translate(x,y);ctx.transform(1,0,q,1,0,0);ctx.drawImage(src,-w/2,-h,w,h);ctx.restore()}else ctx.drawImage(src,x-w/2,y-h,w,h)}
     }
-    ctx.globalAlpha=GA;
   }
   // marcos grandes: mesmo quadro de 460 × 400 do desenho por código, base na linha 380
-  const LMN={station:'metal-marco-1',dish:'metal-marco-2',crane:'metal-marco-3'};
   function lm(type,B,flip,sc){
-    const n=LMN[type];if(!n||B.fam!=='metal'||!ok('metal'))return null;
+    const K=ok(B.fam)?KITS[B.fam]:null,j=K?(FAM_LM[B.fam]||[]).indexOf(type):-1;if(j<0)return null;
+    const n=K.p+'-marco-'+(j+1),up=LM_UP.has(n);
     const key=n+(flip?1:0)+'@'+sc;let c=LM.get(key);if(c)return c;
     const src=im(n);if(!src)return null;
     c=document.createElement('canvas');c.width=Math.ceil(460*sc);c.height=Math.ceil(400*sc);const g=c.getContext('2d');
     g.scale(sc,sc);if(flip){g.translate(460,0);g.scale(-1,1)}
-    g.globalAlpha=.72;g.drawImage(src,0,type==='station'?0:-20,460,400); // um pouco transparente, como os marcos por código
-    LM.set(key,c);return c;
+    g.globalAlpha=.72;g.drawImage(src,0,up?0:-20,460,400); // um pouco transparente, como os marcos por código
+    c.kfloat=up;c.kit=1;c.kname=n;c.kflip=!!flip;c.koff=up?0:-20;LM.set(key,c);return c;
   }
 
+  // ---------- movimento dos marcos (1.1) ----------
+  // m: como o desenho se mexe; fx: efeitos por cima (pontos em frações do desenho de 460 × 400)
+  const ANIM={
+    'metal-marco-1':{m:'float',fx:['lights']},'metal-marco-2':{fx:['lights']},'metal-marco-3':{fx:['lights']},
+    'gelo-marco-1':{fx:['snow','sparkle']},'gelo-marco-2':{fx:['sparkle','snow']},'gelo-marco-3':{fx:['snow','sparkle']},
+    'planta-marco-1':{m:'sway',k:.018,fx:['flies']},'planta-marco-2':{m:'sway',k:.04,fx:['flies']},'planta-marco-3':{m:'sway',k:.025,fx:['spores']},
+    'rocha-marco-1':{fx:['dust']},'rocha-marco-2':{fx:['dust']},'rocha-marco-3':{fx:['dust','sparkle']},
+    'cristal-marco-1':{fx:['glow','sparkle'],g:[.5,.45,'#e080ff']},'cristal-marco-2':{fx:['glow','sparkle'],g:[.5,.5,'#ff5ad9']},'cristal-marco-3':{fx:['glow','sparkle'],g:[.5,.32,'#ff7ae0']},
+    'fogo-marco-1':{fx:['volcano']},'fogo-marco-2':{fx:['lavafall']},'fogo-marco-3':{fx:['glow','embers'],g:[.5,.6,'#ff7a2a']},
+    'neon-marco-1':{fx:['lights']},'neon-marco-2':{m:'flicker',fx:['holo']},'neon-marco-3':{fx:['lights','sparkle']},
+    'agua-marco-1':{m:'sway',k:.06,fx:['bubbles']},'agua-marco-2':{fx:['bubbles']},'agua-marco-3':{m:'pulse',fx:['bubbles']},
+    'macio-marco-1':{m:'bob',fx:['sparkle']},'macio-marco-2':{m:'float'},'macio-marco-3':{m:'sway',k:.03},
+    'cosmico-marco-1':{m:'float',fx:['sparkle']},'cosmico-marco-2':{m:'turn',fx:['spiral']},'cosmico-marco-3':{m:'breathe',fx:['sparkle']}
+  };
+  function lmDraw(c,x,yb,s){
+    const A=ANIM[c.kname];if(!A)return false;
+    const t=tmG,L=x-230*s,T=yb-380*s,Wd=460*s,Hd=400*s,fl=c.kflip,off=c.koff;
+    const P=(u,v)=>[L+(fl?1-u:u)*Wd,T+(v*400+off)*s];
+    ctx.save();
+    const m=A.m;let dy=0;
+    if(m==='bob'||m==='float'||m==='pulse')dy=Math.sin(t*1.1+x*.001)*(m==='bob'?3:6)*s;
+    ctx.translate(0,dy);
+    if(m==='sway'){const [bx,by]=P(.5,1),k=Math.sin(t*1.25)*(A.k||.03);ctx.translate(bx,by);ctx.transform(1,0,k,1,0,0);ctx.translate(-bx,-by)}
+    else if(m==='float'){const [cx,cy]=P(.5,.5),r=Math.sin(t*.7)*.035;ctx.translate(cx,cy);ctx.rotate(r);ctx.translate(-cx,-cy)}
+    else if(m==='turn'){const [cx,cy]=P(.5,.5),r=Math.sin(t*.5)*.06;ctx.translate(cx,cy);ctx.rotate(r);ctx.scale(1+.03*Math.sin(t*1.7),1+.03*Math.sin(t*1.7));ctx.translate(-cx,-cy)}
+    else if(m==='pulse'){const [cx,cy]=P(.5,.3),q=Math.sin(t*2.4);ctx.translate(cx,cy);ctx.scale(1+.045*q,1-.04*q);ctx.translate(-cx,-cy)}
+    else if(m==='breathe'){const [cx,cy]=P(.5,1),q=Math.sin(t*.9);ctx.translate(cx,cy);ctx.scale(1+.02*q,1+.035*q);ctx.translate(-cx,-cy)}
+    else if(m==='flicker'){const g=Math.sin(t*17)>.93||Math.sin(t*3.1)>.985;ctx.globalAlpha*=g?.45:.85+.15*Math.sin(t*6);if(g)ctx.translate((Math.random()-.5)*4*s,0)}
+    ctx.drawImage(c,L,T,Wd,Hd);
+    ctx.restore();
+    const a0=ctx.globalAlpha;ctx.save();ctx.translate(0,dy);
+    for(const f of A.fx||[])try{FX[f](P,t,s,A,L,T,Wd,Hd)}catch(e){}
+    ctx.restore();ctx.globalAlpha=a0;
+    return true;
+  }
+  const dot=(x,y,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
+  const glowAt=(x,y,r,col,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(col,a));g.addColorStop(1,rgba(col,0));ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)};
+  const star4=(x,y,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.22,y-r*.22);ctx.lineTo(x+r,y);ctx.lineTo(x+r*.22,y+r*.22);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.22,y+r*.22);ctx.lineTo(x-r,y);ctx.lineTo(x-r*.22,y-r*.22);ctx.closePath();ctx.fill()};
+  const FX={
+    // vulcão: lava que sobe e cai de volta, brilho na cratera e fumaça subindo
+    volcano(P,t,s){const [cx,cy]=P(.44,.36),a=ctx.globalAlpha;
+      for(let i=0;i<5;i++){const q=(t*.11+i/5)%1,[sx,sy]=P(.45+Math.sin(q*3+i)*.05,.16);dot(sx,sy-q*90*s,(16+q*30)*s,'rgba(70,50,55,'+(.32*(1-q)).toFixed(3)+')')}
+      ctx.globalCompositeOperation='lighter';glowAt(cx,cy,(46+8*Math.sin(t*3))*s,'#ff7a2a',.55);
+      for(let i=0;i<18;i++){const per=1.7,q=((t+i*per/18)%per)/per,tau=q*per,vx=(h01(i*7.3)-.5)*110*s,vy=-(150+h01(i*3.1)*120)*s,g=280*s;
+        const X=cx+vx*tau,Y=cy+vy*tau+.5*g*tau*tau;if(Y>cy+70*s)continue;ctx.globalAlpha=a*(1-q*.55);
+        dot(X,Y,(2.2+h01(i)*2.6)*s,q<.45?'#ffe27a':'#ff7a2a')}
+      ctx.globalAlpha=a;ctx.globalCompositeOperation='source-over'},
+    // cachoeira de lava: gotas descendo e o poço brilhando
+    lavafall(P,t,s){const a=ctx.globalAlpha;ctx.globalCompositeOperation='lighter';
+      for(let i=0;i<14;i++){const q=(t*.75+i/14)%1,u=.43+h01(i*2.1)*.09,[X,Y]=P(u,.28+q*.58);ctx.globalAlpha=a*.85;ctx.fillStyle=i%3?'#ffd24d':'#fff3a0';ctx.fillRect(X-1.5*s,Y,3*s,(8+h01(i)*10)*s)}
+      const [px,py]=P(.47,.88);ctx.globalAlpha=a;glowAt(px,py,(60+10*Math.sin(t*2.6))*s,'#ff9a2a',.5);
+      for(let i=0;i<6;i++){const q=(t*1.3+i/6)%1,[X,Y]=P(.44+h01(i+9)*.08,.86);dot(X+(h01(i)-.5)*30*s*q,Y-Math.sin(q*Math.PI)*22*s,2.2*s,'rgba(255,220,120,'+(1-q).toFixed(2)+')')}
+      ctx.globalCompositeOperation='source-over'},
+    glow(P,t,s,A){const [x,y]=P(A.g[0],A.g[1]);ctx.globalCompositeOperation='lighter';glowAt(x,y,(90+14*Math.sin(t*1.8))*s,A.g[2],.28+.12*Math.sin(t*1.8));ctx.globalCompositeOperation='source-over'},
+    embers(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<10;i++){const q=(t*.3+i/10)%1,[X,Y]=P(.3+h01(i*4.1)*.4,.8);dot(X+Math.sin(t*2+i)*8*s,Y-q*200*s,1.8*s,'rgba(255,170,70,'+(1-q).toFixed(2)+')')}ctx.globalCompositeOperation='source-over'},
+    bubbles(P,t,s){ctx.strokeStyle='rgba(200,240,255,.55)';ctx.lineWidth=1.2*s;
+      for(let i=0;i<9;i++){const q=(t*.28+i/9)%1,[X,Y]=P(.3+h01(i*3.7)*.4,.85);const r=(2+h01(i)*3)*s;ctx.globalAlpha*=1;ctx.beginPath();ctx.arc(X+Math.sin(t*1.6+i)*7*s,Y-q*300*s,r*(.6+q*.6),0,Math.PI*2);ctx.stroke()}},
+    snow(P,t,s,A,L,T,Wd,Hd){ctx.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<18;i++){const sp=.5+h01(i+3),X=L+((h01(i)*Wd+Math.sin(t*.8+i)*12*s)%Wd),Y=T+((h01(i+11)*Hd+t*28*s*sp)%Hd);ctx.fillRect(X,Y,2*s,2*s)}},
+    sparkle(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<6;i++){const k=Math.max(0,Math.sin(t*2.1+i*1.9))**6;if(k<.05)continue;const [X,Y]=P(.25+h01(i*5.3+1)*.5,.2+h01(i*2.9+4)*.6);star4(X,Y,7*s*k,'rgba(255,255,255,'+(.9*k).toFixed(2)+')')}ctx.globalCompositeOperation='source-over'},
+    flies(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const [X,Y]=P(.15+h01(i*2.3)*.7,.25+h01(i*4.7)*.6),k=.4+.6*Math.max(0,Math.sin(t*2.5+i*2.2));glowAt(X+Math.sin(t*.7+i)*26*s,Y+Math.cos(t*.9+i*2)*18*s,7*s,'#e8ff7a',.7*k)}ctx.globalCompositeOperation='source-over'},
+    spores(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<10;i++){const q=(t*.12+i/10)%1,[X,Y]=P(.25+h01(i*3.3)*.5,.45);glowAt(X+Math.sin(t+i)*14*s,Y-q*160*s,6*s,'#7affd8',.6*(1-q))}ctx.globalCompositeOperation='source-over'},
+    dust(P,t,s,A,L,T,Wd,Hd){ctx.fillStyle='rgba(255,220,170,.4)';for(let i=0;i<12;i++){const X=L+((h01(i)*Wd+t*22*s*(.6+h01(i+2)))%Wd),Y=T+Hd*(.5+.42*h01(i+5))+Math.sin(t*1.3+i)*6*s;ctx.fillRect(X,Y,2.4*s,1.6*s)}},
+    lights(P,t,s){ctx.globalCompositeOperation='lighter';for(let i=0;i<9;i++){if(Math.sin(t*2.6+i*2.3)<.1)continue;const [X,Y]=P(.15+h01(i*6.1)*.7,.12+h01(i*3.3)*.7);glowAt(X,Y,6*s,i%3?'#7cf7ff':'#ff5ad9',.9);dot(X,Y,1.4*s,'#ffffff')}ctx.globalCompositeOperation='source-over'},
+    holo(P,t,s){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(120,240,255,.12)';for(let i=0;i<4;i++){const q=(t*.35+i/4)%1,[X0,Y]=P(.25,.05+q*.78),[X1]=P(.75,0);ctx.fillRect(Math.min(X0,X1),Y,Math.abs(X1-X0),3*s)}ctx.globalCompositeOperation='source-over'},
+    spiral(P,t,s){const [cx,cy]=P(.5,.5);ctx.globalCompositeOperation='lighter';glowAt(cx,cy,(70+10*Math.sin(t*2))*s,'#9a7cff',.25);
+      for(let i=0;i<22;i++){const q=(t*.22+i/22)%1,ang=i*2.4+q*8,r=(1-q)*170*s,x=Math.cos(ang)*r,y=Math.sin(ang)*r*.42,c=Math.cos(-.3),sn=Math.sin(-.3);
+        dot(cx+x*c-y*sn,cy+x*sn+y*c,(1.2+q*1.8)*s,'rgba(210,190,255,'+(Math.min(1,q*2)*.85).toFixed(2)+')')}
+      ctx.globalCompositeOperation='source-over'}
+  };
+
   // ---------- chão e teto ----------
-  // tile das paredes + faixas de chão e teto, só nas colunas de mundos de metal
+  // tile das paredes + faixas de chão e teto, coluna a coluna, com o kit da família de cada coluna
   function terrain(XS,FY,CY,N){
-    if(!ok('metal'))return;
-    const on=new Array(N);let any=false;
-    for(let i=0;i<N;i++){on[i]=famAt(XS[i]+4)==='metal';any=any||on[i]}
+    const fam=new Array(N);let any=false;
+    for(let i=0;i<N;i++){const f=famAt(XS[i]+4);fam[i]=ok(f)?f:null;any=any||!!fam[i]}
     if(!any)return;
-    const pw=im('metal-parede-tile'),cf=im('metal-chao-tile'),ct=im('metal-teto-tile');
     const step=XS.length>1?XS[1]-XS[0]:8;
     // paredes: fatias do tile de 512 × 512 (256 no jogo) por coluna, só onde aparecem abaixo do chão e acima do teto
     // (sem recorte nem padrão repetido: os dois ficavam lentos no celular)
-    const T=256,col=(x,y0,y1)=>{if(y1<=y0)return;const sx=((x%T)+T)%T*2;let y=y0;
+    const T=256,col=(pw,x,y0,y1)=>{if(y1<=y0)return;const sx=((x%T)+T)%T*2;let y=y0;
       while(y<y1){const ty=((y%T)+T)%T,h=Math.min(y1-y,T-ty);ctx.drawImage(pw,sx,ty*2,step*2,h*2,x,y,step+.4,h);y+=h}};
     const gF=ctx.createLinearGradient(0,BOT,0,H+40),gC=ctx.createLinearGradient(0,TOP,0,-40);
     for(const g of [gF,gC]){g.addColorStop(0,'rgba(4,6,14,.1)');g.addColorStop(1,'rgba(4,6,14,.6)')}
-    // colunas vizinhas na mesma altura viram um desenho só (até a borda do tile)
-    const span=(i,Y,f)=>{let j=i;while(j+1<N&&on[j+1]&&Y[j+1]===Y[i]&&Y[j+2<N?j+2:j+1]===Y[i]&&Math.floor(XS[j+1]/f)===Math.floor(XS[i]/f))j++;return j};
-    for(let i=0;i<N;i++){if(!on[i])continue;const n=Math.min(N-1,i+1);
+    // colunas vizinhas na mesma altura e da mesma família viram um desenho só (até a borda do tile)
+    const span=(i,Y,f)=>{let j=i;while(j+1<N&&fam[j+1]===fam[i]&&Y[j+1]===Y[i]&&Y[j+2<N?j+2:j+1]===Y[i]&&Math.floor(XS[j+1]/f)===Math.floor(XS[i]/f))j++;return j};
+    for(let i=0;i<N;i++){if(!fam[i])continue;const n=Math.min(N-1,i+1),pw=im(KITS[fam[i]].p+'-parede-tile');if(!pw)continue;
       const f0=Math.min(FY[i],FY[n])+SURF+38,c0=Math.max(CY[i],CY[n])-SURF-38;
-      if(f0<H+4){col(XS[i],Math.floor(f0),H+4);ctx.fillStyle=gF;ctx.fillRect(XS[i],f0,step+.4,H+4-f0)} // só o que fica na tela
-      if(c0>-4){col(XS[i],-4,Math.ceil(c0));ctx.fillStyle=gC;ctx.fillRect(XS[i],-4,step+.4,c0+4)}
+      if(f0<H+4){col(pw,XS[i],Math.floor(f0),H+4);ctx.fillStyle=gF;ctx.fillRect(XS[i],f0,step+.4,H+4-f0)} // só o que fica na tela
+      if(c0>-4){col(pw,XS[i],-4,Math.ceil(c0));ctx.fillStyle=gC;ctx.fillRect(XS[i],-4,step+.4,c0+4)}
     }
     // faixas de 1024 × 96 (512 × 48 no jogo), em fatias que acompanham a altura do terreno
     // (em subida ou descida a fatia é inclinada junto com o terreno, para não ficar em degraus)
     const slice=(img,x,w,y0,y1,dy)=>{const sx=((x%512)+512)%512*2;
       if(y1===y0){ctx.drawImage(img,sx,0,w*2,96,x,y0+dy,w+.4,48);return}
       ctx.save();ctx.transform(1,(y1-y0)/step,0,1,x,y0+dy);ctx.drawImage(img,sx,0,w*2,96,0,0,w+.4,48);ctx.restore()};
-    for(const [Y,img,dy] of [[FY,cf,SURF-3],[CY,ct,-SURF+3-48]])
-      for(let i=0;i<N;i++){if(!on[i])continue;const n=Math.min(N-1,i+1);
+    for(const [Y,part,dy] of [[FY,'-chao-tile',SURF-3],[CY,'-teto-tile',-SURF+3-48]])
+      for(let i=0;i<N;i++){if(!fam[i])continue;const img=im(KITS[fam[i]].p+part);if(!img)continue;const n=Math.min(N-1,i+1);
         if(Y[n]!==Y[i]){slice(img,XS[i],step,Y[i],Y[n],dy);continue}
         const j=span(i,Y,512);slice(img,XS[i],XS[j]-XS[i]+step,Y[i],Y[i],dy);i=j}
+    props(XS,FY,CY,N,fam);
   }
 
   // ---------- perigos ----------
   function spike(f){
-    if(f!=='metal'||!ok('metal'))return null;const src=im('metal-espinho');
-    return spr('ksp_metal',20,40,g=>{g.drawImage(src,0,-2,20,40)});
+    if(!ok(f))return null;const src=im(KITS[f].p+'-espinho');
+    return spr('ksp_'+f,20,40,g=>{g.drawImage(src,0,-2,20,40)});
   }
   function saw(r,f){
-    if(f!=='metal'||!ok('metal'))return null;const src=im('metal-serra');
-    const c=spr('ksaw_metal'+r,r*2+4,r*2+4,g=>{g.drawImage(src,2,2,r*2,r*2)});c.kit=1;return c;
+    if(!ok(f))return null;const src=im(KITS[f].p+'-serra');
+    const c=spr('ksaw_'+f+r,r*2+4,r*2+4,g=>{g.drawImage(src,2,2,r*2,r*2)});c.kit=1;return c;
   }
 
   // ---------- peças comuns (todos os mundos) ----------
@@ -4534,7 +4635,7 @@ function drawBG(i,a,tm,lc){
     return true;
   }
 
-  window.SKKIT={tick,need,ok,setWorld,sky,cel,planet,mid,deco,lm,terrain,spike,saw,star,pad};
+  window.SKKIT={tick,need,ok,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad};
 })();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
@@ -4683,9 +4784,9 @@ const LM_ART={
 // marco do trecho (atrás das silhuetas do mundo)
 function scenLM(i,lc){
   if(S.contrast)return;const B=BIOMES[i],cur=worldAt(SCN.x)===i;if(!cur)return;
-  const sp=secPos(SCN.x),L=secLook(i,sp.n),c=lmSpr(L.lm,B,L.flip),s=L.s,x=W*1.22-sp.pr*W*1.75,yb=LM_FLOAT.has(L.lm)?BOT-40:BOT+28;
+  const sp=secPos(SCN.x),L=secLook(i,sp.n),c=lmSpr(L.lm,B,L.flip),s=L.s,x=W*1.22-sp.pr*W*1.75,yb=(c&&c.kfloat!=null?c.kfloat:LM_FLOAT.has(L.lm))?BOT-40:BOT+28;
   if(x<-260*s||x>W+260*s)return;
-  ctx.globalAlpha=GA*.9;ctx.drawImage(c,x-230*s,yb-380*s,460*s,400*s);ctx.globalAlpha=GA;
+  ctx.globalAlpha=GA*.9;if(!(c.kit&&SKKIT.lmDraw(c,x,yb,s)))ctx.drawImage(c,x-230*s,yb-380*s,460*s,400*s);ctx.globalAlpha=GA;
 }
 // luz e silhuetas de cada trecho (por cima da arte do mundo, por baixo do escurecimento)
 function scenSec(i,lc){
