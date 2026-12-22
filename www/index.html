@@ -1419,9 +1419,8 @@ function start(){
   runLegit=!S.daily&&seenW.has(Math.floor(runStart/BIO_LEN));
   computeSKV();
   newSeed();resetWorld();loadRecords();
-  // (1.106) a corrida começa sempre no ponto de largada (0 m no modo normal). Antes a habilidade Motor de Dobra jogava o gatinho
-  // 50 a 300 m à frente na largada, direto nos obstáculos; o salto de 500 m continua sendo o poder Dobra Espacial, pego na corrida.
-  ball={x:runStart,y:BOT-BR,vy:0,dir:1};catFlip=1;catTilt=0;
+  // Motor de Dobra (habilidade da árvore): começa 50 a 300 m à frente. (1.106) O trecho onde ele chega fica livre, logo abaixo.
+  ball={x:runStart+(S.daily?0:(SKV.warp||0)*100*M),y:BOT-BR,vy:0,dir:1};catFlip=1;catTilt=0;
   gameT=0;rec=[];recAcc=0;combo=0;perfects=0;grzReset();sparksRun=0;flipsRun=0;curBiome=0;maxBiome=0;invuln=0;hits=0;slowT=0;
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
@@ -1431,8 +1430,11 @@ function start(){
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
   missiles=[];missileT=8;blackT=28;blackOn=0;blackA=0;curDanger=dangerAt(ball.x);maxDanger=curDanger;curHz=hzAt(ball.x);updDanger();
   setSong(Math.floor(Math.floor(ball.x/BIO_LEN)/5));
-  regenT=0;droneT=1;meowPullT=0;idleT=0;idleNote=false;armorCd=0;meowT=SKV.meow?26-6*SKV.meow:0;
-  genWinds(runStart+4000);gen(runStart+W+1200);
+  regenT=0;droneT=1;meowPullT=0;idleT=0;idleNote=false;armorCd=0;meowT=SKV.meow?26-6*SKV.meow:0;if(SKV.warp){invuln=1.5;warpT=.7}
+  genWinds(runStart+4000);gen(ball.x+W+1200);
+  // (1.106) com o Motor de Dobra o gatinho começa à frente: deixa livre o trecho onde ele chega, do mesmo tamanho do começo em 0 m
+  // (o 1º obstáculo da largada normal fica a uns 50 m). Antes o mundo só era gerado até runStart+W+1200 e o resto aparecia em cima dele.
+  if(ball.x>runStart){const a=ball.x-60,b=ball.x+50*M,out=o=>o.x+(o.w||0)<a||o.x>b;keepIf(obs,out);keepIf(drops,out);keepIf(mines,out);keepIf(holes,out)}
   state='play';showOnly();ui.hud.classList.remove('hidden');
   $('combo').textContent='';banner(curBiome);starsRun=0;ball.lane=0;ball.sw=-1;updStars();
   $('hint').classList.toggle('hidden',runsTotal>=3);tutStart();
