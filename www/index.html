@@ -936,7 +936,7 @@ function recMax(){let m=0;try{for(let i=0;i<localStorage.length;i++){const k=loc
 const puUnlocked=t=>{const u=PU_UNL.find(q=>q[0]===t);return !u||recMax()>=u[1]};
 // no Desafio Diário o sorteio fica o mesmo para todo mundo (só os poderes de sempre)
 function puPool(){if(HARD)return PU_POOL;const r=recMax();return PU_POOL.concat(PU_UNL.filter(u=>u[0]!=='nine'&&r>=u[1]).map(u=>u[0]))}
-function resetWorld(){SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
+function resetWorld(){PORTOUT=null;SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
 function genWinds(limit){
   while(windCur<limit){
     const x0=windCur+(50+RW()*65)*M,len=(28+RW()*28)*M;
@@ -3081,7 +3081,7 @@ function secExit(){const z=secIn;secIn=null;z.done=true;sparksRun+=z.bonus;invul
    Cinco minigames, cada um com cenário próprio, todos com o mesmo toque do jogo (inverter).
    O gatinho nunca morre aqui: se bater, o minigame acaba e ele volta para a corrida com as faíscas que pegou.
    Se completar, ganha o bônus grande e volta com uma explosão que destrói os obstáculos à frente. */
-let BON=null,BON_Q=[];
+let BON=null,BON_Q=[],PORTOUT=null;
 const BON_KINDS=['corredor','queda','orbita','ritmo','constel','camara'];
 const BON_INFO={
   corredor:[TX('CORREDOR RELÂMPAGO','LIGHTNING CORRIDOR'),TX('inverta para fugir dos espinhos · fica cada vez mais rápido','flip to dodge the spikes · it keeps getting faster'),'#ff4fd8'],
@@ -3113,13 +3113,13 @@ function bonusGot(x,y){BON.got+=bonSpkV();BON.fx.push({x,y,t:0});tone(1300+Math.
 function bonusTick(dt){
   const b=BON;b.t+=dt;b.pt+=dt;
   if(b.ph==='intro'){if(b.pt>1.6){b.ph='play';b.pt=0}return}
-  if(b.ph==='end'){if(b.pt>1.7)bonusExit();return}
+  if(b.ph==='end'){if(b.pt>1.75)bonusExit();return}
   const n=4,h=dt/n;for(let i=0;i<n&&b.ph==='play';i++)BON_TICK[b.k](b,h);
   for(const f of b.fx)f.t+=dt;keepIf(b.fx,f=>f.t<.5);
 }
 // volta para a corrida logo depois da passagem
 function bonusExit(){
-  const b=BON,z=b.z;BON=null;secIn=null;document.body.classList.remove('bonus');z.done=true;miniT=0;
+  const b=BON,z=b.z;BON=null;secIn=null;document.body.classList.remove('bonus');z.done=true;miniT=0;PORTOUT={t0:gameT};
   ball.x=z.x1+4;ball.dir=z.side==='floor'?1:-1;ball.vy=0;ball.y=z.side==='floor'?laneF(ball.x,0)-BR:laneC(ball.x,0)+BR;ball.lane=0;camX=ball.x-W*.28;
   const win=b.res==='win',tot=b.got+(win?b.prize:0);sparksRun+=tot;
   if(win){
@@ -3199,13 +3199,31 @@ const BON_TICK={
 function bonusRender(){
   const b=BON,tm=performance.now()/1000,k=dpr*scale;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#05040c';ctx.fillRect(0,0,cv.width,cv.height);
   let sx=0,sy=0;if(shakeT>0){sx=(Math.random()-.5)*shakeM*2;sy=(Math.random()-.5)*shakeM*2}baseT(k,dpr,sx*k,sy*k);
+  BPORT=bonPortal(b);
   try{(bonOk(b.k)?BON_ART:BON_DRAW)[b.k](b,tm)}catch(e){try{BON_DRAW[b.k](b,tm)}catch(e2){}}
+  BPORT=null;
   // faíscas pegas
   for(const f of b.fx){ctx.globalAlpha=1-f.t/.5;ctx.fillStyle='#ffd84d';ctx.font='900 16px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText('+'+bonSpkV(),f.x,f.y-14-f.t*40)}ctx.globalAlpha=1;
   bonusHUD(b,tm);
   if(flashA>0&&!S.contrast){ctx.fillStyle=flashC;ctx.globalAlpha=flashA*.6;ctx.fillRect(-50,-300,W+100,1000);ctx.globalAlpha=1}
 }
-function bCat(x,y,rot,sy,tm,mood){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(1+squash,1-squash);drawCat(0,0,{big:1,sy:sy||1,tilt:0,t:tm,grounded:true,mood:mood||'focus',flame:0});ctx.restore()}
+/* (1.102) ida e volta pelo Portal Secreto: o gatinho sai de um portal no começo da fase bônus, cai num portal no fim
+   (concluída ou não) e sai de outro portal na corrida principal. Só visual: não muda tempo, colisão nem prêmio. */
+const clamp01=v=>v<0?0:v>1?1:v,backOut=v=>{const c=1.7;v-=1;return 1+(c+1)*v*v*v+c*v*v};
+function portSwirl(x,y,r,t,a){if(a<=0||r<=1)return;ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;
+  const g=ctx.createRadialGradient(x,y,2,x,y,r*1.6);g.addColorStop(0,'rgba(61,255,176,.6)');g.addColorStop(.6,'rgba(61,255,176,.18)');g.addColorStop(1,'rgba(61,255,176,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*1.6,0,Math.PI*2);ctx.fill();
+  ctx.lineWidth=3;for(let k=0;k<5;k++){const a0=t*(4+k*.5)+k*1.3,rr2=r*(.3+k*.17);ctx.strokeStyle='rgba('+(k%2?'160,255,220':'61,255,176')+','+(.9-k*.13).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x,y,rr2,rr2*.95,0,a0,a0+3.8);ctx.stroke()}
+  for(let k=0;k<10;k++){const ph=(t*1.1+h01(k+3))%1,an=h01(k+9)*Math.PI*2,d=(1-ph)*r*1.5;ctx.fillStyle='rgba(200,255,235,'+(ph*.9).toFixed(2)+')';ctx.beginPath();ctx.arc(x+Math.cos(an)*d,y+Math.sin(an)*d,2,0,Math.PI*2);ctx.fill()}
+  ctx.restore()}
+// portal da fase bônus: p = abertura do portal (0 a 1), s = tamanho do gatinho, r = giro
+function bonPortal(b){
+  if(b.ph==='intro'){const t=b.pt;return{p:t<.2?t/.2:t<.8?1:clamp01(1-(t-.8)/.3),s:backOut(clamp01((t-.15)/.55)),r:(1-clamp01((t-.15)/.55))*-7}}
+  if(b.ph==='end'){const t=b.pt-.55;if(t<0)return null;const e=clamp01((t-.2)/.6);return{p:t<.2?t/.2:t<.85?1:clamp01(1-(t-.85)/.25),s:1-e*e,r:e*e*9}}
+  return null}
+let BPORT=null;
+function bCat(x,y,rot,sy,tm,mood){const P=BPORT;if(P)portSwirl(x,y,48*P.p,tm,P.p);if(P&&P.s<=.02)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate((rot||0)+(P?P.r:0));if(P)ctx.scale(P.s,P.s);ctx.scale(1+squash,1-squash);drawCat(0,0,{big:1,sy:sy||1,tilt:0,t:tm,grounded:true,mood:mood||'focus',flame:0});ctx.restore()}
 function bSpk(x,y,tm){const sp=sparkSpr(),p=1+Math.sin(tm*8+x)*.12;ctx.save();ctx.translate(x,y);ctx.scale(p,p);ctx.drawImage(sp,-14,-14,28,28);ctx.restore()}
 function bTri(x,base,w,hgt,dir,c,glow){ctx.beginPath();for(let i=0;i<w/18;i++){const a=x+i*18;ctx.moveTo(a,base);ctx.lineTo(a+9,base+dir*hgt);ctx.lineTo(a+18,base)}ctx.closePath();ctx.fillStyle=c;ctx.fill();if(glow){ctx.strokeStyle=glow;ctx.lineWidth=1.6;ctx.stroke()}}
 function bonusHUD(b,tm){
@@ -5700,9 +5718,11 @@ function render(){
     if(comet&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,34);ag.addColorStop(0,'rgba(255,200,80,.55)');ag.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,34,0,Math.PI*2);ctx.fill()}
     const cbr=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,grounded=state==='menu'||Math.abs(catY-(cfy-cbr))<1.5||Math.abs(catY-(ccy+cbr))<1.5;
     if(state!=='menu'&&bhT>0)drawBhole(catX,catY);
-    if(!(state!=='menu'&&invuln>0&&!comet&&Math.floor(gameT*20)%2)){
+    // (1.102) saída do portal na volta da fase bônus
+    let pS=1,pR=0;if(PORTOUT){const e=(gameT-PORTOUT.t0)/.85;if(e>=1||state==='menu')PORTOUT=null;else{portSwirl(catX,catY,50*(e<.6?1:1-(e-.6)/.4),tm,e<.6?Math.min(1,e*6):1-(e-.6)/.4);const q=clamp01(e/.55);pS=backOut(q);pR=(1-q)*-7}}
+    if(PORTOUT||!(state!=='menu'&&invuln>0&&!comet&&Math.floor(gameT*20)%2)){
       const mood=star?'joy':comet?'focus':shockT>0?'shock':joyT>0?'joy':dangerNear()?'scared':happyT>0||hot?'happy':blinkT<.12?'blink':'normal';
-      ctx.save();ctx.translate(catX,catY);if(SUCK){const z=1-SUCK.e*.9;ctx.rotate(SUCK.t*SUCK.t*22*SUCK.dirA);ctx.scale(z,z);ctx.globalAlpha*=1-SUCK.e*.5}ctx.scale((1+squash)*catScale,(1-squash)*catScale);
+      ctx.save();ctx.translate(catX,catY);if(pS!==1){ctx.rotate(pR);ctx.scale(Math.max(.01,pS),Math.max(.01,pS))}if(SUCK){const z=1-SUCK.e*.9;ctx.rotate(SUCK.t*SUCK.t*22*SUCK.dirA);ctx.scale(z,z);ctx.globalAlpha*=1-SUCK.e*.5}ctx.scale((1+squash)*catScale,(1-squash)*catScale);
       // Fantasma: gatinho translúcido (pisca no último segundo)
       const gA=state!=='menu'&&ghostT>0?(ghostT<1&&Math.floor(gameT*10)%2?.75:.36+.1*Math.sin(gameT*9)):undefined;
       if(gA!=null&&!S.contrast){const gg=ctx.createRadialGradient(0,0,4,0,0,40);gg.addColorStop(0,'rgba(201,214,255,.35)');gg.addColorStop(1,'rgba(201,214,255,0)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(0,0,40,0,Math.PI*2);ctx.fill()}
