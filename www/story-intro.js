@@ -1,9 +1,10 @@
 /* Introdução da história (8 quadros), logo depois da abertura do Moonkit Studio.
  * - Cada quadro fica uns 3,8 s na tela e passa sozinho; tocar avança para o próximo.
- * - O botão "Pular" (ou a tecla Esc) termina a introdução na hora.
- * - Nos Ajustes, "Introdução da história" desliga a introdução (S.story = false)
- *   e "Ver introdução" mostra de novo quando o jogador quiser.
- * - As imagens ficam em www/story/intro-1.webp até intro-8.webp (1600x900).
+ * - No topo, a caixa "Não exibir novamente": marcada, a introdução não toca mais ao abrir o jogo
+ *   (S.story = false), até o jogador religar em Ajustes > "Introdução da história".
+ *   "Ver introdução" nos Ajustes mostra de novo quando ele quiser. No teclado, Esc termina na hora.
+ * - As imagens são verticais, em www/story/intro-1.webp até intro-8.webp (900x1600).
+ *   Com o celular em pé, a imagem ocupa a tela toda; deitado, ela fica no meio, com o fundo desfocado.
  * Uso: window.SKStory.enabled() diz se deve tocar ao abrir o jogo;
  *      window.SKStory.play() devolve uma promessa que termina quando a introdução some. */
 (function () {
@@ -39,6 +40,15 @@
   }
   function lang() { var o = settings(); if (o.lang) return o.lang === "en" ? "en" : "pt"; return /^pt/i.test(navigator.language || "pt") ? "pt" : "en"; }
   function enabled() { return settings().story !== false; }
+  // guarda a escolha: pelo jogo (window.SKStorySet, no index.html), que também atualiza os Ajustes,
+  // ou direto no save, se o jogo ainda não tiver carregado
+  function setEnabled(on) {
+    if (window.SKStorySet) { try { window.SKStorySet(on); return; } catch (e) {} }
+    try {
+      var p = localStorage.getItem("sk_sandbox") === "1" ? "flipsbx_" : "flip_", o = settings();
+      o.story = !!on; localStorage.setItem(p + "settings", JSON.stringify(o));
+    } catch (e) {}
+  }
 
   var imgs = [];
   function preload() {
@@ -66,6 +76,7 @@
         '#skStory .sf.on{opacity:1}' +
         '#skStory .bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(22px) brightness(.45);transform:scale(1.05)}' +
         '#skStory .fg{position:absolute;inset:0;background-size:contain;background-repeat:no-repeat;background-position:center;transform-origin:50% 50%}' +
+        '@media (orientation:portrait){#skStory .fg{background-size:cover}#skStory .bg{display:none}}' +
         '#skStory .sf.on .fg.zoom{animation:skz ' + (DUR + 900) + 'ms linear forwards}' +
         '@keyframes skz{from{transform:scale(1)}to{transform:scale(1.06)}}' +
         '#skStory .cap{position:absolute;left:0;right:0;bottom:0;padding:48px 24px max(26px,env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(5,6,14,.92),rgba(5,6,14,.6) 60%,rgba(5,6,14,0));text-align:center;pointer-events:none}' +
@@ -74,17 +85,22 @@
         '#skStory .dots{display:flex;gap:7px;justify-content:center;margin-top:14px}' +
         '#skStory .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff40;transition:background .3s,transform .3s}' +
         '#skStory .dots i.on{background:#ffd84d;transform:scale(1.25)}' +
-        '#skStory .skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));min-width:44px;height:40px;padding:0 16px;border:0;border-radius:20px;background:#0b0d1acc;color:#fbf6ec;font:700 15px Rubik,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 0 1px #ffffff30}' +
-        '#skStory .skip:focus-visible{outline:2px solid #7cf7ff;outline-offset:2px}' +
+        '#skStory .dsa{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;align-items:center;gap:9px;min-height:40px;padding:0 14px 0 10px;border-radius:20px;background:#0b0d1acc;color:#fbf6ec;font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;box-shadow:0 0 0 1px #ffffff30}' +
+        '#skStory .dsa input{position:absolute;opacity:0;width:1px;height:1px;margin:0}' +
+        '#skStory .dsa .bx{width:20px;height:20px;border-radius:5px;border:2px solid #fbf6ecaa;display:flex;align-items:center;justify-content:center;flex:none;transition:background .2s,border-color .2s}' +
+        '#skStory .dsa .bx:after{content:"";width:5px;height:10px;border:solid #0b0d1a;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}' +
+        '#skStory .dsa input:checked+.bx{background:#ffd84d;border-color:#ffd84d}' +
+        '#skStory .dsa input:checked+.bx:after{opacity:1}' +
+        '#skStory .dsa input:focus-visible+.bx{outline:2px solid #7cf7ff;outline-offset:2px}' +
         '</style>' +
         '<div class="frames"></div>' +
         '<div class="cap"><span class="txt"></span><div class="dots">' + new Array(N + 1).join("<i></i>") + '</div></div>' +
-        '<button class="skip" type="button">' + (L === "pt" ? "Pular ›" : "Skip ›") + '</button>';
+        '<label class="dsa"><input type="checkbox"' + (enabled() ? "" : " checked") + '><span class="bx"></span><span>' + (L === "pt" ? "Não exibir novamente" : "Don't show again") + '</span></label>';
       document.body.appendChild(ov);
       if (opts.fadeIn) requestAnimationFrame(function () { requestAnimationFrame(function () { ov.style.opacity = "1"; }); });
 
       var framesEl = ov.querySelector(".frames"), txt = ov.querySelector(".txt"), dots = ov.querySelectorAll(".dots i");
-      var skipBtn = ov.querySelector(".skip");
+      var dsa = ov.querySelector(".dsa"), box = ov.querySelector(".dsa input");
       var cur = -1, timer = 0, ended = false, prevEl = null;
 
       function show(i) {
@@ -112,18 +128,20 @@
         setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); running = null; resolve(); }, 480);
       }
       function onKey(e) {
+        if (e.target === box) { e.stopPropagation(); return; } // Espaço marca a caixa, não avança
         e.stopPropagation();
         if (e.repeat) return;
         if (e.key === "Escape") { e.preventDefault(); finish(); }
         else if (e.key === "Enter" || e.key === " " || e.code === "Space" || e.key === "ArrowRight") { e.preventDefault(); next(); }
       }
-      ov.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".skip")) return; next(); });
-      skipBtn.addEventListener("click", function (e) { e.stopPropagation(); finish(); });
+      ov.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".dsa")) return; next(); });
+      dsa.addEventListener("click", function (e) { e.stopPropagation(); });
+      box.addEventListener("change", function () { setEnabled(!box.checked); });
       addEventListener("keydown", onKey, true);
       show(0);
     });
     return running;
   }
 
-  window.SKStory = { enabled: enabled, play: play, preload: preload };
+  window.SKStory = { enabled: enabled, setEnabled: setEnabled, play: play, preload: preload };
 })();

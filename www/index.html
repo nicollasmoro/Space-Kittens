@@ -6575,6 +6575,8 @@ function buildSettings(){
   '<div class="row"><div><b>'+TX('Versão','Version')+'</b><small id="verHint"></small></div><button id="verBtn" class="ver-btn">v'+(window.SK_VER||'')+'</button></div>'+
   TX('<button id="closeSet" class="primary">Pronto</button>',"<button id=\"closeSet\" class=\"primary\">Done</button>");
 }
+// (1.103) a caixa "Não exibir novamente" da introdução (story-intro.js) grava por aqui, para os Ajustes ficarem iguais
+window.SKStorySet=on=>{S.story=!!on;store.set('settings',S);if(!ui.settings.classList.contains('hidden'))buildSettings()};
 function openSettings(){buildSettings();ui.settings.classList.remove('hidden');setTimeout(()=>{const b=$('closeSet');if(b)b.focus()},0)}
 function closeSettings(){ui.settings.classList.add('hidden')}
 panel.addEventListener('click',e=>{
