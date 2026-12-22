@@ -4335,7 +4335,7 @@ function drawBG(i,a,tm,lc){
   const B=BIOMES[i];GA=a;tmG=tm;ctx.globalAlpha=a;if(window.SKKIT)SKKIT.setWorld(B);
   const g=ctx.createLinearGradient(0,-60,0,460);g.addColorStop(0,B.bg);g.addColorStop(.5,B.bg2);g.addColorStop(1,B.bg);
   ctx.fillStyle=g;ctx.fillRect(-20,-300,W+40,1000);
-  if(!S.contrast){if(BG_ART[i]&&window.SKKIT)SKKIT.sky(i,lc);LMQ=i;(BG_ART[i]||bgGeneric)(lc,i);bgSlot(lc);scenSec(i,lc);ctx.globalAlpha=a*Math.min(.85,.3+(B.m.fog||0));ctx.fillStyle=B.bg2;ctx.fillRect(-20,-300,W+40,1000)}
+  if(!S.contrast){if(BG_ART[i]&&window.SKKIT)SKKIT.sky(i,lc);LMQ=i;(BG_ART[i]||bgGeneric)(lc,i);bgSlot(lc);scenSec(i,lc);ctx.globalAlpha=a*Math.min(.85,.3+(B.m.fog||0));ctx.fillStyle=B.bg2;ctx.fillRect(-20,-300,W+40,1000);ctx.globalAlpha=a*.6;if(window.SKKIT)SKKIT.bgProps(lc)}
   ctx.globalAlpha=1;GA=1;
 }
 
@@ -4398,7 +4398,7 @@ function drawBG(i,a,tm,lc){
       for(const n of KITS[f].files)delete IMG[n];
       // (1.101) solta só as peças pintadas dessa família; antes limpava tudo e o mundo da tela tinha de ser repintado
       // inteiro no quadro seguinte (uma travadinha a cada troca de família)
-      const pre=KITS[f].p+'-';for(const m of [TINT,LM])for(const k of [...m.keys()])if(k.startsWith(pre))m.delete(k);
+      const pre=KITS[f].p+'-';for(const m of [TINT,LM,DARK])for(const k of [...m.keys()])if(k.startsWith(pre))m.delete(k);
     }
   }
   function ok(f){
@@ -4453,7 +4453,7 @@ function drawBG(i,a,tm,lc){
     if(skyDone)return true;
     const B=BIOMES[i];if(!ok(B.fam))return false;const p=KITS[B.fam].p;
     const c=tinted(p+'-fundo-tile',[[0,B.bg2],[.16,B.bg2],[.3,mix2(B.bg,B.edge,.12)],[.45,mix2(B.bg,B.edge,.45)],[1,'#ffffff']]);if(!c)return false;
-    const w=1024,off=(((camX+VOFF)*.05)%w+w)%w;
+    const w=1024,off=(((camX+VOFF)*.05+tmG*3)%w+w)%w; // (1.101) o céu também corre devagar sozinho
     for(let x=-off;x<W;x+=w)ctx.drawImage(c,x,0,w+.5,400);
     return skyDone=true;
   }
@@ -4465,7 +4465,14 @@ function drawBG(i,a,tm,lc){
   function cel(code,lc,B){
     if(!code||!ok(B.fam)||!comOk())return false;
     const [t,c1,c2,c3]=code.split(':'),x0=W*.72-lc*.012;
-    const one=(kind,x,y,size,col)=>{const c=tinted('comum-celeste-'+kind,celStops(col));if(c)ctx.drawImage(c,x-size/2,y-size/2,size,size)};
+    // (1.101) corpos celestes com movimento lento: planetas giram, sóis pulsam, luas flutuam, galáxias e pulsares rodam,
+    // nebulosas respiram e o cometa atravessa o céu. Só giro/escala/posição da mesma imagem (nada novo para pintar).
+    const one=(kind,x,y,size,col)=>{const c=tinted('comum-celeste-'+kind,celStops(col));if(!c)return;const t=tmG;let r=0,k=1,dx=0,dy=0;
+      switch(kind){case 'planeta':r=t*.02;break;case 'planeta-anel':r=Math.sin(t*.25)*.05;dy=Math.sin(t*.4)*3;break;case 'sol':k=1+.035*Math.sin(t*1.3);break;
+        case 'lua':dy=Math.sin(t*.5)*4;dx=Math.sin(t*.23)*3;break;case 'galaxia':r=t*.025;break;case 'nebulosa':k=1+.05*Math.sin(t*.35);dx=Math.sin(t*.18)*14;break;
+        case 'cometa':dx=W*.45-((t*22)%(W*1.8));dy=-dx*.12;break;case 'pulsar':r=t*.9;break}
+      if(!r&&k===1)ctx.drawImage(c,x+dx-size/2,y+dy-size/2,size,size);
+      else{ctx.save();ctx.translate(x+dx,y+dy);if(r)ctx.rotate(r);if(k!==1)ctx.scale(k,k);ctx.drawImage(c,-size/2,-size/2,size,size);ctx.restore()}};
     if(t==='S2'){one('sol',x0-60,85,160,c1||B.edge);one('sol',x0+75,145,95,c2||B.edge);return true}
     if(t==='S3'){one('sol',x0-90,80,120,c1||B.edge);one('sol',x0+10,135,90,c2||B.edge);one('sol',x0+90,70,72,c3||B.edge);return true}
     const d=CEL[t];if(!d)return false;
@@ -4479,7 +4486,7 @@ function drawBG(i,a,tm,lc){
     const c=tinted('comum-celeste-planeta',[[0,'#041033'],[.28,'#174fae'],[.48,'#2f86e0'],[.6,'#2f8a52'],[.78,'#5cc46a'],[.88,'#d8f2ff'],[1,'#ffffff']]);if(!c)return false;
     const g=ctx.createRadialGradient(px,py,pr*.92,px,py,pr*1.28);g.addColorStop(0,'rgba(90,170,255,.35)');g.addColorStop(1,'rgba(90,170,255,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,pr*1.28,0,Math.PI*2);ctx.fill();
-    const s=pr*2/.935;ctx.drawImage(c,px-s/2,py-s/2,s,s);
+    const s=pr*2/.935;ctx.save();ctx.translate(px,py);ctx.rotate(tmG*.015);ctx.drawImage(c,-s/2,-s/2,s,s);ctx.restore(); // (1.101) gira devagar
     return true;
   }
   const SWAY={arvore:.05,cogumelo:.035,raiz:.03,coral:.06,onda:.07,fio:.03,colina:.015};
@@ -4494,34 +4501,35 @@ function drawBG(i,a,tm,lc){
         if(t==='ilha')ctx.drawImage(c,x-w/2,yb-150*sc-h01(i*1.9+k)*60*sc-h/2+by,w,h);else ctx.drawImage(c,x-w/2,yb-h+by,w,h)}
       else if(SWAY[t]){const q=Math.sin(tmG*1.2+i*1.3+k)*SWAY[t];ctx.save();ctx.translate(x,yb);ctx.transform(1,0,q,1,0,0);ctx.drawImage(c,-w/2,-h,w,h);ctx.restore()}
       else ctx.drawImage(c,x-w/2,yb-h,w,h);
+      // (1.101) cristais e vidros brilham de vez em quando
+      if(t==='cristal'||t==='vidro'){const g=Math.max(0,Math.sin(tmG*1.9+i*2.3))**10;if(g>.05){const sx=x+(h01(i*7+k)-.5)*w*.4,sy=yb-h*(.45+h01(i*3+k)*.35),r=(3+g*5)*sc;
+        ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=g;ctx.fillStyle='#ffffff';ctx.fillRect(sx-r,sy-.8*sc,r*2,1.6*sc);ctx.fillRect(sx-.8*sc,sy-r,1.6*sc,r*2);ctx.restore()}}
     }
     return true;
   }
-  // (1.1) os enfeites saíram do fundo e foram para o chão e o teto, como no mockup das famílias: ver props()
   function deco(lc){}
-  // enfeites no chão e pendurados no teto, na frente, onde o chão é reto e longe de espinhos, serras e flippers.
-  // Não têm colisão: são só aparência. Os pendurados balançam; plantas e algas mexem com a corrente.
+  // (1.101) enfeites do chão e do teto voltam para o FUNDO: na frente, no caminho do gatinho, eram confundidos com obstáculos.
+  // Agora ficam atrás do chão e do teto, menores, escurecidos e com a névoa do fundo por cima, andando mais devagar que a pista.
+  // Os pendurados balançam; plantas, algas e coisas macias mexem com a corrente.
   const ORGANIC=new Set(['planta','agua','macio']);
-  function clear(x0,x1){
-    for(const o of obs||[]){const ow=o.w||(o.r?o.r*2:40),ox=o.t==='saw'&&o.cx!=null?o.cx-ow/2:o.x;if(ox<x1+60&&ox+ow>x0-60)return false}
-    for(const q of pads||[])if(q.x<x1+50&&q.x+q.w>x0-50)return false;
-    if(typeof ventNear==='function'&&ventNear(x0,x1))return false;
-    return true;
+  const DARK=new Map();
+  function darkOf(src,name){
+    let c=DARK.get(name);if(c)return c;
+    c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;const g=c.getContext('2d');
+    g.drawImage(src,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(10,8,26,.55)';g.fillRect(0,0,c.width,c.height);
+    DARK.set(name,c);return c;
   }
-  function props(XS,FY,CY,N,fam){
-    const step=XS.length>1?XS[1]-XS[0]:8,sp=290,sc=.3,x0=XS[0],x1=XS[N-1],t=tmG;
-    const col=x=>Math.max(0,Math.min(N-1,Math.floor((x-x0)/step)));
-    // (1.101) posições contadas com VOFF: na luta de chefe a arena "volta" e os enfeites não pulam mais junto
-    const V=VOFF||0;
-    for(let k=Math.floor((x0+V)/sp);k<=Math.floor((x1+V)/sp);k++){
-      if(h01(k*5.3+11)<.3)continue;
-      const x=k*sp+h01(k+21)*sp*.5-V,i=col(x),f=fam[i];if(!f)continue;const K=KITS[f],top=h01(k*2.7+3)<.42;
-      const src=im(K.p+(top?'-teto-enfeite-'+(1+Math.floor(h01(k+31)*4)):'-chao-enfeite-'+(1+Math.floor(h01(k+41)*6))));if(!src)continue;
-      const w=src.naturalWidth*sc,h=src.naturalHeight*sc,ia=col(x-w/2),ib=col(x+w/2),Y=top?CY:FY;
-      if(Y[ia]!==Y[i]||Y[ib]!==Y[i]||fam[ia]!==f||fam[ib]!==f)continue; // só em trecho reto
-      if(!clear(x-w/2,x+w/2))continue;
-      if(top){const a=Math.sin(t*1.6+k*1.3)*.07,y=Y[i]-SURF+1;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(src,-w/2,0,w,h);ctx.restore()}
-      else{const y=Y[i]+SURF-1;if(ORGANIC.has(K.p)){const q=Math.sin(t*1.4+k)*.06;ctx.save();ctx.translate(x,y);ctx.transform(1,0,q,1,0,0);ctx.drawImage(src,-w/2,-h,w,h);ctx.restore()}else ctx.drawImage(src,x-w/2,y-h,w,h)}
+  function bgProps(lc){
+    const K=kitCur();if(!K)return;
+    const d=.62,sp=170,sc=.19,off=lc*d,t=tmG,org=ORGANIC.has(K.p);
+    for(let k=Math.floor(off/sp)-1;k<=Math.floor((off+W)/sp)+1;k++){
+      if(h01(k*5.3+11)<.25)continue;
+      const top=h01(k*2.7+3)<.42,name=K.p+(top?'-teto-enfeite-'+(1+Math.floor(h01(k+31)*4)):'-chao-enfeite-'+(1+Math.floor(h01(k+41)*6)));
+      const src=im(name);if(!src)continue;const c=darkOf(src,name);
+      const w=src.naturalWidth*sc,h=src.naturalHeight*sc,x=k*sp-off+h01(k+21)*sp*.5;
+      if(top){const a=Math.sin(t*1.6+k*1.3)*.07;ctx.save();ctx.translate(x,TOP+BACK-2);ctx.rotate(a);ctx.drawImage(c,-w/2,0,w,h);ctx.restore()}
+      else if(org){const q=Math.sin(t*1.4+k)*.06;ctx.save();ctx.translate(x,BOT-BACK+2);ctx.transform(1,0,q,1,0,0);ctx.drawImage(c,-w/2,-h,w,h);ctx.restore()}
+      else ctx.drawImage(c,x-w/2,BOT-BACK+2-h,w,h);
     }
   }
   // marcos grandes: mesmo quadro de 460 × 400 do desenho por código, base na linha 380
@@ -4642,7 +4650,6 @@ function drawBG(i,a,tm,lc){
       for(let i=0;i<N;i++){if(!fam[i])continue;const img=im(KITS[fam[i]].p+part);if(!img)continue;const n=Math.min(N-1,i+1);
         if(Y[n]!==Y[i]){slice(img,XS[i],step,Y[i],Y[n],dy);continue}
         const j=span(i,Y,512);slice(img,XS[i],XS[j]-XS[i]+step,Y[i],Y[i],dy);i=j}
-    props(XS,FY,CY,N,fam);
   }
 
   // ---------- perigos ----------
@@ -4671,7 +4678,7 @@ function drawBG(i,a,tm,lc){
     return true;
   }
 
-  window.SKKIT={tick,need,ok,warm,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad};
+  window.SKKIT={tick,need,ok,warm,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad};
 })();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
@@ -5151,15 +5158,6 @@ function drawVent(a,up,label,c1,c2,tm){
   for(let i=0;i<3;i++){const ph=(tm*1.2+i/3)%1,y=up?yS+60-ph*70:yS-60+ph*70;ctx.globalAlpha=1-ph;ctx.strokeStyle=up?'#ffffff':c2;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(a+33,y-s*6);ctx.lineTo(a+45,y+s*4);ctx.lineTo(a+57,y-s*6);ctx.stroke()}ctx.globalAlpha=1;
   ctx.fillStyle=up?'#dff4ff':c2;ctx.font='900 12px Rubik,sans-serif';ctx.textAlign='center';wtxt(label,a+45,up?yS+88:yS-80);
 }
-// (1.101) faixas das entradas (céu, subsolo, centro) do nível atual: os enfeites do chão e do teto não ficam em cima delas
-function ventNear(x0,x1){
-  if(boss||(ARENA&&ARENA.live))return false;const pad=70,w0=Math.floor(x0/BIO_LEN);
-  for(let w=w0-1;w<=w0+1;w++)for(const cx of connsFor(w)){
-    const vs=LV===0?[cx,cx+340]:[cx+520];
-    for(const a of vs)if(x1>a-pad&&x0<a+90+pad)return true;
-  }
-  return false;
-}
 function drawEntrances(tm){
   if(boss||(ARENA&&ARENA.live))return;
   const w0=Math.floor(camX/BIO_LEN);
@@ -5221,8 +5219,8 @@ function drawLvBG(tm){ // fundo próprio de cada nível (camada do fundo)
     ctx.fillStyle='rgba(255,170,80,.6)';for(let i=0;i<16;i++){const x=((h01(i+40)*W*1.5-(camX+VOFF)*.5)%W+W)%W,y=((h01(i+50)*H+tm*(20+h01(i)*30))%H);ctx.fillRect(x,y,1.5,1.5)}}
 }
 function drawLvDeco(tm,L,Rr){ // identidade no chão e no teto de cada nível
-  if(LV===1){for(let x=Math.floor(L/46)*46;x<Rr;x+=46){const fy=floorY(x),s1=8+h01(x*.13)*8;ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(x,fy+4,s1,Math.PI,0);ctx.arc(x+16,fy+5,s1*.8,Math.PI,0);ctx.fill();const cy=ceilY(x);ctx.fillStyle='rgba(200,240,255,'+(.25+.2*Math.sin(tm*4+x*.05)).toFixed(2)+')';ctx.fillRect(x,cy-2,30,2)}}
-  else if(LV===-1){for(let x=Math.floor(L/38)*38;x<Rr;x+=38){const cy=ceilY(x),hh=6+h01(x*.07)*12;ctx.fillStyle='rgba(40,20,10,.9)';ctx.beginPath();ctx.moveTo(x-6,cy);ctx.lineTo(x,cy+hh);ctx.lineTo(x+6,cy);ctx.closePath();ctx.fill();
+  if(LV===1){for(let x=Math.floor(L/46)*46;x<Rr;x+=46){const fy=floorY(x),s1=6+h01(x*.13)*5;ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(x,fy+4,s1,Math.PI,0);ctx.arc(x+16,fy+5,s1*.8,Math.PI,0);ctx.fill();const cy=ceilY(x);ctx.fillStyle='rgba(200,240,255,'+(.25+.2*Math.sin(tm*4+x*.05)).toFixed(2)+')';ctx.fillRect(x,cy-2,30,2)}}
+  else if(LV===-1){for(let x=Math.floor(L/38)*38;x<Rr;x+=38){const cy=ceilY(x),hh=3+h01(x*.07)*5;ctx.fillStyle='rgba(40,20,10,.45)';ctx.beginPath();ctx.moveTo(x-6,cy);ctx.lineTo(x,cy+hh);ctx.lineTo(x+6,cy);ctx.closePath();ctx.fill();
       const fy=floorY(x);if(h01(x*.31)<.5){ctx.strokeStyle='rgba(255,'+(100+Math.floor(60*Math.sin(tm*3+x))).toString()+',30,.8)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,fy+3);ctx.lineTo(x+8,fy+9);ctx.lineTo(x+4,fy+15);ctx.stroke()}}}
 }
 function drawMine(m,tm){
