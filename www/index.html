@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.101';
+window.SK_VER='1.102';
 (function(){
   var list=[],box=null;
   function show(){
@@ -491,7 +491,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.101</span>
+      <span class="mn-ver">v1.102</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -936,7 +936,7 @@ function recMax(){let m=0;try{for(let i=0;i<localStorage.length;i++){const k=loc
 const puUnlocked=t=>{const u=PU_UNL.find(q=>q[0]===t);return !u||recMax()>=u[1]};
 // no Desafio Diário o sorteio fica o mesmo para todo mundo (só os poderes de sempre)
 function puPool(){if(HARD)return PU_POOL;const r=recMax();return PU_POOL.concat(PU_UNL.filter(u=>u[0]!=='nine'&&r>=u[1]).map(u=>u[0]))}
-function resetWorld(){SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
+function resetWorld(){PORTOUT=null;SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
 function genWinds(limit){
   while(windCur<limit){
     const x0=windCur+(50+RW()*65)*M,len=(28+RW()*28)*M;
@@ -1114,7 +1114,7 @@ function gen0(limit){
 }
 
 /* ---------- áudio: efeitos + trilha sonora gerada ---------- */
-let AC=null,MASTER,SFX,MUS,NB;
+let AC=null,MASTER,SFX,MUS,NB,ADMUTE=false;
 function audio(){
   try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
   if(!AC){try{
@@ -1128,14 +1128,26 @@ function audio(){
     NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     loadMeow();startMusic();
   }catch(e){AC=null}}
-  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
+  if(AC&&AC.state==='suspended'&&!ADMUTE)AC.resume().catch(()=>{});
 }
 function unlockAudio(){
   audio();if(!AC)return;
   try{const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}
+  if(ADMUTE)return;
   if(AC.state!=='running')AC.resume().then(()=>{if(!MZ.timer)startMusic()}).catch(()=>{});else if(!MZ.timer)startMusic();
 }
 ['click','touchend','pointerup','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+// (1.102) som do jogo desligado enquanto o vídeo de anúncio passa: o volume geral do jogo desce a zero e o áudio do
+// jogo é pausado; quando o vídeo fecha (com ou sem prêmio, ou se falhar) ele volta. Só mexe no som do próprio jogo:
+// não pede foco de áudio nem pausa outros apps (Spotify, YouTube etc.).
+function adMute(on){
+  ADMUTE=on;if(!AC||!MASTER)return;const g=MASTER.gain,t=AC.currentTime;
+  try{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}catch(e){}
+  if(on){g.linearRampToValueAtTime(0,t+.08);setTimeout(()=>{if(ADMUTE&&AC)AC.suspend().catch(()=>{})},150)}
+  else{const back=()=>{if(ADMUTE)return;const t2=AC.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.linearRampToValueAtTime(1,t2+.5)};
+    if(document.hidden)return void(g.setValueAtTime(1,AC.currentTime));
+    AC.resume().then(back,back)}
+}
 function applyVol(){if(!AC)return;SFX.gain.setTargetAtTime(S.sound?1:0,AC.currentTime,.05);MUS.gain.setTargetAtTime(S.music?.5:0,AC.currentTime,.25)}
 let REV=null,SFXW=null;
 function sfxOut(node,wet){node.connect(SFX);if(SFXW&&wet!==0){const w=AC.createGain();w.gain.value=wet==null?1:wet;node.connect(w);w.connect(SFXW)}}
@@ -1715,7 +1727,9 @@ function updShopBtns(){const on=shopOn();document.querySelectorAll('.shopBtn').f
    (true = o jogador viu o vídeo até o fim e ganha a recompensa). Sem isso os botões ficam escondidos e o jogo funciona igual.
    locais: 'continue' → 1ª "mais uma chance" grátis por vídeo (uma por corrida) · 'double' → dobrar as fagulhas no fim da corrida */
 const ADS={ready(p){if(noAds())return true;try{return !!(window.SKAds&&window.SKAds.ready(p))}catch(e){return false}},
-  show(p){if(noAds())return Promise.resolve(true);try{return window.SKAds?Promise.resolve(window.SKAds.show(p)).then(Boolean,()=>false):Promise.resolve(false)}catch(e){return Promise.resolve(false)}}};
+  show(p){if(noAds())return Promise.resolve(true);adMute(true);let pr;
+    try{pr=window.SKAds?Promise.resolve(window.SKAds.show(p)).then(Boolean,()=>false):Promise.resolve(false)}catch(e){pr=Promise.resolve(false)}
+    return pr.then(v=>{adMute(false);return v})}};
 let adBusy=false,adContUsed=0,lastEarn=0;
 // vídeos para continuar: no máximo 2 por corrida e 10 por dia
 const AD_RUN=2,AD_DAY=10;
@@ -3067,7 +3081,7 @@ function secExit(){const z=secIn;secIn=null;z.done=true;sparksRun+=z.bonus;invul
    Cinco minigames, cada um com cenário próprio, todos com o mesmo toque do jogo (inverter).
    O gatinho nunca morre aqui: se bater, o minigame acaba e ele volta para a corrida com as faíscas que pegou.
    Se completar, ganha o bônus grande e volta com uma explosão que destrói os obstáculos à frente. */
-let BON=null,BON_Q=[];
+let BON=null,BON_Q=[],PORTOUT=null;
 const BON_KINDS=['corredor','queda','orbita','ritmo','constel','camara'];
 const BON_INFO={
   corredor:[TX('CORREDOR RELÂMPAGO','LIGHTNING CORRIDOR'),TX('inverta para fugir dos espinhos · fica cada vez mais rápido','flip to dodge the spikes · it keeps getting faster'),'#ff4fd8'],
@@ -3099,13 +3113,13 @@ function bonusGot(x,y){BON.got+=bonSpkV();BON.fx.push({x,y,t:0});tone(1300+Math.
 function bonusTick(dt){
   const b=BON;b.t+=dt;b.pt+=dt;
   if(b.ph==='intro'){if(b.pt>1.6){b.ph='play';b.pt=0}return}
-  if(b.ph==='end'){if(b.pt>1.7)bonusExit();return}
+  if(b.ph==='end'){if(b.pt>1.75)bonusExit();return}
   const n=4,h=dt/n;for(let i=0;i<n&&b.ph==='play';i++)BON_TICK[b.k](b,h);
   for(const f of b.fx)f.t+=dt;keepIf(b.fx,f=>f.t<.5);
 }
 // volta para a corrida logo depois da passagem
 function bonusExit(){
-  const b=BON,z=b.z;BON=null;secIn=null;document.body.classList.remove('bonus');z.done=true;miniT=0;
+  const b=BON,z=b.z;BON=null;secIn=null;document.body.classList.remove('bonus');z.done=true;miniT=0;PORTOUT={t0:gameT};
   ball.x=z.x1+4;ball.dir=z.side==='floor'?1:-1;ball.vy=0;ball.y=z.side==='floor'?laneF(ball.x,0)-BR:laneC(ball.x,0)+BR;ball.lane=0;camX=ball.x-W*.28;
   const win=b.res==='win',tot=b.got+(win?b.prize:0);sparksRun+=tot;
   if(win){
@@ -3185,13 +3199,31 @@ const BON_TICK={
 function bonusRender(){
   const b=BON,tm=performance.now()/1000,k=dpr*scale;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#05040c';ctx.fillRect(0,0,cv.width,cv.height);
   let sx=0,sy=0;if(shakeT>0){sx=(Math.random()-.5)*shakeM*2;sy=(Math.random()-.5)*shakeM*2}baseT(k,dpr,sx*k,sy*k);
+  BPORT=bonPortal(b);
   try{(bonOk(b.k)?BON_ART:BON_DRAW)[b.k](b,tm)}catch(e){try{BON_DRAW[b.k](b,tm)}catch(e2){}}
+  BPORT=null;
   // faíscas pegas
   for(const f of b.fx){ctx.globalAlpha=1-f.t/.5;ctx.fillStyle='#ffd84d';ctx.font='900 16px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText('+'+bonSpkV(),f.x,f.y-14-f.t*40)}ctx.globalAlpha=1;
   bonusHUD(b,tm);
   if(flashA>0&&!S.contrast){ctx.fillStyle=flashC;ctx.globalAlpha=flashA*.6;ctx.fillRect(-50,-300,W+100,1000);ctx.globalAlpha=1}
 }
-function bCat(x,y,rot,sy,tm,mood){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(1+squash,1-squash);drawCat(0,0,{big:1,sy:sy||1,tilt:0,t:tm,grounded:true,mood:mood||'focus',flame:0});ctx.restore()}
+/* (1.102) ida e volta pelo Portal Secreto: o gatinho sai de um portal no começo da fase bônus, cai num portal no fim
+   (concluída ou não) e sai de outro portal na corrida principal. Só visual: não muda tempo, colisão nem prêmio. */
+const clamp01=v=>v<0?0:v>1?1:v,backOut=v=>{const c=1.7;v-=1;return 1+(c+1)*v*v*v+c*v*v};
+function portSwirl(x,y,r,t,a){if(a<=0||r<=1)return;ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;
+  const g=ctx.createRadialGradient(x,y,2,x,y,r*1.6);g.addColorStop(0,'rgba(61,255,176,.6)');g.addColorStop(.6,'rgba(61,255,176,.18)');g.addColorStop(1,'rgba(61,255,176,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*1.6,0,Math.PI*2);ctx.fill();
+  ctx.lineWidth=3;for(let k=0;k<5;k++){const a0=t*(4+k*.5)+k*1.3,rr2=r*(.3+k*.17);ctx.strokeStyle='rgba('+(k%2?'160,255,220':'61,255,176')+','+(.9-k*.13).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x,y,rr2,rr2*.95,0,a0,a0+3.8);ctx.stroke()}
+  for(let k=0;k<10;k++){const ph=(t*1.1+h01(k+3))%1,an=h01(k+9)*Math.PI*2,d=(1-ph)*r*1.5;ctx.fillStyle='rgba(200,255,235,'+(ph*.9).toFixed(2)+')';ctx.beginPath();ctx.arc(x+Math.cos(an)*d,y+Math.sin(an)*d,2,0,Math.PI*2);ctx.fill()}
+  ctx.restore()}
+// portal da fase bônus: p = abertura do portal (0 a 1), s = tamanho do gatinho, r = giro
+function bonPortal(b){
+  if(b.ph==='intro'){const t=b.pt;return{p:t<.2?t/.2:t<.8?1:clamp01(1-(t-.8)/.3),s:backOut(clamp01((t-.15)/.55)),r:(1-clamp01((t-.15)/.55))*-7}}
+  if(b.ph==='end'){const t=b.pt-.55;if(t<0)return null;const e=clamp01((t-.2)/.6);return{p:t<.2?t/.2:t<.85?1:clamp01(1-(t-.85)/.25),s:1-e*e,r:e*e*9}}
+  return null}
+let BPORT=null;
+function bCat(x,y,rot,sy,tm,mood){const P=BPORT;if(P)portSwirl(x,y,48*P.p,tm,P.p);if(P&&P.s<=.02)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate((rot||0)+(P?P.r:0));if(P)ctx.scale(P.s,P.s);ctx.scale(1+squash,1-squash);drawCat(0,0,{big:1,sy:sy||1,tilt:0,t:tm,grounded:true,mood:mood||'focus',flame:0});ctx.restore()}
 function bSpk(x,y,tm){const sp=sparkSpr(),p=1+Math.sin(tm*8+x)*.12;ctx.save();ctx.translate(x,y);ctx.scale(p,p);ctx.drawImage(sp,-14,-14,28,28);ctx.restore()}
 function bTri(x,base,w,hgt,dir,c,glow){ctx.beginPath();for(let i=0;i<w/18;i++){const a=x+i*18;ctx.moveTo(a,base);ctx.lineTo(a+9,base+dir*hgt);ctx.lineTo(a+18,base)}ctx.closePath();ctx.fillStyle=c;ctx.fill();if(glow){ctx.strokeStyle=glow;ctx.lineWidth=1.6;ctx.stroke()}}
 function bonusHUD(b,tm){
@@ -4332,15 +4364,48 @@ function drawGate(bx,tm){
   ctx.fillStyle=B.edge;ctx.fillRect(bx-16,cy+2,32,4);ctx.fillRect(bx-16,fy-6,32,4);
   ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle=B.edge;wtxt(B.name.toUpperCase(),bx,cy-SURF-6);
 }
+/* (1.102) buraco de minhoca com cara de rasgo no espaço-tempo: lente que gira e amplia o fundo por dentro
+   (copia o fundo de baixa resolução, sem ler pixels), horizonte escuro no meio, braços de luz em espiral,
+   anel de fótons, partículas sugadas e rachaduras de energia em volta. Sem shadowBlur nem getImageData. */
 function drawWormPortal(bx,tm){
-  const dest=worldAt(bx+1),C=BIOMES[dest].edge,fy=floorY(bx),cy=ceilY(bx),my=(fy+cy)/2,ry=(fy-cy)/2-6;
-  const ig=ctx.createRadialGradient(bx,my,0,bx,my,ry);ig.addColorStop(0,'rgba(255,255,255,.55)');ig.addColorStop(.3,rgba(C,.35));ig.addColorStop(1,rgba(C,0));
-  ctx.fillStyle=ig;ctx.beginPath();ctx.ellipse(bx,my,34,ry,0,0,Math.PI*2);ctx.fill();
-  ctx.shadowColor=C;ctx.shadowBlur=0;
-  for(let k=0;k<4;k++){ctx.strokeStyle=rgba(C,(.85-k*.18).toFixed(2));ctx.lineWidth=6-k;ctx.setLineDash([22,10+k*4]);ctx.lineDashOffset=(k%2?1:-1)*tm*(80+k*30);ctx.beginPath();ctx.ellipse(bx,my,26+k*7,ry-k*3,0,0,Math.PI*2);ctx.stroke()}
-  ctx.setLineDash([]);ctx.shadowBlur=0;
-  ctx.fillStyle='#ffffff';for(let i=0;i<14;i++){const a=tm*3+i/14*Math.PI*2;ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(bx+Math.cos(a)*30,my+Math.sin(a)*(ry-4),2,0,Math.PI*2);ctx.fill()}
-  ctx.globalAlpha=1;ctx.font='900 14px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle=C;wtxt('→ '+BIOMES[dest].name.toUpperCase(),bx,cy-SURF-6);
+  const dest=worldAt(bx+1),C=BIOMES[dest].edge,fy=floorY(bx),cy=ceilY(bx),my=(fy+cy)/2,ry=(fy-cy)/2-6,rx=Math.min(64,ry*.42),lite=S.reduce||fxLite();
+  // lente: o fundo atrás do rasgo aparece ampliado e torcido
+  if(!S.contrast&&typeof bgc!=='undefined'&&bgc.width){
+    const m=ctx.getTransform(),pp=m.transformPoint(new DOMPoint(bx,my)),sc=m.a,kx=bgc.width/cv.width;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.ellipse(pp.x,pp.y,rx*1.35*sc,ry*1.02*sc,0,0,Math.PI*2);ctx.clip();
+    ctx.translate(pp.x,pp.y);ctx.rotate(Math.sin(tm*.6)*.35+tm*.15);ctx.scale(-1.7,1.7);
+    ctx.drawImage(bgc,0,0,bgc.width,bgc.height,-pp.x,-pp.y,bgc.width/kx,bgc.height/kx);
+    ctx.restore();
+  }
+  ctx.save();
+  // borda escura da lente e horizonte de eventos
+  let g=ctx.createRadialGradient(bx,my,0,bx,my,ry);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(.28,'rgba(0,0,0,.85)');g.addColorStop(.55,rgba(C,.12));g.addColorStop(.92,'rgba(0,0,8,.35)');g.addColorStop(1,'rgba(0,0,8,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(bx,my,rx*1.35,ry*1.02,0,0,Math.PI*2);ctx.fill();
+  ctx.globalCompositeOperation='lighter';
+  // brilho largo em volta
+  g=ctx.createRadialGradient(bx,my,ry*.35,bx,my,ry*1.25);g.addColorStop(0,rgba(C,0));g.addColorStop(.55,rgba(C,.22));g.addColorStop(1,rgba(C,0));
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(bx,my,rx*2.1,ry*1.25,0,0,Math.PI*2);ctx.fill();
+  // braços de luz em espiral (disco de acreção)
+  const arms=lite?3:5;ctx.lineCap='round';
+  for(let k=0;k<arms;k++){const a0=-tm*2.2+k/arms*Math.PI*2;ctx.strokeStyle=k%2?'rgba(255,255,255,.55)':rgba(C,.75);ctx.lineWidth=k%2?1.6:2.6;ctx.beginPath();
+    for(let j=0;j<=18;j++){const f=j/18,r=.22+f*.95,a=a0+f*3.4;const x=bx+Math.cos(a)*rx*1.25*r,y=my+Math.sin(a)*ry*.95*r;j?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+  // partículas sugadas para o centro
+  const np=lite?10:22;ctx.fillStyle='#ffffff';
+  for(let i=0;i<np;i++){const ph=(tm*.45+h01(i*3+bx*.001))%1,r=(1-ph)*(1-ph)*1.5+.08,a=h01(i+11)*Math.PI*2-ph*4.5,x=bx+Math.cos(a)*rx*1.3*r,y=my+Math.sin(a)*ry*.98*r;
+    ctx.globalAlpha=Math.min(1,ph*2)*(1-ph*.4);ctx.beginPath();ctx.arc(x,y,1.2+ph*1.6,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+  // anel de fótons (a borda do rasgo), pulsando
+  const pu=1+Math.sin(tm*5)*.03;
+  ctx.strokeStyle=rgba(C,.35);ctx.lineWidth=12;ctx.beginPath();ctx.ellipse(bx,my,rx*.62*pu,ry*.66*pu,0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(bx,my,rx*.6*pu,ry*.64*pu,0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle=rgba(C,.8);ctx.lineWidth=2;ctx.setLineDash([26,14]);ctx.lineDashOffset=tm*120;ctx.beginPath();ctx.ellipse(bx,my,rx*1.3,ry*.99,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  // rachaduras de energia saindo do rasgo (mudam várias vezes por segundo)
+  if(!lite){const seed=Math.floor(tm*9);ctx.strokeStyle='rgba(235,250,255,.8)';ctx.lineWidth=1.4;ctx.beginPath();
+    for(let k=0;k<4;k++){const h=h01(seed*7+k*13);if(h<.35)continue;const a=h01(seed*5+k*3)*Math.PI*2;let r=.95,x=bx+Math.cos(a)*rx*1.3*r,y=my+Math.sin(a)*ry*r;ctx.moveTo(x,y);
+      for(let j=1;j<=4;j++){r+=.09;const aj=a+(h01(seed+k*9+j)-.5)*.5;x=bx+Math.cos(aj)*rx*1.3*r;y=my+Math.sin(aj)*ry*r;ctx.lineTo(x,y)}}
+    ctx.stroke()}
+  ctx.restore();
+  ctx.font='900 14px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle=C;wtxt('→ '+BIOMES[dest].name.toUpperCase(),bx,cy-SURF-6);
 }
 
 let GA=1,tmG=0;
@@ -5686,9 +5751,11 @@ function render(){
     if(comet&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,34);ag.addColorStop(0,'rgba(255,200,80,.55)');ag.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,34,0,Math.PI*2);ctx.fill()}
     const cbr=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,grounded=state==='menu'||Math.abs(catY-(cfy-cbr))<1.5||Math.abs(catY-(ccy+cbr))<1.5;
     if(state!=='menu'&&bhT>0)drawBhole(catX,catY);
-    if(!(state!=='menu'&&invuln>0&&!comet&&Math.floor(gameT*20)%2)){
+    // (1.102) saída do portal na volta da fase bônus
+    let pS=1,pR=0;if(PORTOUT){const e=(gameT-PORTOUT.t0)/.85;if(e>=1||state==='menu')PORTOUT=null;else{portSwirl(catX,catY,50*(e<.6?1:1-(e-.6)/.4),tm,e<.6?Math.min(1,e*6):1-(e-.6)/.4);const q=clamp01(e/.55);pS=backOut(q);pR=(1-q)*-7}}
+    if(PORTOUT||!(state!=='menu'&&invuln>0&&!comet&&Math.floor(gameT*20)%2)){
       const mood=star?'joy':comet?'focus':shockT>0?'shock':joyT>0?'joy':dangerNear()?'scared':happyT>0||hot?'happy':blinkT<.12?'blink':'normal';
-      ctx.save();ctx.translate(catX,catY);if(SUCK){const z=1-SUCK.e*.9;ctx.rotate(SUCK.t*SUCK.t*22*SUCK.dirA);ctx.scale(z,z);ctx.globalAlpha*=1-SUCK.e*.5}ctx.scale((1+squash)*catScale,(1-squash)*catScale);
+      ctx.save();ctx.translate(catX,catY);if(pS!==1){ctx.rotate(pR);ctx.scale(Math.max(.01,pS),Math.max(.01,pS))}if(SUCK){const z=1-SUCK.e*.9;ctx.rotate(SUCK.t*SUCK.t*22*SUCK.dirA);ctx.scale(z,z);ctx.globalAlpha*=1-SUCK.e*.5}ctx.scale((1+squash)*catScale,(1-squash)*catScale);
       // Fantasma: gatinho translúcido (pisca no último segundo)
       const gA=state!=='menu'&&ghostT>0?(ghostT<1&&Math.floor(gameT*10)%2?.75:.36+.1*Math.sin(gameT*9)):undefined;
       if(gA!=null&&!S.contrast){const gg=ctx.createRadialGradient(0,0,4,0,0,40);gg.addColorStop(0,'rgba(201,214,255,.35)');gg.addColorStop(1,'rgba(201,214,255,0)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(0,0,40,0,Math.PI*2);ctx.fill()}
@@ -6093,7 +6160,7 @@ function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(
 function resume(){if(boostAsk)return;if(isPortrait()){checkRot();return}state='play';showOnly();last=performance.now()}
 $('pauseBtn').addEventListener('click',pause);
 $('endRun').addEventListener('click',()=>{endRun(false)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();if(AC){if(document.hidden)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();if(AC){if(document.hidden)AC.suspend().catch(()=>{});else if(!ADMUTE)AC.resume().catch(()=>{})}});
 
 /* ---------- ajustes ---------- */
 const panel=$('panel');
