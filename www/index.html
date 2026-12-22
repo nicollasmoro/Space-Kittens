@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.103';
+window.SK_VER='1.104';
 (function(){
   var list=[],box=null;
   function show(){
@@ -495,7 +495,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.103</span>
+      <span class="mn-ver">v1.104</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -4301,8 +4301,12 @@ const OPick=(vs,k)=>vs[Math.floor(h01(k)*vs.length)%vs.length];
 function stationTruss(lc){
   const T=OV('original-estacao-trelica',3,'#5d6d9c','#b8c6ea'),L1=OA('original-estacao-luz-1'),L2=OA('original-estacao-luz-2');if(!T||!L1||!L2)return false;
   const off=lc*.35,h=70;OStrip(T,off,TOP-SURF-6,h);ctx.save();ctx.translate(0,BOT+SURF+6);ctx.scale(1,-1);OStrip(T,off+137,0,h);ctx.restore();
+  // (1.104) as sirenes ficavam numa altura fixa, alguns px soltas da treliça (cada versão da treliça tem a barra numa altura).
+  // Agora cada uma fica presa na barra da treliça que está embaixo dela: penduradas na de cima, apoiadas na de baixo.
+  const tw=T[0].width*h/T[0].height,bar=(x,o)=>[213,229,193][((Math.floor((x+o)/tw)%3)+3)%3]*h/256,pb=17/160;
   for(let i=Math.floor(off/260)-1;i<Math.floor((off+W)/260)+2;i++){const x=i*260-off+100,L=Math.sin(tmG*3+i)>0?L1:L2,s=26;
-    ctx.save();ctx.translate(x,TOP+46);ctx.scale(1,-1);ctx.drawImage(L,-s/2,-s,s,s);ctx.restore();ctx.drawImage(L,x-s/2,BOT-46-s,s,s)}
+    const yt=TOP-SURF-6+bar(x,off),yb=BOT+SURF+6-bar(x,off+137);
+    ctx.save();ctx.translate(x,yt-s*pb-1);ctx.scale(1,-1);ctx.drawImage(L,-s/2,-s,s,s);ctx.restore();ctx.drawImage(L,x-s/2,yb-s*(1-pb)+1,s,s)}
   return true}
 function iceArt(lc){
   const Pl=OA('original-lua-gelada-planeta-1'),CC=OV('original-lua-gelada-cristal-chao',3,'#5b80b0','#cfe6ff'),CT=OV('original-lua-gelada-cristal-teto',3,'#5b80b0','#cfe6ff');
@@ -4624,7 +4628,8 @@ function bgStation(lc){
   g=ctx.createLinearGradient(px-pr,py-pr,px+pr*.7,py+pr*.7);g.addColorStop(0,'rgba(0,0,10,0)');g.addColorStop(.55,'rgba(0,0,10,.15)');g.addColorStop(1,'rgba(0,0,10,.8)');ctx.fillStyle=g;ctx.fillRect(px-pr,py-pr,pr*2,pr*2);
   ctx.restore();
   }
-  bgSlot(lc);
+  MIDYB=OV('original-estacao-trelica',3,'#5d6d9c','#b8c6ea')?BOT+SURF-44:BOT-46; // em cima da treliça (desenhada ou por código)
+  bgSlot(lc);MIDYB=0;
   // treliças da estação
   if(!stationTruss(lc)){const off=lc*.35,col='rgba(150,170,220,.3)';ctx.lineWidth=3;
   for(let i=Math.floor(off/260)-1;i<Math.floor((off+W)/260)+2;i++){
@@ -4699,13 +4704,16 @@ function bgHole(lc){
 // Antes o marco era desenhado antes do planeta e ficava atrás dele (uma antena parecia maior que o planeta).
 // Cada fundo chama bgSlot() no ponto certo; se não chamar, o marco entra no fim do fundo.
 let LMQ=-1;
+/* (1.103) base das silhuetas de cada trecho. Na Estação Orbital o chão do fundo é a treliça: as caixas, máquinas e
+   prateleiras ficavam atrás dela, com a base escondida, e pareciam flutuar sobre o vão. Agora ficam em pé em cima dela. */
+let MIDYB=0;
 function bgSlot(lc){if(LMQ<0)return;const i=LMQ;LMQ=-1;scenLM(i,lc);scenSecMid(i,lc)}
 const BG_ART=[bgStation,bgIce,bgForest,bgSolar,bgDesert,bgGas,bgShip,bgFuture,bgNova,bgAndromeda,bgHole,bgWorm];
 function drawBG(i,a,tm,lc){
   const B=BIOMES[i];GA=a;tmG=tm;ctx.globalAlpha=a;if(window.SKKIT)SKKIT.setWorld(B);
   const g=ctx.createLinearGradient(0,-60,0,460);g.addColorStop(0,B.bg);g.addColorStop(.5,B.bg2);g.addColorStop(1,B.bg);
   ctx.fillStyle=g;ctx.fillRect(-20,-300,W+40,1000);
-  if(!S.contrast){if(BG_ART[i]&&window.SKKIT)SKKIT.sky(i,lc);LMQ=i;(BG_ART[i]||bgGeneric)(lc,i);bgSlot(lc);scenSec(i,lc);ctx.globalAlpha=a*Math.min(.85,.3+(B.m.fog||0));ctx.fillStyle=B.bg2;ctx.fillRect(-20,-300,W+40,1000);ctx.globalAlpha=a*.6;if(window.SKKIT)SKKIT.bgProps(lc)}
+  if(!S.contrast){if(BG_ART[i]&&window.SKKIT)SKKIT.sky(i,lc);LMQ=i;MIDYB=0;(BG_ART[i]||bgGeneric)(lc,i);bgSlot(lc);scenSec(i,lc);ctx.globalAlpha=a*Math.min(.85,.3+(B.m.fog||0));ctx.fillStyle=B.bg2;ctx.fillRect(-20,-300,W+40,1000);ctx.globalAlpha=a*.6;if(window.SKKIT)SKKIT.bgProps(lc);if(B.part==='bolt'){ctx.globalAlpha=a;stormLayer(lc,B,1)}}
   ctx.globalAlpha=1;GA=1;
 }
 
@@ -4861,9 +4869,9 @@ function drawBG(i,a,tm,lc){
   }
   const SWAY={arvore:.05,cogumelo:.035,raiz:.03,coral:.06,onda:.07,fio:.03,colina:.015,cortina:.03};
   // silhuetas do meio pintadas com a cor da camada (as ilhas flutuam, as outras ficam no chão do fundo)
-  function mid(type,lc,d,col,k,sc){
+  function mid(type,lc,d,col,k,sc,yb0){
     const K=kitCur(),t=K&&K.mids[type];if(!t)return false;
-    const off=lc*d,yb=BOT+SURF,sp=(t==='ilha'||t==='nuvem'?170:135)*sc,stops=[[0,shade(col,-.45)],[.55,col],[1,shade(col,.3)]];
+    const off=lc*d,yb=yb0||BOT+SURF,sp=(t==='ilha'||t==='nuvem'?170:135)*sc,stops=[[0,shade(col,-.45)],[.55,col],[1,shade(col,.3)]];
     for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){
       const v=1+Math.floor(h01(i*3.1+k*7)*5),c=tinted(K.p+'-silhueta-'+t+'-'+v,stops);if(!c)continue;
       const s=sc*(.62+h01(i+k+2)*.32),w=160*s,h=220*s,x=i*sp-off+h01(i+k)*sp*.35;
@@ -5229,7 +5237,7 @@ function scenSec(i,lc){
 function scenSecMid(i,lc){
   if(S.contrast)return;const B=BIOMES[i],cur=worldAt(SCN.x)===i;if(!cur)return;
   const sp=secPos(SCN.x+VOFF),L=secLook(i,sp.n),fd=Math.max(0,Math.min(1,sp.pr/.12,(1-sp.pr)/.12));if(fd<=0||!L.mid)return;
-  ctx.globalAlpha=GA*fd*.9;midLayer(L.mid,lc,.3,mix2(B.bg2,B.wall,.55),3+L.k,.95);ctx.globalAlpha=GA
+  ctx.globalAlpha=GA*fd;midLayer(L.mid,lc,.3,mix2(B.bg2,B.wall,.55),3+L.k,.95,MIDYB);ctx.globalAlpha=GA
 }
 // chão e teto com a cara do tema (faces de fora do túnel e a faixa onde o gatinho pisa; nada entra no espaço do jogo)
 const FAM_JOINT=new Set(['metal','neon','cosmic']);
@@ -5477,10 +5485,10 @@ function midEl(type,x,i,k,sc,yb,col){
     case 'cloud':{const yy=yb-60-h01(i+k+3)*160;for(let j=0;j<4;j++){ctx.beginPath();ctx.arc(x+(j-1.5)*w*.5,yy+(j%2)*6,w*.45,0,Math.PI*2);ctx.fill()}break}
   }
 }
-function midLayer(type,lc,d,col,k,sc){
+function midLayer(type,lc,d,col,k,sc,yb0){
   if(!type||type==='none')return;type=MID_ALIAS[type]||type;
-  if(window.SKKIT&&SKKIT.mid(type,lc,d,col,k,sc))return; // silhuetas desenhadas (kit)
-  const off=lc*d,yb=BOT+SURF;
+  if(window.SKKIT&&SKKIT.mid(type,lc,d,col,k,sc,yb0))return; // silhuetas desenhadas (kit)
+  const off=lc*d,yb=yb0||BOT+SURF;
   if(type==='wave'){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-20,yb+20);for(let x=-20;x<=W+28;x+=12)ctx.lineTo(x,yb-50*sc-22*sc*Math.sin((x+off)*.012+tmG*1.2+k));ctx.lineTo(W+28,yb+20);ctx.closePath();ctx.fill();return}
   if(type==='pipe'){ctx.fillStyle=col;for(const yy of [TOP+30+k*20,BOT-40-k*20]){ctx.fillRect(-20,yy,W+40,10*sc);for(let i=Math.floor(off/90)-1;i<(off+W)/90+2;i++)ctx.fillRect(i*90-off,yy-3,8,10*sc+6)}return}
   if(type==='curt'){ctx.fillStyle=col;for(let i=Math.floor(off/60)-1;i<(off+W)/60+2;i++){const x=i*60-off;ctx.beginPath();ctx.moveTo(x,TOP-SURF);ctx.quadraticCurveTo(x+30,TOP+90+Math.sin(tmG+i)*8,x+60,TOP-SURF);ctx.fill()}return}
@@ -5509,7 +5517,7 @@ function partArt(type,lc){
       case 'pix':y=TOP+((tmG*40*(.5+r2)+r3*340)%340);x=Math.round(x/4)*4;y=Math.round(y/4)*4;break;
       case 'petal':case 'leaf':y=TOP+((tmG*35*(.5+r2)+r3*340)%340);x+=Math.sin(tmG+i)*12;rot=tmG*2+i;break;
       case 'lant':y=BOT-((tmG*18*(.5+r2)+r3*340)%340);break;
-      case 'bolt':if(!(Math.sin(tmG*7+i*3)>.97))continue;y=TOP+r3*100+40;break;
+      case 'bolt':continue; // (1.103) raios agora são a tempestade (stormLayer)
       case 'dot':if(i>=3)continue;y=TOP+40+((Math.sin(tmG*.7+i)+1)*.5)*(BOT-TOP-80);break;
     }
     ctx.globalAlpha=ga*a;
@@ -5519,7 +5527,7 @@ function partArt(type,lc){
   ctx.globalAlpha=ga;return true;
 }
 function partLayer(type,lc){
-  if(!type)return;if(partArt(type,lc))return;const n=34;
+  if(!type||type==='bolt')return;if(partArt(type,lc))return;const n=34;
   for(let i=0;i<n;i++){
     const r1=h01(i+700),r2=h01(i+710),r3=h01(i+720),xw=((r1*W*2-lc*.5)%W+W)%W;let x=xw,y;
     switch(type){
@@ -5542,6 +5550,7 @@ function bgGeneric(lc,i){
   const B=BIOMES[i];
   if(!(window.SKKIT&&SKKIT.sky(i,lc)))starsBG(i*7,shade(B.edge,.4),70,.06);
   celDraw(B.cel,lc,B);
+  if(B.part==='bolt')stormLayer(lc,B,0); // (1.103) nuvens da tempestade, atrás das silhuetas e dos marcos
   const far=mix2(B.bg2,B.wall,.38),near=mix2(B.bg2,B.wall,.68);
   midLayer(B.mid,lc,.15,far,1,.8);
   ctx.globalAlpha=GA*.16;ctx.fillStyle=B.bg;ctx.fillRect(-20,-300,W+40,1000);ctx.globalAlpha=GA;
@@ -5549,6 +5558,61 @@ function bgGeneric(lc,i){
   midLayer(B.mid,lc,.38,near,2,1.1);
   if(window.SKKIT)SKKIT.deco(lc);
   partLayer(B.part,lc);
+}
+/* (1.103) tempestade nos mundos de raios: nuvens escuras no alto e, de tempos em tempos, um raio que cai de cima para
+   baixo, com galhos, brilho e pisca-pisca, iluminando as nuvens e o céu. Entre um raio e outro, clarões dentro das nuvens.
+   Tudo é desenhado no fundo (não muda colisão). Efeitos reduzidos: sem clarão no céu. Qualidade leve: menos galhos e clarões. */
+const STORM={key:'',cl:null,sl:-1,path:null};
+// 3 nuvens de tempestade (escura e acesa), pintadas uma vez por mundo: bolinhas sobrepostas, topo claro, base reta e escura
+function stormClouds(B){
+  const key=B.bg2+B.wall+B.edge;if(STORM.key===key)return STORM;STORM.key=key;STORM.sl=-1;
+  const base=mix2(B.bg2,B.wall,.5),dk=shade(base,-.35),hi=mix2(base,'#dfe8ff',.28);
+  STORM.cl=[0,1,2].map(v=>{const w=260+v*60,h=120,n=7+v*2;
+    const pts=[];for(let j=0;j<n;j++){const u=j/(n-1),r=(24+Math.sin(u*Math.PI)*24)*(.85+h01(v*9+j*1.7)*.3);pts.push([30+u*(w-60),h-34-Math.sin(u*Math.PI)*24-h01(v*3+j)*8,r])}
+    for(let j=0;j<n-1;j++){const u=(j+.5)/(n-1);pts.push([30+u*(w-60),h-26,20+Math.sin(u*Math.PI)*10])} // base mais cheia e reta
+    const mk=lit=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.filter='blur(4px)';
+      // massa única (bolinhas da mesma cor, sem brilho próprio) e depois a luz de cima para baixo: nuvem macia, não bolas
+      g.fillStyle=lit?'rgba(215,228,255,.62)':base;g.beginPath();for(const [x,y,r] of pts){g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2)}g.fill();
+      g.filter='none';g.globalCompositeOperation='source-atop';
+      const lg=g.createLinearGradient(0,0,0,h);
+      if(lit){lg.addColorStop(0,'rgba(255,255,255,.25)');lg.addColorStop(1,'rgba(150,175,255,.05)')}
+      else{lg.addColorStop(0,rgba(hi,.55));lg.addColorStop(.5,rgba(base,0));lg.addColorStop(1,rgba(dk,.8))}
+      g.fillStyle=lg;g.fillRect(0,0,w,h);return c};
+    return{w,h,d:mk(false),l:mk(true)}});
+  return STORM}
+function stormBolt(sl,bx,y0,lite){
+  if(STORM.sl===sl)return STORM.path;STORM.sl=sl;
+  const y1=BOT-30-h01(sl*2.9)*80,n=18,main=[[bx,y0]];let x=bx;
+  for(let j=1;j<=n;j++){x+=(h01(sl*13.1+j*1.7)-.5)*30;main.push([x,y0+(y1-y0)*j/n])}
+  const br=[],nb=lite?1:3;
+  for(let b=0;b<nb;b++){const j0=2+Math.floor(h01(sl*4.3+b*9.1)*(n-7)),dir=h01(sl*6.1+b*2.2)<.5?-1:1,len=3+Math.floor(h01(sl+b*5.5)*4);
+    let [bx2,by2]=main[j0];const pts=[[bx2,by2]];
+    for(let j=1;j<=len;j++){bx2+=dir*(7+h01(sl*7+b*3+j)*15);by2+=12+h01(sl*9+b+j*2)*10;pts.push([bx2,by2])}br.push(pts)}
+  return STORM.path={main,br}}
+// tempo do relâmpago: um a cada ~2,6 s (quase sempre), começando num momento sorteado; pisca duas vezes e apaga
+function stormT(){const per=2.6,sl=Math.floor(tmG/per),t=tmG-sl*per-h01(sl*3.1)*1.1,hit=h01(sl*7.3+1)>.15&&t>=0&&t<.55;
+  return{sl,f:!hit?0:t<.05?1:t<.1?.2:t<.16?.95:t<.2?.35:Math.max(0,1-(t-.2)/.35)}}
+function stormSpots(lc,fn){const off=lc*.12,sp=300;for(let i=Math.floor(off/sp)-1;i<Math.floor((off+W)/sp)+2;i++){if(h01(i*4.7+1)<.2)continue;
+  const v=STORM.cl[Math.floor(h01(i*2.3)*3)],s=.85+h01(i*6.1)*.35,x=i*sp-off+h01(i*1.3)*90,y=TOP-62+h01(i*2.1+5)*26+Math.sin(tmG*.35+i)*3;fn(v,x,y,s,i)}}
+// fase 0 (antes das silhuetas e marcos): nuvens; fase 1 (depois da névoa do fundo): clarões nas nuvens, no céu e o raio
+function stormLayer(lc,B,ph){
+  const lite=fxLite(),ga=ctx.globalAlpha;stormClouds(B);const T=stormT();
+  if(!ph){stormSpots(lc,(v,x,y,s)=>ctx.drawImage(v.d,x-v.w*s/2,y,v.w*s,v.h*s));return}
+  // o raio sai de baixo de uma das nuvens que estão na tela
+  if(T.f>0){const vis=[];stormSpots(lc,(v,x,y,s)=>{if(x>W*.08&&x<W*.92)vis.push([x,y+v.h*s*.78,v.w*s])});
+    if(vis.length){const c=vis[Math.floor(h01(T.sl*5.7+2)*vis.length)];T.bx=c[0]+(h01(T.sl*8.1)-.5)*c[2]*.3;T.by=c[1]}else{T.bx=W*(.15+.7*h01(T.sl*5.7+2));T.by=TOP}}
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  stormSpots(lc,(v,x,y,s,i)=>{let g=0;if(T.f>0)g=T.f*Math.max(0,1-Math.abs(x-T.bx)/(v.w*s*.85))*.7;
+    if(!lite&&g<.02){const fl=Math.max(0,Math.sin(tmG*8.3+i*4.1))**30;if(fl>.05&&h01(Math.floor(tmG*.8)+i*3.7)>.55)g=fl*.45}
+    if(g>.02){ctx.globalAlpha=ga*g;ctx.drawImage(v.l,x-v.w*s/2,y,v.w*s,v.h*s)}});
+  if(T.f>0){const f=T.f,bx=T.bx,col=mix2(B.edge,'#cfe0ff',.6),P=stormBolt(T.sl,bx,T.by,lite);
+    if(!S.reduce){ctx.globalAlpha=ga*.14*f;ctx.fillStyle=col;ctx.fillRect(-20,-300,W+40,1000)} // clarão no céu
+    {const g=ctx.createRadialGradient(bx,T.by-20,10,bx,T.by-20,240);g.addColorStop(0,'rgba(225,235,255,.45)');g.addColorStop(1,'rgba(150,175,255,0)');ctx.globalAlpha=ga*f;ctx.fillStyle=g;ctx.fillRect(bx-250,T.by-270,500,500)}
+    const line=(pts,w)=>{ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let j=1;j<pts.length;j++)ctx.lineTo(pts[j][0],pts[j][1]);ctx.stroke()};
+    ctx.lineJoin='round';ctx.lineCap='round';
+    for(const [w,a,c] of [[lite?9:16,.14,col],[6,.42,col],[2.6,1,'#ffffff']]){ctx.strokeStyle=c;ctx.globalAlpha=ga*f*a;line(P.main,w);for(const b of P.br)line(b,w*.55)}
+    {const e=P.main[P.main.length-1],g=ctx.createRadialGradient(e[0],e[1],2,e[0],e[1],55);g.addColorStop(0,'rgba(235,242,255,.6)');g.addColorStop(1,'rgba(150,175,255,0)');ctx.globalAlpha=ga*f;ctx.fillStyle=g;ctx.fillRect(e[0]-55,e[1]-55,110,110)}}
+  ctx.restore();ctx.globalAlpha=ga;
 }
 /* obstáculos temáticos */
 const SKIN_C={gear:'#ffd24d',jelly:'#ff9de2',yarn:'#ff7ac8',ghost:'#e8ecff',drone:'#3df0ff',shard:'#ffffff',eye:'#6dff8a',donut:'#ff9de2',cube:'#ff4d6d',plasma:'#b26bff',skull:'#ff4d6d',seed:'#9dff6a',bubble:'#bff4ff',drop:'#e8ecff',orb:'#3df0ff',holo:'#3df0ff',ink:'#7a5cff',lava:'#ff6a1a',amber:'#ffb347',ice:'#d8f3ff',rock:'#9a6248',meteor:'#9a6248',junk:'#8a8a7a',crate:'#c98a4a',book:'#c94a4a',wagon:'#ffcc33',piece:'#ffffff',can:'#9ad8ff',pixel:'#9dff6a',pan:'#c9d0ec',pod:'#9dffe0',arm:'#ffcc33',spring:'#ff4d6d',lantern:'#ffb347',bell:'#ffd24d',bellg:'#d8f3ff',fish:'#ff8a3d',needle:'#e8ecff',pend:'#ffd28a'};
