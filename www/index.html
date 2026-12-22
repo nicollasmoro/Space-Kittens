@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.101';
+window.SK_VER='1.102';
 (function(){
   var list=[],box=null;
   function show(){
@@ -491,7 +491,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.101</span>
+      <span class="mn-ver">v1.102</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -1114,7 +1114,7 @@ function gen0(limit){
 }
 
 /* ---------- áudio: efeitos + trilha sonora gerada ---------- */
-let AC=null,MASTER,SFX,MUS,NB;
+let AC=null,MASTER,SFX,MUS,NB,ADMUTE=false;
 function audio(){
   try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
   if(!AC){try{
@@ -1128,14 +1128,26 @@ function audio(){
     NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     loadMeow();startMusic();
   }catch(e){AC=null}}
-  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
+  if(AC&&AC.state==='suspended'&&!ADMUTE)AC.resume().catch(()=>{});
 }
 function unlockAudio(){
   audio();if(!AC)return;
   try{const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}
+  if(ADMUTE)return;
   if(AC.state!=='running')AC.resume().then(()=>{if(!MZ.timer)startMusic()}).catch(()=>{});else if(!MZ.timer)startMusic();
 }
 ['click','touchend','pointerup','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+// (1.102) som do jogo desligado enquanto o vídeo de anúncio passa: o volume geral do jogo desce a zero e o áudio do
+// jogo é pausado; quando o vídeo fecha (com ou sem prêmio, ou se falhar) ele volta. Só mexe no som do próprio jogo:
+// não pede foco de áudio nem pausa outros apps (Spotify, YouTube etc.).
+function adMute(on){
+  ADMUTE=on;if(!AC||!MASTER)return;const g=MASTER.gain,t=AC.currentTime;
+  try{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}catch(e){}
+  if(on){g.linearRampToValueAtTime(0,t+.08);setTimeout(()=>{if(ADMUTE&&AC)AC.suspend().catch(()=>{})},150)}
+  else{const back=()=>{if(ADMUTE)return;const t2=AC.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.linearRampToValueAtTime(1,t2+.5)};
+    if(document.hidden)return void(g.setValueAtTime(1,AC.currentTime));
+    AC.resume().then(back,back)}
+}
 function applyVol(){if(!AC)return;SFX.gain.setTargetAtTime(S.sound?1:0,AC.currentTime,.05);MUS.gain.setTargetAtTime(S.music?.5:0,AC.currentTime,.25)}
 let REV=null,SFXW=null;
 function sfxOut(node,wet){node.connect(SFX);if(SFXW&&wet!==0){const w=AC.createGain();w.gain.value=wet==null?1:wet;node.connect(w);w.connect(SFXW)}}
@@ -1715,7 +1727,9 @@ function updShopBtns(){const on=shopOn();document.querySelectorAll('.shopBtn').f
    (true = o jogador viu o vídeo até o fim e ganha a recompensa). Sem isso os botões ficam escondidos e o jogo funciona igual.
    locais: 'continue' → 1ª "mais uma chance" grátis por vídeo (uma por corrida) · 'double' → dobrar as fagulhas no fim da corrida */
 const ADS={ready(p){if(noAds())return true;try{return !!(window.SKAds&&window.SKAds.ready(p))}catch(e){return false}},
-  show(p){if(noAds())return Promise.resolve(true);try{return window.SKAds?Promise.resolve(window.SKAds.show(p)).then(Boolean,()=>false):Promise.resolve(false)}catch(e){return Promise.resolve(false)}}};
+  show(p){if(noAds())return Promise.resolve(true);adMute(true);let pr;
+    try{pr=window.SKAds?Promise.resolve(window.SKAds.show(p)).then(Boolean,()=>false):Promise.resolve(false)}catch(e){pr=Promise.resolve(false)}
+    return pr.then(v=>{adMute(false);return v})}};
 let adBusy=false,adContUsed=0,lastEarn=0;
 // vídeos para continuar: no máximo 2 por corrida e 10 por dia
 const AD_RUN=2,AD_DAY=10;
@@ -6093,7 +6107,7 @@ function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(
 function resume(){if(boostAsk)return;if(isPortrait()){checkRot();return}state='play';showOnly();last=performance.now()}
 $('pauseBtn').addEventListener('click',pause);
 $('endRun').addEventListener('click',()=>{endRun(false)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();if(AC){if(document.hidden)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();if(AC){if(document.hidden)AC.suspend().catch(()=>{});else if(!ADMUTE)AC.resume().catch(()=>{})}});
 
 /* ---------- ajustes ---------- */
 const panel=$('panel');
