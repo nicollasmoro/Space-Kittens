@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.102';
+window.SK_VER='1.103';
 (function(){
   var list=[],box=null;
   function show(){
@@ -492,7 +492,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.102</span>
+      <span class="mn-ver">v1.103</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -5694,7 +5694,50 @@ function drawMine(m,tm){
   ctx.restore();const bl=Math.floor(tm*(m.act?8:2))%2;ctx.fillStyle=bl?'#ff4d6d':'#6a2030';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();if(bl){ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
   ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(x-4,y-4,2.2,0,Math.PI*2);ctx.fill();
 }
+/* (1.103) buraco negro com vórtice animado: o fundo atrás dele é sugado e torcido (lente que gira, como no buraco de
+   minhoca), braços de gás em espiral correndo para dentro até onde ele puxa o gatinho, o disco desenhado girando em
+   duas camadas (uma mais rápida, como um redemoinho), anel de luz pulsando em volta do centro escuro e faíscas
+   que espiralam e somem no meio. Sem shadowBlur nem getImageData. */
 function drawHole(q,tm){
+  const x=q.cx,y=q.cy,ph=q.ph||0,lite=S.reduce||fxLite(),BH=window.SKKIT&&SKKIT.art('comum-buraco-negro');
+  if(!BH){drawHoleOld(q,tm);return}
+  ctx.save();
+  // brilho largo: mostra até onde ele puxa
+  let g=ctx.createRadialGradient(x,y,14,x,y,150);g.addColorStop(0,'rgba(178,107,255,.38)');g.addColorStop(.45,'rgba(110,50,190,.16)');g.addColorStop(1,'rgba(90,40,160,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,150,0,Math.PI*2);ctx.fill();
+  // lente: o fundo de baixa resolução, ampliado e girando dentro do vórtice (só na tela do jogo)
+  if(!S.contrast&&!lite&&ctx.canvas===cv&&bgc.width){
+    const m=ctx.getTransform(),pp=m.transformPoint(new DOMPoint(x,y)),sc=m.a,kx=bgc.width/cv.width,R=74*sc;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.arc(pp.x,pp.y,R,0,Math.PI*2);ctx.clip();
+    ctx.translate(pp.x,pp.y);ctx.rotate(-tm*1.4+ph);ctx.scale(1.9,1.9);
+    ctx.drawImage(bgc,0,0,bgc.width,bgc.height,-pp.x,-pp.y,bgc.width/kx,bgc.height/kx);
+    ctx.setTransform(1,0,0,1,0,0);const lg=ctx.createRadialGradient(pp.x,pp.y,0,pp.x,pp.y,R);lg.addColorStop(0,'rgba(10,0,24,.85)');lg.addColorStop(.6,'rgba(40,10,80,.35)');lg.addColorStop(1,'rgba(40,10,80,0)');
+    ctx.fillStyle=lg;ctx.fillRect(pp.x-R,pp.y-R,R*2,R*2);ctx.restore();
+  }
+  ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+  // braços de gás em espiral, correndo para o centro
+  const arms=lite?4:7;
+  for(let k=0;k<arms;k++){const a0=-tm*2.1+k/arms*Math.PI*2+ph,c=k%3===0?'255,190,120':k%3===1?'255,110,210':'170,130,255';
+    for(let j=0;j<16;j++){const f0=j/16,f1=(j+1)/16,r0=150*(1-f0)+14,r1=150*(1-f1)+14,a=a0+f0*4.6,b=a0+f1*4.6;
+      ctx.strokeStyle='rgba('+c+','+(.08+f0*.5).toFixed(3)+')';ctx.lineWidth=1+f0*3.5;ctx.beginPath();
+      ctx.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0*.86);ctx.lineTo(x+Math.cos(b)*r1,y+Math.sin(b)*r1*.86);ctx.stroke()}}
+  // disco desenhado: camada larga e lenta por trás, camada rápida por cima
+  ctx.save();ctx.translate(x,y);ctx.rotate(-tm*.9+ph);ctx.globalAlpha=.45;const s0=150*(1+.04*Math.sin(tm*2.2));ctx.drawImage(BH,-s0/2,-s0/2,s0,s0);ctx.restore();
+  ctx.globalCompositeOperation='source-over';
+  ctx.save();ctx.translate(x,y);ctx.rotate(-tm*2.6+ph);const s1=100*(1+.05*Math.sin(tm*3.3));ctx.drawImage(BH,-s1/2,-s1/2,s1,s1);ctx.restore();
+  // centro escuro pulsando e anel de luz
+  const pu=1+.08*Math.sin(tm*5+ph),cr=15*pu;
+  g=ctx.createRadialGradient(x,y,0,x,y,cr*1.6);g.addColorStop(0,'#000000');g.addColorStop(.62,'#000000');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,cr*1.6,0,Math.PI*2);ctx.fill();
+  ctx.globalCompositeOperation='lighter';
+  ctx.strokeStyle='rgba(255,215,160,'+(.7+.25*Math.sin(tm*7)).toFixed(2)+')';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(x,y,cr+1.5,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(200,140,255,.35)';ctx.lineWidth=7;ctx.beginPath();ctx.arc(x,y,cr+3,0,Math.PI*2);ctx.stroke();
+  // faíscas sugadas: espiralam para dentro, aceleram e somem no centro
+  const np=lite?12:26;
+  for(let i=0;i<np;i++){const t=(tm*.55+h01(i*3.7+ph))%1,r=140*(1-t)*(1-t)+cr,a=h01(i+5)*Math.PI*2-tm*1.5-t*6,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.86,al=Math.min(1,t*3)*(1-t*.6);
+    ctx.fillStyle='rgba(255,'+(200+Math.round(55*t))+','+(160+Math.round(80*t))+','+al.toFixed(2)+')';const sz=1.2+t*1.8;ctx.fillRect(px-sz/2,py-sz/2,sz,sz)}
+  ctx.restore();
+}
+function drawHoleOld(q,tm){ // desenho antigo, enquanto a peça não carregou ou no alto contraste
   const x=q.cx,y=q.cy;ctx.save();
   const halo=ctx.createRadialGradient(x,y,10,x,y,95);halo.addColorStop(0,'rgba(178,107,255,.35)');halo.addColorStop(.5,'rgba(90,40,160,.12)');halo.addColorStop(1,'rgba(90,40,160,0)');ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,95,0,Math.PI*2);ctx.fill();
   // (1.103) buraco negro desenhado (pacote Comuns), girando; o halo e as partículas sugadas continuam
