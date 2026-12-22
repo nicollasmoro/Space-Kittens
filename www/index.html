@@ -3887,14 +3887,12 @@ function contactShadow(x,yS,d,w){if(d>320)return;const a=.42*(1-d/320),f=1-d/640
 // raça: base, claro, padrão (p), segunda cor (p2), focinho, orelha interna, nariz, olho, tipo de orelha, padrão, pelagem fofa
 const BREEDS=[
  {id:'orange',name:TX('Laranja Rajado',"Orange Tabby"),price:0,base:'#f0913f',lt:'#ffcb8e',p:'#c4621f',mz:'#fff1e0',ie:'#ffa3b5',nose:'#ff7a9a',eye:'#7a4a1a',ear:'n',pat:'stripes'},
- {id:'mine',name:'Eclipse',fur:'long',face:'round',price:0,base:'#1e1b22',lt:'#3a3542',p:'#f6f6f8',p2:'#1e1b22',mz:'#f6f6f8',ie:'#e8a0b4',nose:'#2a2228',eye:'#c4bf3a',ear:'n',pat:'bicolor',fluff:2,ruff:'#f6f6f8',tailw:5.2,mzspot:1},
+ {id:'phoebe',head:'phoebe',name:TX('Cometa',"Comet"),price:350,base:'#24202b',lt:'#4a4458',p:'#f7f4f8',mz:'#f7f4f8',ie:'#ff8f9e',nose:'#ff7a8e',eye:'#a6c23c',ear:'n',pat:'tux'},
+ {id:'tita',head:'tita',fur:'long',tailw:5.6,name:TX('Nebulosa',"Nebula"),price:450,base:'#24202b',lt:'#4a4458',p:'#f7f4f8',p2:'#24202b',mz:'#f7f4f8',ie:'#e8a0b4',nose:'#2c2530',eye:'#b3c03a',ear:'n',pat:'bicolor',fluff:2,ruff:'#f7f4f8',mzspot:1},
  {id:'black',name:TX('Pretinho',"Little Black Cat"),price:150,base:'#2b2733',lt:'#4a4458',p:'#1a1720',mz:'#3d3848',ie:'#c98aa0',nose:'#4a3040',eye:'#c9d93a',ear:'n',pat:'none'},
  {id:'white',face:'round',name:TX('Branquinho',"Snowy"),price:150,base:'#e9ecf4',lt:'#ffffff',p:'#d0d4e0',mz:'#ffffff',ie:'#ffb3c6',nose:'#ff8aa8',eye:'#4aa8ff',ear:'n',pat:'none'},
  {id:'russian',face:'wedge',name:TX('Azul Russo',"Russian Blue"),price:200,base:'#7d879c',lt:'#a8b1c6',p:'#5f6880',mz:'#a8b1c6',ie:'#c9a0b0',nose:'#5a5a6a',eye:'#3ad98a',ear:'n',pat:'none'},
  {id:'gtabby',name:TX('Rajado Cinza',"Gray Tabby"),price:200,base:'#9a9aa0',lt:'#c8c8cc',p:'#4a4a52',mz:'#ececf0',ie:'#e0a8b8',nose:'#c97a8a',eye:'#8ad94a',ear:'n',pat:'stripes'},
- {id:'tux',name:TX('Frajola',"Tuxedo"),price:250,base:'#26222c',lt:'#45404f',p:'#ffffff',mz:'#ffffff',ie:'#e8a0b4',nose:'#ff8aa8',eye:'#8ad94a',ear:'n',pat:'tux'},
- {id:'phoebe',head:'phoebe',name:TX('Cometa',"Comet"),price:350,base:'#24202b',lt:'#4a4458',p:'#f7f4f8',mz:'#f7f4f8',ie:'#ff8f9e',nose:'#ff7a8e',eye:'#a6c23c',ear:'n',pat:'tux'},
- {id:'tita',head:'tita',fur:'long',tailw:5.6,name:TX('Nebulosa',"Nebula"),price:450,base:'#24202b',lt:'#4a4458',p:'#f7f4f8',p2:'#24202b',mz:'#f7f4f8',ie:'#e8a0b4',nose:'#2c2530',eye:'#b3c03a',ear:'n',pat:'bicolor',fluff:2,ruff:'#f7f4f8',mzspot:1},
  {id:'ginger',name:TX('Laranja e Branco',"Orange and White"),price:250,base:'#f0913f',lt:'#ffcb8e',p:'#ffffff',mz:'#ffffff',ie:'#ffa3b5',nose:'#ff8aa8',eye:'#d9a03a',ear:'n',pat:'tux'},
  {id:'siamese',face:'wedge',name:TX('Siamês',"Siamese"),price:300,base:'#f3e4cc',lt:'#fff6e6',p:'#4a3426',mz:'#6a4a36',ie:'#8a6a5a',nose:'#3a2a20',eye:'#3a9aff',ear:'n',pat:'points'},
  {id:'calico',name:TX('Tricolor',"Calico"),price:300,base:'#f6f1ea',lt:'#ffffff',p:'#e8893a',p2:'#2b2733',mz:'#ffffff',ie:'#ffa3b5',nose:'#ff8aa8',eye:'#d9a03a',ear:'n',pat:'patches'},
@@ -3936,7 +3934,13 @@ const HELMS=[
 const CAT_SETS={b:BREEDS,s:SUITS,h:HELMS,t:null,c:null};
 let owned=Object.assign({b:['orange'],s:['classic'],h:['bubble'],t:['jet','none'],c:['cyan']},store.get('owned',{})),look=Object.assign({b:'orange',s:'classic',h:'bubble',t:'jet',c:'cyan'},store.get('look',{}));
 const mkLook=l=>({b:BREEDS.find(q=>q.id===l.b)||BREEDS[0],s:SUITS.find(q=>q.id===l.s)||SUITS[0],h:(HELMS.find(q=>q.id===l.h)||HELMS[0]).id,t:l.t||'jet',c:l.c||'cyan'});
-safe(()=>{if(!owned.b.includes('mine')){owned.b.push('mine');if(look.b==='orange')look.b='mine';store.set('owned',owned);store.set('look',look)}},'coleção');
+// 1.103: Eclipse e Frajola saíram da coleção (Cometa e Nebulosa no lugar). Só o Laranja Rajado vem liberado no início.
+// Quem tinha uma delas volta para o Laranja Rajado; quem comprou a Frajola recebe as 250 faíscas de volta (uma vez).
+safe(()=>{const ok=new Set(BREEDS.map(q=>q.id));let ch=false;
+  if(!store.get('racas1103',0)){if(owned.b.includes('tux')){totalSparks+=250;store.set('sparks',totalSparks)}store.set('racas1103',1)}
+  const nb=owned.b.filter(i=>ok.has(i));if(!nb.includes('orange'))nb.unshift('orange');if(nb.length!==owned.b.length||nb.some((x,i)=>x!==owned.b[i])){owned.b=nb;ch=true}
+  if(!owned.b.includes(look.b)){look.b='orange';ch=true}
+  if(ch){store.set('owned',owned);store.set('look',look)}},'coleção');
 let LOOK=mkLook(look);
 const isDark=c=>{const v=parseC(c);return v[0]*.3+v[1]*.59+v[2]*.11<110};
 
