@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.107';
+window.SK_VER='1.108';
 (function(){
   var list=[],box=null;
   function show(){
@@ -495,7 +495,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.107</span>
+      <span class="mn-ver">v1.108</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -602,7 +602,8 @@ const $=id=>document.getElementById(id);
 // (1.09) as duas telas de desenho são opacas (o fundo é pintado inteiro a cada quadro); avisar isso ao navegador poupa trabalho do celular para juntar a imagem
 const cv=$('c');let ctx=cv.getContext('2d',{alpha:false});
 const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d',{alpha:false});let bpr=.5,autoLvl=0,perfAcc=0,perfN=0;
-const H=400,TOP=40,BOT=360,BR=12,M=20,BIO_LEN=800*M;
+// (1.108) gatinho 40% maior: desenho x1,4 e colisão 12→16 (cresce um pouco menos, continua com folga)
+const H=400,TOP=40,BOT=360,BR=16,CATK=1.4,BRX=2*(BR-12),M=20,BIO_LEN=800*M;
 
 /* ---------- armazenamento ---------- */
 // save tolerante: se um valor salvo por uma versão antiga vier vazio ou de outro tipo, usa o padrão em vez de quebrar
@@ -976,7 +977,7 @@ function genL(lv,limit){
     const wI=Math.floor(x/BIO_LEN),wS=wI*BIO_LEN;
     if(!(wI in L0.brFr))L0.brFr[wI]=R()<.8?.3+R()*.15:9;
     if(!L0.brDone.has(wI)&&x>wS+BIO_LEN*L0.brFr[wI]&&x<wS+BIO_LEN*(L0.brFr[wI]+.15)){L0.brDone.add(wI);const bx=x+baseSpeed(x)*.9+320;if(canBranch(wI,bx)&&!connHit(bx-320,bx+2900)){const b=genBranch(bx,wI,sk);x=b.x1+60;last='any';continue}}
-    const diff=Math.min(1,effM(x)/3000),sp=baseSpeed(x),g=Math.min(genG(x),genG(x+600)),hg=floorY(x)-ceilY(x),cross=sp*Math.sqrt(2*Math.max(60,hg-2*BR)/g),margin=Math.max(55,170-100*diff);
+    const diff=Math.min(1,effM(x)/3000),sp=baseSpeed(x),g=Math.min(genG(x),genG(x+600)),hg=floorY(x)-ceilY(x),cross=sp*Math.sqrt(2*Math.max(60,hg-2*BR)/g),margin=Math.max(55,170-100*diff)+BRX;
     const gap=req=>last===null?0:(req==='any'||last==='any')?cross+margin+R()*50:req===last?50+R()*70:cross+margin+20+R()*60;
     // (1.092) o subsolo é mais difícil, então paga mais: trilhas de faíscas próprias ('wave') e faíscas depois de todo espinho
     const r=R(),dlv=hzAt(x)-1;let kind=lv===1?(r<.34?'sp':r<.56?'saw':r<.76?'pad':r<.9?'tramp':'wave'):(r<.27?'sp':r<.52?'drop':r<.75?'zig':r<.87?'saw':'wave');
@@ -1012,7 +1013,7 @@ function genLevel(s,lv){
   const sideR=()=>R()<.5?'floor':'ceil',opp=d=>d==='floor'?'ceil':'floor',rq=d=>d==='floor'?'top':'bot';
   const spk=(sx,sd)=>sparks.push({x:sx,y:sd==='floor'?floorY(sx)-BR:ceilY(sx)+BR,got:false});
   while(x<end){
-    const diff=Math.min(1,effM(x)/3000),sp=baseSpeed(x),g=Math.min(genG(x),genG(x+600)),hg=floorY(x)-ceilY(x),cross=sp*Math.sqrt(2*Math.max(60,hg-2*BR)/g),margin=Math.max(55,170-100*diff);
+    const diff=Math.min(1,effM(x)/3000),sp=baseSpeed(x),g=Math.min(genG(x),genG(x+600)),hg=floorY(x)-ceilY(x),cross=sp*Math.sqrt(2*Math.max(60,hg-2*BR)/g),margin=Math.max(55,170-100*diff)+BRX;
     const gap=req=>last===null?0:(req==='any'||last==='any')?cross+margin+R()*50:req===last?50+R()*70:cross+margin+20+R()*60;
     const r=R();const kind=lv===1?(r<.34?'sp':r<.56?'saw':r<.76?'pad':r<.9?'tramp':'wave'):(r<.3?'sp':r<.6?'drop':r<.86?'zig':'saw');
     if(kind==='sp'||kind==='zig'){const n=kind==='zig'?3+Math.floor(R()*3):1;let sd=sideR();
@@ -1044,7 +1045,7 @@ function gen0(limit){
     const sp=baseSpeed(x)*(windAt(x)||windAt(x+800)?1.5:1)*(m.sw?1+m.sw.a:1);
     const g=Math.min(genG(x),genG(x+600));
     const cross=sp*Math.sqrt(2*(BOT-TOP-2*BR)/g);
-    const dl=dangerAt(x),hz=hzAt(x),HP=hzP(hz),margin=Math.max(45,200-130*diff-(dl>=3?18*(dl-2):0)-2.5*HP.narrow);
+    const dl=dangerAt(x),hz=hzAt(x),HP=hzP(hz),margin=Math.max(45,200-130*diff-(dl>=3?18*(dl-2):0)-2.5*HP.narrow)+BRX;
     if(effM(x)>300&&lastReq&&R()<.16+.1*diff+(HARD?.24:0)+.012*HP.chunk&&genChunk(x,cross,margin,diff,dl))continue;
     let type='spike',side=R()<.5?'floor':'ceil';
     const r1=R();
@@ -1319,8 +1320,8 @@ let missiles=[],missileT=8,blackT=30,blackOn=0,blackA=0,curDanger=0,maxDanger=0;
 let BOOST=null,boostAsk=false,boostAskAt=0;const BOOST_COST=100,BOOST_REC=5000;
 // poderes novos (1.06) e contadores das missões
 let ghostT=0,mirrorT=0,bhT=0,feverT=0,giantT=0,rainT=0,rainCd=0,rainM=[],nineLife=0,nineSpawned=false,warpQ=0,puGot=0,smashRun=0,riskyRun=0,bossRun=0,flipNH=0,flipNHMax=0,lastShield=0,invUsed=0;
-const GIANT_R=19;
-let secondUsed=false,scN=0,scT=0,SUCK0x=0,SUCK=null,laserT=0,fireCd=0,shots=[],miniT=0,doubleT=0,catScale=1,starT=0,starNote=0,starNoteT=0,warpT=0;
+const GIANT_R=25;
+let secondUsed=false,scN=0,scT=0,SUCK0x=0,SUCK=null,laserT=0,fireCd=0,shots=[],miniT=0,doubleT=0,catScale=CATK,starT=0,starNote=0,starNoteT=0,warpT=0;
 let W=700,scale=1,dpr=1,offY=0,offX=0,PORT=false;
 // transformação base: horizontal normal ou girada 90° (celular em pé: o gatinho corre para cima)
 function baseT(kk,pr,sx,sy){if(PORT)ctx.setTransform(0,-kk,kk,0,offX*pr+sx,W*kk+sy);else ctx.setTransform(kk,0,0,kk,sx,offY*pr+sy)}
@@ -1425,7 +1426,7 @@ function start(){
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
   shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
-  secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=1;starT=0;warpT=0;
+  secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=CATK;starT=0;warpT=0;
   ARENA=null;VOFF=0;dOff=0;bossIntro=null;curBiome=worldAt(ball.x);maxBiome=linWorld(ball.x);nextMile=Math.floor((HARD?ball.x-runStart:ball.x)/M/100)*100+100;if(ball.x>0)ghost=null;
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
   missiles=[];missileT=8;blackT=28;blackOn=0;blackA=0;curDanger=dangerAt(ball.x);maxDanger=curDanger;curHz=hzAt(ball.x);updDanger();
@@ -3264,7 +3265,7 @@ function bonPortal(b){
   return null}
 let BPORT=null;
 function bCat(x,y,rot,sy,tm,mood){const P=BPORT;if(P)portSwirl(x,y,48*P.p,tm,P.p);if(P&&P.s<=.02)return;
-  ctx.save();ctx.translate(x,y);ctx.rotate((rot||0)+(P?P.r:0));if(P)ctx.scale(P.s,P.s);ctx.scale(1+squash,1-squash);drawCat(0,0,{big:1,sy:sy||1,tilt:0,t:tm,grounded:true,mood:mood||'focus',flame:0});ctx.restore()}
+  ctx.save();ctx.translate(x,y);ctx.rotate((rot||0)+(P?P.r:0));if(P)ctx.scale(P.s,P.s);const bk=BON&&BON.k==='orbita'?1.15:CATK;ctx.scale((1+squash)*bk,(1-squash)*bk);drawCat(0,0,{big:1,sy:sy||1,tilt:0,t:tm,grounded:true,mood:mood||'focus',flame:0});ctx.restore()}
 function bSpk(x,y,tm){const sp=sparkSpr(),p=1+Math.sin(tm*8+x)*.12;ctx.save();ctx.translate(x,y);ctx.scale(p,p);ctx.drawImage(sp,-14,-14,28,28);ctx.restore()}
 function bTri(x,base,w,hgt,dir,c,glow){ctx.beginPath();for(let i=0;i<w/18;i++){const a=x+i*18;ctx.moveTo(a,base);ctx.lineTo(a+9,base+dir*hgt);ctx.lineTo(a+18,base)}ctx.closePath();ctx.fillStyle=c;ctx.fill();if(glow){ctx.strokeStyle=glow;ctx.lineWidth=1.6;ctx.stroke()}}
 function bonusHUD(b,tm){
@@ -4150,11 +4151,20 @@ function mipOf(src,sx,sy,sw,sh,key,lv){
     if(!nx){nx=document.createElement('canvas');nx.width=Math.ceil(nw)+1;nx.height=Math.ceil(nh)+1;const x=nx.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,cx,cy,cw,ch,0,0,nw,nh);M.set(pk,nx)}
     cur=nx;cx=0;cy=0;cw=nw;ch=nh}
   return [cur,cw,ch]}
+// (1.108) rosto mais nítido: além das metades, guarda uma cópia já no tamanho quase exato da tela (degraus de ~9%, 2^(1/8)),
+// feita a partir da metade mais próxima com suavização alta. Assim o desenho final reduz no máximo ~9% com o filtro simples,
+// e os traços finos do rosto (olhos, bigodes, contorno) não ficam serrilhados. Cada tamanho é feito uma vez só e guardado.
+function fitOf(src,sx,sy,sw,sh,key,k){
+  let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}const fk=key+'#'+k;let c=M.get(fk);
+  if(!c){const sc=Math.pow(2,-k/8),lv=Math.floor(k/8),q=lv?mipOf(src,sx,sy,sw,sh,key,lv):[src,sw,sh],qx=lv?0:sx,qy=lv?0:sy;
+    c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(sw*sc))+1;c.height=Math.max(1,Math.ceil(sh*sc))+1;
+    const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(q[0],qx,qy,q[1],q[2],0,0,sw*sc,sh*sc);M.set(fk,c)}
+  return c}
 function drawSm(src,sx,sy,sw,sh,dx,dy,dw,dh,key){
   const m=ctx.getTransform(),f=Math.hypot(m.a,m.b)*dw/sw;
-  if(f>=.7){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}
-  const lv=Math.min(5,Math.floor(Math.log2(1/f)+.15)),q=mipOf(src,sx,sy,sw,sh,key,lv);
-  ctx.drawImage(q[0],0,0,q[1],q[2],dx,dy,dw,dh)}
+  if(f>=.92){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}
+  const k=Math.min(48,Math.floor(-8*Math.log2(f))),sc=Math.pow(2,-k/8),c=fitOf(src,sx,sy,sw,sh,key,k);
+  ctx.drawImage(c,0,0,sw*sc,sh*sc,dx,dy,dw,dh)}
 function catSpr(img,n,x,y){const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px;
   if(img.fn){const c=layerRect(img,n);drawSm(c,0,0,r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k,'L')}
   else drawSm(img,r[0],r[1],r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k,n)}
@@ -6224,7 +6234,7 @@ function render(){
     if(!art){ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.ellipse(p.x-6,y-8,4,2.2,-.6,0,Math.PI*2);ctx.fill()}
   }
   // fantasma do recorde (gatinho translúcido)
-  if(S.ghost&&ghost&&runStart===0&&state!=='menu'){const i=Math.floor(gameT*30)*2;if(i+1<ghost.length){const gx=ghost[i],gy=ghost[i+1];if(gx>L&&gx<Rr)drawCat(gx,gy,{port:PORT?1:0,sx:PORT?(gy<(floorY(gx)+ceilY(gx))/2?1:-1):1,sy:PORT?1:(gy<(floorY(gx)+ceilY(gx))/2?-1:1),t:gameT,grounded:gy>floorY(gx)-BR-2||gy<ceilY(gx)+BR+2,mood:'normal',alpha:.28})}}
+  if(S.ghost&&ghost&&runStart===0&&state!=='menu'){const i=Math.floor(gameT*30)*2;if(i+1<ghost.length){const gx=ghost[i],gy=ghost[i+1];if(gx>L&&gx<Rr){ctx.save();ctx.translate(gx,gy);ctx.scale(CATK,CATK);drawCat(0,0,{port:PORT?1:0,sx:PORT?(gy<(floorY(gx)+ceilY(gx))/2?1:-1):1,sy:PORT?1:(gy<(floorY(gx)+ceilY(gx))/2?-1:1),t:gameT,grounded:gy>floorY(gx)-BR-2||gy<ceilY(gx)+BR+2,mood:'normal',alpha:.28});ctx.restore()}}}
   if(showCat){
     const comet=cometT>0,hot=combo>=3,star=starT>0;
     const tc=star?'hsl('+Math.floor(tm*400%360)+',100%,65%)':comet?'#ff8a3d':hot?'#ffd84d':'#7cf7ff';
@@ -6234,8 +6244,8 @@ function render(){
       ctx.globalAlpha=1;
     }
     if(state!=='menu')drawBoostFX(catX,catY,tm);
-    if(star&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,44);ag.addColorStop(0,'rgba(255,255,255,.7)');ag.addColorStop(.5,'hsla('+Math.floor(tm*400%360)+',100%,65%,.45)');ag.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,44,0,Math.PI*2);ctx.fill()}
-    if(comet&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,34);ag.addColorStop(0,'rgba(255,200,80,.55)');ag.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,34,0,Math.PI*2);ctx.fill()}
+    if(star&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,44*catScale);ag.addColorStop(0,'rgba(255,255,255,.7)');ag.addColorStop(.5,'hsla('+Math.floor(tm*400%360)+',100%,65%,.45)');ag.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,44*catScale,0,Math.PI*2);ctx.fill()}
+    if(comet&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,34*catScale);ag.addColorStop(0,'rgba(255,200,80,.55)');ag.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,34*catScale,0,Math.PI*2);ctx.fill()}
     const cbr=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,grounded=state==='menu'||Math.abs(catY-(cfy-cbr))<1.5||Math.abs(catY-(ccy+cbr))<1.5;
     if(state!=='menu'&&bhT>0)drawBhole(catX,catY);
     // (1.102) saída do portal na volta da fase bônus
@@ -6251,11 +6261,11 @@ function render(){
     }
     // gatinho espelho: o reflexo no lado oposto do túnel
     if(state!=='menu'&&mirrorT>0&&ball&&!SUCK&&!(mirrorT<2&&Math.floor(gameT*10)%2)){const my=mirY();
-      if(!S.contrast){ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(catX,my,0,catX,my,46);lg.addColorStop(0,'rgba(255,157,245,.35)');lg.addColorStop(1,'rgba(255,157,245,0)');ctx.fillStyle=lg;ctx.fillRect(catX-46,my-46,92,92);ctx.globalCompositeOperation='source-over'}
+      if(!S.contrast){ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(catX,my,0,catX,my,46*catScale);lg.addColorStop(0,'rgba(255,157,245,.35)');lg.addColorStop(1,'rgba(255,157,245,0)');ctx.fillStyle=lg;ctx.fillRect(catX-46*catScale,my-46*catScale,92*catScale,92*catScale);ctx.globalCompositeOperation='source-over'}
       ctx.save();ctx.translate(catX,my);ctx.scale(catScale,catScale);
       drawCat(0,0,PORT?{big:1,port:1,sy:1,sx:catFlip,tilt:0,t:tm,grounded:true,mood:'happy',flame:0,glow:'#ff9df5',alpha:.88}:{big:1,sy:-catFlip,tilt:-catTilt,t:tm,grounded:true,mood:'happy',flame:0,glow:'#ff9df5',alpha:.88});
       ctx.restore()}
-    if(state!=='menu'&&SKV.drone){const dx=catX-24,dy=catY-30*(ball?ball.dir:1)+Math.sin(tm*5)*3;ctx.fillStyle='#9aa3c7';ctx.beginPath();ctx.ellipse(dx,dy,9,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8ecff';ctx.beginPath();ctx.ellipse(dx-2,dy-2,5,2.5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c9d0ec';ctx.lineWidth=1.5;const pw=Math.abs(Math.sin(tm*40))*9;ctx.beginPath();ctx.moveTo(dx-pw,dy-8);ctx.lineTo(dx+pw,dy-8);ctx.stroke();ctx.fillStyle='#7cf7ff';ctx.beginPath();ctx.arc(dx+5,dy,2,0,Math.PI*2);ctx.fill()}
+    if(state!=='menu'&&SKV.drone){const dx=catX-24*catScale,dy=catY-30*catScale*(ball?ball.dir:1)+Math.sin(tm*5)*3;ctx.fillStyle='#9aa3c7';ctx.beginPath();ctx.ellipse(dx,dy,9,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8ecff';ctx.beginPath();ctx.ellipse(dx-2,dy-2,5,2.5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c9d0ec';ctx.lineWidth=1.5;const pw=Math.abs(Math.sin(tm*40))*9;ctx.beginPath();ctx.moveTo(dx-pw,dy-8);ctx.lineTo(dx+pw,dy-8);ctx.stroke();ctx.fillStyle='#7cf7ff';ctx.beginPath();ctx.arc(dx+5,dy,2,0,Math.PI*2);ctx.fill()}
     if(state!=='menu'){
       // escudo
       if(shield){const T=gameT,cs=catScale,R0=31*cs,pu=.5+.5*Math.sin(T*5);
@@ -6613,7 +6623,7 @@ function frame(now){
     if(!SUCK)camX=ball.x-W*.28;
     catFlip+=(ball.dir-catFlip)*Math.min(1,dt*15);catTilt+=(Math.max(-.3,Math.min(.3,ball.vy*ball.dir*.00025))-catTilt)*Math.min(1,dt*10);
     if(happyT>0)happyT-=rdt;if(joyT>0)joyT-=rdt;blackA+=((blackOn>0?1:0)-blackA)*Math.min(1,rdt*3);if(warpT>0)warpT-=rdt;
-    catScale+=((miniT>0?.55:giantT>0&&!secIn?GIANT_R/BR:1)-catScale)*Math.min(1,rdt*10);if(shockT>0)shockT-=rdt;
+    catScale+=((miniT>0?.55:giantT>0&&!secIn?GIANT_R/BR*CATK:CATK)-catScale)*Math.min(1,rdt*10);if(shockT>0)shockT-=rdt;
     const d=Math.floor((HARD?runX()-runStart:runX())/M);if(d!==lastDist){lastDist=d;$('dist').textContent=HARD?d+' / '+Math.round((dailyGoal-runStart)/M)+' m':d+' m'}
     if(sparksRun!==lastSpk){lastSpk=sparksRun;$('spk').textContent='✦ '+sparksRun}
     if(obs.length>80){obs=obs.filter(o=>o.x+o.w>camX-200);sparks=sparks.filter(s=>s.x>camX-200);pads=pads.filter(q=>q.x+q.w>camX-200);drops=drops.filter(d=>!d.dead&&d.x+d.w>camX-200);mines=mines.filter(m=>!m.dead&&m.x+m.w>camX-200);holes=holes.filter(q=>q.x+q.w>camX-300);stars=stars.filter(t=>t.x>camX-200);branches=branches.filter(b=>b.x1>camX-400);pus=pus.filter(p=>p.x>camX-200);SECRETS=SECRETS.filter(z=>z.x1>camX-900);while(terr.length>3&&terr[1].x1<camX-600)terr.shift()}
