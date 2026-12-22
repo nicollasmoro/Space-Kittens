@@ -3893,6 +3893,8 @@ const BREEDS=[
  {id:'russian',face:'wedge',name:TX('Azul Russo',"Russian Blue"),price:200,base:'#7d879c',lt:'#a8b1c6',p:'#5f6880',mz:'#a8b1c6',ie:'#c9a0b0',nose:'#5a5a6a',eye:'#3ad98a',ear:'n',pat:'none'},
  {id:'gtabby',name:TX('Rajado Cinza',"Gray Tabby"),price:200,base:'#9a9aa0',lt:'#c8c8cc',p:'#4a4a52',mz:'#ececf0',ie:'#e0a8b8',nose:'#c97a8a',eye:'#8ad94a',ear:'n',pat:'stripes'},
  {id:'tux',name:TX('Frajola',"Tuxedo"),price:250,base:'#26222c',lt:'#45404f',p:'#ffffff',mz:'#ffffff',ie:'#e8a0b4',nose:'#ff8aa8',eye:'#8ad94a',ear:'n',pat:'tux'},
+ {id:'phoebe',head:'phoebe',name:TX('Cometa',"Comet"),price:350,base:'#24202b',lt:'#4a4458',p:'#f7f4f8',mz:'#f7f4f8',ie:'#ff8f9e',nose:'#ff7a8e',eye:'#a6c23c',ear:'n',pat:'tux'},
+ {id:'tita',head:'tita',fur:'long',tailw:5.6,name:TX('Nebulosa',"Nebula"),price:450,base:'#24202b',lt:'#4a4458',p:'#f7f4f8',p2:'#24202b',mz:'#f7f4f8',ie:'#e8a0b4',nose:'#2c2530',eye:'#b3c03a',ear:'n',pat:'bicolor',fluff:2,ruff:'#f7f4f8',mzspot:1},
  {id:'ginger',name:TX('Laranja e Branco',"Orange and White"),price:250,base:'#f0913f',lt:'#ffcb8e',p:'#ffffff',mz:'#ffffff',ie:'#ffa3b5',nose:'#ff8aa8',eye:'#d9a03a',ear:'n',pat:'tux'},
  {id:'siamese',face:'wedge',name:TX('Siamês',"Siamese"),price:300,base:'#f3e4cc',lt:'#fff6e6',p:'#4a3426',mz:'#6a4a36',ie:'#8a6a5a',nose:'#3a2a20',eye:'#3a9aff',ear:'n',pat:'points'},
  {id:'calico',name:TX('Tricolor',"Calico"),price:300,base:'#f6f1ea',lt:'#ffffff',p:'#e8893a',p2:'#2b2733',mz:'#ffffff',ie:'#ffa3b5',nose:'#ff8aa8',eye:'#d9a03a',ear:'n',pat:'patches'},
@@ -4106,7 +4108,7 @@ function headLayer(B){
     return null})}
 // cabeças desenhadas por raça (1.101): 5 expressões em kits/racas/<raça>-cabeca-<n>.webp, já nas cores finais.
 // [x, y] = ponto da imagem (256 px) que fica no centro da cabeça do atlas; u = tamanho de 1 px da imagem no jogo.
-const HEAD_FIT={'sphynx':[131.1,129.8,.106],'maine-coon':[131.4,120,.105],'oriental':[138,123.6,.108],'exotico':[127.9,118.5,.105]},HEADIMG={};
+const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,129.8,.106],'maine-coon':[131.4,120,.105],'oriental':[138,123.6,.108],'exotico':[127.9,118.5,.105]},HEADIMG={};
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
 function headDraw(B,hd,x,y){const im=B.head&&HEADIMG[B.head+hd];if(!im)return false;const f=HEAD_FIT[B.head],u=f[2];ctx.drawImage(im,x-f[0]*u,y-f[1]*u,256*u,256*u);return true}
 function catSpr(img,n,x,y){const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px;ctx.drawImage(img,r[0],r[1],r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k)}
