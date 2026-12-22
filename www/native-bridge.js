@@ -194,7 +194,9 @@
           .then(function () {
             subs.forEach(function (h) { try { h.remove(); } catch (e) {} });
             if (!earned && rewardSeen >= t0) { earned = true; adLog('recompensa confirmada pelo evento do Google'); }
-            ad.showing = false; hideBars(); prepareAd();
+            ad.showing = false; hideBars();
+            // (1.108) o próximo vídeo só carrega fora da corrida (carregar durante a partida disputava o celular com o jogo)
+            setTimeout(prepareAdWhenIdle, 1500);
             window.SKAdsWhy = earned ? '' : failCode ? 'fail' : opened ? 'early' : 'fail';
             adLog(earned ? 'prêmio liberado no jogo' : 'sem prêmio (' + window.SKAdsWhy + ')');
             return earned;
