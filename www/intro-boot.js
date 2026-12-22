@@ -4,6 +4,7 @@
  * Toque, clique ou tecla pula a abertura. Enquanto ela toca, as teclas
  * (Espaço, Enter, setas) não chegam ao jogo, para não começar uma corrida sem querer.
  * Para tirar a abertura: apague as linhas de moonkit-intro.js e intro-boot.js no index.html.
+ * (1.103) Depois da abertura toca a introdução da história (story-intro.js), que o jogador desliga nos Ajustes.
  *
  * (1.1) Fluidez: window.SK_INTRO diz ao laço do jogo o que fazer enquanto a abertura está na tela.
  *   1 = o jogo está carregando e desenha o menu normalmente (por trás do céu noturno parado);
@@ -33,8 +34,16 @@
       setTimeout(fin, 4000);
     });
   }
+  // (1.103) depois da abertura vem a introdução da história (story-intro.js), se estiver ligada nos Ajustes.
+  // Ela entra por baixo da abertura quando a abertura começa a sumir, então o menu não pisca entre as duas.
   function play() {
-    window.MoonkitIntro.play({ night: NIGHT, ready: ready(), onLeave: function () { window.SK_INTRO = 0; } }).then(done, done);
+    var story = !!(window.SKStory && window.SKStory.enabled()), storyP = null;
+    function leave() {
+      if (story) { try { storyP = window.SKStory.play({ onLeave: function () { window.SK_INTRO = 0; } }); return; } catch (e) {} }
+      window.SK_INTRO = 0;
+    }
+    function after() { if (storyP) storyP.then(done, done); else done(); }
+    window.MoonkitIntro.play({ night: NIGHT, ready: ready(), onLeave: leave }).then(after, after);
   }
 
   // o som já está liberado? (no app Android costuma estar; no navegador e no app do Claude, não)
