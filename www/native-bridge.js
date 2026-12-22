@@ -146,27 +146,44 @@
     } catch (e) {}
 
 
+    // (1.101) vídeo premiado mais à prova de falhas. O prêmio vale se o Google avisar a recompensa por QUALQUER um dos
+    // dois caminhos (a resposta do showRewardVideoAd ou o evento onRewardedVideoAdReward), mesmo que o outro se perca
+    // enquanto o vídeo cobre a tela. O jogo só volta quando o vídeo fecha. Cada passo vai para o Logcat ("SK anúncio")
+    // e o motivo de não dar prêmio fica em window.SKAdsWhy para o jogo mostrar na tela.
+    var rewardSeen = 0;
+    try { AdMob.addListener('onRewardedVideoAdReward', function (r) { rewardSeen = Date.now(); adLog('Google avisou a recompensa' + (r && r.amount != null ? ' (' + r.amount + ' ' + (r.type || '') + ')' : '')); }); } catch (e) {}
+    window.SKAdsWhy = '';
     window.SKAds = {
       ready: function () { return ad.loaded && !ad.showing; },
       show: function () {
-        if (!ad.loaded || ad.showing) return Promise.resolve(false);
-        ad.showing = true; ad.loaded = false;
-        var earned = false, done;
+        if (!ad.loaded || ad.showing) { window.SKAdsWhy = 'notready'; adLog('toque no vídeo, mas nenhum vídeo estava pronto'); return Promise.resolve(false); }
+        ad.showing = true; ad.loaded = false; window.SKAdsWhy = '';
+        var t0 = Date.now(), earned = false, opened = false, failCode = '', done;
         var closed = new Promise(function (r) { done = r; });
         var subs = [];
-        // só devolve o controle ao jogo quando o vídeo FECHAR
-        AdMob.addListener('onRewardedVideoAdDismissed', function () { done(); })
-          .then(function (h) { subs.push(h); });
-        AdMob.addListener('onRewardedVideoAdFailedToShow', function () { done(); })
-          .then(function (h) { subs.push(h); });
+        function on(ev, fn) { try { AdMob.addListener(ev, fn).then(function (h) { subs.push(h); }, function () {}); } catch (e) {} }
+        on('onRewardedVideoAdShowed', function () { opened = true; adLog('vídeo abriu na tela'); });
+        on('onRewardedVideoAdDismissed', function () { adLog('vídeo fechado'); done(); });
+        on('onRewardedVideoAdFailedToShow', function (e) { failCode = 'show'; adLog('vídeo não abriu', e); done(); });
+        adLog('mostrando o vídeo premiado');
         return AdMob.showRewardVideoAd()
-          .then(function () { earned = true; adLog('recompensa ganha'); }, function (e) { earned = false; adLog('vídeo fechado sem recompensa', e); done(); })
+          .then(function (r) { earned = true; adLog('recompensa ganha' + (r && r.amount != null ? ' (' + r.amount + ')' : '')); },
+                function (e) {
+                  var c = e && (e.code || e.message) || '';
+                  if (/CANCELLED|dismissed/i.test(String(c) + ' ' + (e && e.message || ''))) { adLog('vídeo fechado antes de dar a recompensa', e); done(); }
+                  else { failCode = failCode || 'show'; adLog('vídeo não abriu', e); done(); }
+                })
           .then(function () {
-            return Promise.race([closed, new Promise(function (r) { setTimeout(r, 120000); })]);
+            // espera o vídeo fechar (no máximo 2 min); se a recompensa já veio, no máximo 4 s depois dela
+            return Promise.race([closed, new Promise(function (r) { setTimeout(r, earned ? 4000 : 120000); })]);
           })
+          .then(function () { if (!earned) return new Promise(function (r) { setTimeout(r, 500); }); })
           .then(function () {
             subs.forEach(function (h) { try { h.remove(); } catch (e) {} });
+            if (!earned && rewardSeen >= t0) { earned = true; adLog('recompensa confirmada pelo evento do Google'); }
             ad.showing = false; hideBars(); prepareAd();
+            window.SKAdsWhy = earned ? '' : failCode ? 'fail' : opened ? 'early' : 'fail';
+            adLog(earned ? 'prêmio liberado no jogo' : 'sem prêmio (' + window.SKAdsWhy + ')');
             return earned;
           });
       }
