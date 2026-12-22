@@ -4130,8 +4130,27 @@ function headLayer(B){
 // [x, y] = ponto da imagem (256 px) que fica no centro da cabeça do atlas; u = tamanho de 1 px da imagem no jogo.
 const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,129.8,.106],'maine-coon':[131.4,120,.105],'oriental':[138,123.6,.108],'exotico':[127.9,118.5,.105]},HEADIMG={};
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
-function headDraw(B,hd,x,y){const im=B.head&&HEADIMG[B.head+hd];if(!im)return false;const f=HEAD_FIT[B.head],u=f[2];ctx.drawImage(im,x-f[0]*u,y-f[1]*u,256*u,256*u);return true}
-function catSpr(img,n,x,y){const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px;if(img.fn)ctx.drawImage(layerRect(img,n),x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k);else ctx.drawImage(img,r[0],r[1],r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k)}
+function headDraw(B,hd,x,y){const im=B.head&&HEADIMG[B.head+hd];if(!im)return false;const f=HEAD_FIT[B.head],u=f[2];drawSm(im,0,0,256,256,x-f[0]*u,y-f[1]*u,256*u,256*u,'H');return true}
+// (1.105) desenho reduzido sem serrilhado: o atlas do gatinho tem 8 px por unidade e na tela o gatinho normal sai 4 a 6 vezes menor.
+// O drawImage reduz pegando só alguns pixels (bilinear), então linhas finas como a borda do capacete viravam serrilhado.
+// Agora cada sprite ganha versões já reduzidas pela metade, 1/4, 1/8 (cada uma feita da anterior), e o jogo desenha
+// a versão mais próxima do tamanho final. As versões ficam guardadas (são pequenas) e só são feitas na 1ª vez.
+const MIPS=new WeakMap();
+function mipOf(src,sx,sy,sw,sh,key,lv){
+  let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}
+  let cur=src,cx=sx,cy=sy,cw=sw,ch=sh;
+  for(let i=1;i<=lv;i++){const pk=key+'@'+i;let nx=M.get(pk);const nw=cw/2,nh=ch/2;
+    if(!nx){nx=document.createElement('canvas');nx.width=Math.ceil(nw)+1;nx.height=Math.ceil(nh)+1;const x=nx.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,cx,cy,cw,ch,0,0,nw,nh);M.set(pk,nx)}
+    cur=nx;cx=0;cy=0;cw=nw;ch=nh}
+  return [cur,cw,ch]}
+function drawSm(src,sx,sy,sw,sh,dx,dy,dw,dh,key){
+  const m=ctx.getTransform(),f=Math.hypot(m.a,m.b)*dw/sw;
+  if(f>=.7){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}
+  const lv=Math.min(5,Math.floor(Math.log2(1/f)+.15)),q=mipOf(src,sx,sy,sw,sh,key,lv);
+  ctx.drawImage(q[0],0,0,q[1],q[2],dx,dy,dw,dh)}
+function catSpr(img,n,x,y){const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px;
+  if(img.fn){const c=layerRect(img,n);drawSm(c,0,0,r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k,'L')}
+  else drawSm(img,r[0],r[1],r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k,n)}
 function drawCatImg(o,B,U,HT,t,gnd,OL){
   const sl=suitLayer(U),hl=headLayer(B),m=o.mood;
   let f;if(m==='shock')f=12;else if(o.idle)f=8;else if(gnd)f=Math.floor(t*22/(Math.PI*2)*6)%6;else f=Math.sin(t*4)>.25?7:6;
