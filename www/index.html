@@ -4301,8 +4301,12 @@ const OPick=(vs,k)=>vs[Math.floor(h01(k)*vs.length)%vs.length];
 function stationTruss(lc){
   const T=OV('original-estacao-trelica',3,'#5d6d9c','#b8c6ea'),L1=OA('original-estacao-luz-1'),L2=OA('original-estacao-luz-2');if(!T||!L1||!L2)return false;
   const off=lc*.35,h=70;OStrip(T,off,TOP-SURF-6,h);ctx.save();ctx.translate(0,BOT+SURF+6);ctx.scale(1,-1);OStrip(T,off+137,0,h);ctx.restore();
+  // (1.104) as sirenes ficavam numa altura fixa, alguns px soltas da treliça (cada versão da treliça tem a barra numa altura).
+  // Agora cada uma fica presa na barra da treliça que está embaixo dela: penduradas na de cima, apoiadas na de baixo.
+  const tw=T[0].width*h/T[0].height,bar=(x,o)=>[213,229,193][((Math.floor((x+o)/tw)%3)+3)%3]*h/256,pb=17/160;
   for(let i=Math.floor(off/260)-1;i<Math.floor((off+W)/260)+2;i++){const x=i*260-off+100,L=Math.sin(tmG*3+i)>0?L1:L2,s=26;
-    ctx.save();ctx.translate(x,TOP+46);ctx.scale(1,-1);ctx.drawImage(L,-s/2,-s,s,s);ctx.restore();ctx.drawImage(L,x-s/2,BOT-46-s,s,s)}
+    const yt=TOP-SURF-6+bar(x,off),yb=BOT+SURF+6-bar(x,off+137);
+    ctx.save();ctx.translate(x,yt-s*pb-1);ctx.scale(1,-1);ctx.drawImage(L,-s/2,-s,s,s);ctx.restore();ctx.drawImage(L,x-s/2,yb-s*(1-pb)+1,s,s)}
   return true}
 function iceArt(lc){
   const Pl=OA('original-lua-gelada-planeta-1'),CC=OV('original-lua-gelada-cristal-chao',3,'#5b80b0','#cfe6ff'),CT=OV('original-lua-gelada-cristal-teto',3,'#5b80b0','#cfe6ff');
