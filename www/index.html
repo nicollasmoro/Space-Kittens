@@ -4953,10 +4953,24 @@ function scenSecMid(i,lc){
 const FAM_JOINT=new Set(['metal','neon','cosmic']);
 // cores de cada mundo calculadas uma vez só
 function scC(B){return B._sc||(B._sc={moss:rgba(mix2(B.edge,'#6fd44a',.5),.35),grass:rgba(mix2(B.edge,'#7ee05a',.4),.8),vine:rgba(mix2(B.wall,'#3a6a2a',.5),.85),flw:rgba(B.spike,.75),peb:rgba(shade(B.wall,-.4),.6),str:rgba(shade(B.wall,.35),.28),cry:rgba(B.edge,.35),emb:rgba(mix2(B.edge,'#ffe08a',.5),.8),neo2:rgba(B.spike,.35),bub:rgba(B.edge,.4),weed:rgba(mix2(B.wall,'#3aa07a',.5),.7),puff:rgba(mix2(B.edge,'#ffffff',.5),.32),lon:rgba(B.edge,.9),loff:rgba(B.edge,.25)})}
+// (1.101) os enfeites do chão e do teto são desenhados em trechos de 64 px com uma altura só (a do meio do trecho).
+// Em rampa isso virava degraus retos. Aqui o trecho em rampa é inclinado junto com o terreno: a altura bate com o
+// terreno nas duas pontas do trecho, então os trechos vizinhos se emendam. O chão e o teto podem ter inclinações
+// diferentes, por isso o trecho em rampa é desenhado duas vezes (metade de baixo com a inclinação do chão, metade de
+// cima com a do teto). Trecho reto desenha uma vez só, sem recorte.
+function segSlope(xf,FB,CB,draw){
+  const a=terrAt(xf),b=terrAt(xf+64),fL=BOT-a.f,fR=BOT-b.f,cL=TOP+a.c,cR=TOP+b.c;
+  if(fL===FB&&fR===FB&&cL===CB&&cR===CB){draw();return}
+  const mid=(FB+CB)/2;
+  for(const fl of [true,false]){const yL=fl?fL:cL,yR=fl?fR:cR,y0=fl?FB:CB,k=(yR-yL)/64;
+    ctx.save();ctx.beginPath();if(fl)ctx.rect(xf-48,mid,160,1600);else ctx.rect(xf-48,mid-1600,160,1600);ctx.clip();
+    ctx.transform(1,k,0,1,0,(yL-y0)-k*xf);draw();ctx.restore()}
+}
 function scenTerrain(L,Rr,tm){
   if(S.contrast)return;const lite=fxLite();
   for(let xf=Math.floor(L/64)*64-64;xf<Rr+64;xf+=64){
     const wi=worldAt(xf),B=BIOMES[wi],f=B.fam,C=scC(B),t=terrAt(xf+32),FB=BOT-t.f,fy=FB+SURF,CB=TOP+t.c,cy=CB-SURF,q=xf+VOFF,hh=h01(q*.37+1),h2=h01(q*.53+7);
+    segSlope(xf,FB,CB,()=>{
     if(f==='ice'){
       ctx.fillStyle='rgba(240,250,255,.5)';for(const k of [0,1]){const x=xf+8+k*30+h2*10;ctx.beginPath();ctx.ellipse(x,FB-1,16+hh*8,4,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+14,CB+1,14+hh*6,3.5,0,0,7);ctx.fill()}
       ctx.fillStyle='rgba(215,242,255,.55)';ctx.beginPath();for(let k=0;k<3;k++){const x=xf+10+k*20+h01(q+k)*8,l=6+h01(q+k*3)*14;ctx.moveTo(x-3,fy);ctx.lineTo(x,fy+l);ctx.lineTo(x+3,fy);ctx.moveTo(x+7,cy);ctx.lineTo(x+10,cy-l*.8);ctx.lineTo(x+13,cy)}ctx.fill();
@@ -4992,6 +5006,7 @@ function scenTerrain(L,Rr,tm){
       const on=Math.sin(tm*4+q*.1)>0;ctx.fillStyle=on?C.lon:C.loff;ctx.fillRect(xf+30,FB-2,6,2);ctx.fillRect(xf+30,CB,6,2);
       ctx.fillStyle='rgba(0,0,0,.25)';for(let k=0;k<3;k++){ctx.fillRect(xf+12,fy+18+k*5,40,2);ctx.fillRect(xf+12,cy-20-k*5,40,2)}
     }
+    });
   }
 }
 // espinhos e serras com o visual do tema (mesmo tamanho e mesma área de batida)
@@ -5538,9 +5553,9 @@ function render(){
   for(let xf=Math.floor(L/64)*64-64;xf<Rr+64;xf+=64){if(!FAM_JOINT.has(famAt(xf)))continue;const t=terrAt(xf),fy=BOT-t.f,cy=TOP+t.c;for(let r=0;r<2;r++){const o=r?32:0;ctx.moveTo(xf+o,fy+SURF+r*13);ctx.lineTo(xf+o,fy+SURF+r*13+13);ctx.moveTo(xf+o,cy-SURF-r*13);ctx.lineTo(xf+o,cy-SURF-r*13-13)}}
   ctx.stroke();
   // decoração de cada bioma nas faces
-  for(let xf=Math.floor(L/64)*64-64;xf<Rr+64;xf+=64){
+  if(!S.contrast)for(let xf=Math.floor(L/64)*64-64;xf<Rr+64;xf+=64){
     const b=BIOMES[worldAt(xf)].m.deco||0,t=terrAt(xf+32),fy=BOT-t.f+SURF,cy=TOP+t.c-SURF,hh=h01((xf+VOFF)*.37+1);
-    if(S.contrast)break;
+    segSlope(xf,fy-SURF,cy+SURF,()=>{
     if(b===0){ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();for(const dx of [6,58]){ctx.moveTo(xf+dx+1.6,fy+5);ctx.arc(xf+dx,fy+5,1.6,0,Math.PI*2);ctx.moveTo(xf+dx+1.6,cy-5);ctx.arc(xf+dx,cy-5,1.6,0,Math.PI*2)}ctx.fill();
       if(hh<.22)for(const c2 of [0,1]){ctx.fillStyle=c2?'#1a1a22':'#ffcc33';ctx.beginPath();for(let j=c2;j<8;j+=2){ctx.rect(xf+8+j*6,fy+16,6,6);ctx.rect(xf+8+j*6,cy-22,6,6)}ctx.fill()}}
     else if(b===1){ctx.fillStyle='rgba(230,248,255,.4)';ctx.beginPath();for(let j=0;j<3;j++){const dx=8+h01((xf+VOFF)+j)*48,dy=4+h01((xf+VOFF)+j+9)*18,s=2+h01((xf+VOFF)+j+5)*3;ctx.moveTo(xf+dx,fy+dy-s);ctx.lineTo(xf+dx+s*.6,fy+dy);ctx.lineTo(xf+dx,fy+dy+s);ctx.lineTo(xf+dx-s*.6,fy+dy);ctx.closePath();ctx.moveTo(xf+dx,cy-dy-s);ctx.lineTo(xf+dx+s*.6,cy-dy);ctx.lineTo(xf+dx,cy-dy+s);ctx.lineTo(xf+dx-s*.6,cy-dy);ctx.closePath()}ctx.fill()}
@@ -5548,6 +5563,7 @@ function render(){
     else if(b===3){const p=.35+.35*Math.sin(tm*2.5+xf*.05);ctx.strokeStyle='rgba(255,79,216,'+p.toFixed(2)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xf+10,fy+8);ctx.lineTo(xf+42,fy+8);ctx.moveTo(xf+30,cy-10);ctx.lineTo(xf+58,cy-10);ctx.stroke();ctx.fillStyle='rgba(124,247,255,'+p.toFixed(2)+')';ctx.beginPath();ctx.arc(xf+48,fy+8,1.8,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(xf+22,cy-10,1.8,0,Math.PI*2);ctx.fill()}
     else if(b===4){ctx.fillStyle='rgba(157,255,106,'+(.3+.25*Math.sin(tm*2+xf)).toFixed(2)+')';ctx.beginPath();for(let j=0;j<4;j++){const dx=6+h01((xf+VOFF)+j)*52,ya=fy+2+h01((xf+VOFF)+j+3)*6,ra=2+h01((xf+VOFF)+j+6)*2,yb=cy-2-h01((xf+VOFF)+j+4)*6;ctx.moveTo(xf+dx+ra,ya);ctx.arc(xf+dx,ya,ra,0,Math.PI*2);ctx.moveTo(xf+dx+2,yb);ctx.arc(xf+dx,yb,2,0,Math.PI*2)}ctx.fill()}
     else{ctx.strokeStyle='rgba(255,220,160,.25)';ctx.lineWidth=1.2;ctx.beginPath();for(let r=0;r<2;r++){const yy=fy+6+r*9,y2=cy-6-r*9;ctx.moveTo(xf,yy);ctx.quadraticCurveTo(xf+16,yy-3,xf+32,yy);ctx.quadraticCurveTo(xf+48,yy+3,xf+64,yy);ctx.moveTo(xf,y2);ctx.quadraticCurveTo(xf+16,y2-3,xf+32,y2);ctx.quadraticCurveTo(xf+48,y2+3,xf+64,y2)}ctx.stroke()}
+    });
   }
   scenTerrain(L,Rr,tm);
   if(window.SKKIT)SKKIT.terrain(XS,FY,CY,N); // paredes, chão e teto desenhados (kit)
