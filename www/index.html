@@ -72,6 +72,8 @@ window.SK_VER='1.103';
 .dbg-row{display:flex;flex-wrap:wrap;gap:6px}.dbg-row button{min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid #ffffff26;background:#ffffff14;color:var(--ink);font:700 13px Rubik,sans-serif;cursor:pointer}
 .dbg-sec select{min-height:38px;border-radius:10px;background:#151a36;color:var(--ink);border:1px solid #ffffff30;font:700 14px Rubik,sans-serif;padding:4px 8px;max-width:100%}
 .dbg-in{min-height:42px;width:min(260px,70vw);border-radius:12px;border:1px solid rgba(124,247,255,.45);background:#0b0d1a;color:var(--ink);font:700 18px Rubik,sans-serif;text-align:center;padding:4px 10px}
+.pause-obs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(680px,94vw);margin-top:6px}.pause-obs b{width:100%;text-align:center;font-size:12px;color:var(--muted);font-weight:800}.pause-obs button{height:34px;padding:0 11px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;font:800 12px Rubik,sans-serif;cursor:pointer}
+#panel .ver-btn,.ver-btn{background:none;border:0;color:var(--muted);font:800 15px Rubik,sans-serif;padding:8px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pause-dbg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(640px,94vw)}.pause-dbg button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff30;background:#ffffff14;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.pause-dbg canvas{width:30px;height:30px}
 #menu .mn-nav .guideBtn{grid-column:auto}#menu .mn-nav #shopNav{grid-column:1/-1}
 </style>
@@ -523,6 +525,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
   <div class="cta">TOQUE PARA CONTINUAR</div>
   <div id="pausePerks" class="pk-d" style="max-width:520px"></div>
   <div id="pauseDbg" class="pause-dbg hidden"></div>
+  <div id="pauseObs" class="pause-obs hidden"></div>
   <button id="endRun">Encerrar corrida</button>
 </div>
 
@@ -6409,6 +6412,34 @@ function dbgAct(a,v){
   else if(a==='fresh')return sbxEnter(true);
   else if(a==='exit')return sbxExit();
   dbgOpen()}
+/* (1.103) o menu de teste não tem mais botão nos Ajustes: como no Android, são 10 toques na versão (fim dos Ajustes)
+   em até 10 segundos, e aí a caixa da senha. Com o modo teste ligado, a linha do menu de teste volta a aparecer. */
+let verTaps=[];
+function verTap(){const t=performance.now();verTaps=verTaps.filter(x=>t-x<10000);verTaps.push(t);const h=$('verHint'),n=10-verTaps.length;
+  if(n<=0){verTaps=[];if(h)h.textContent='';dbgPwOpen();return}
+  if(h)h.textContent=verTaps.length>=5?TX('Faltam '+n+(n>1?' toques':' toque'),n+(n>1?' taps to go':' tap to go')):''}
+/* (1.103) só no modo teste: a pausa deixa criar cada obstáculo logo à frente do gatinho, num trecho limpo */
+const OBS_DBG=[['spF','Espinho no chão','Floor spike'],['spC','Espinho no teto','Ceiling spike'],['saw','Serra','Saw'],['sawM','Serra que sobe e desce','Moving saw'],
+  ['flo','Flutuante do mundo','World floater'],['met','Meteoro','Meteor'],['gate','Portão de energia','Energy gate'],['padF','Inversor no chão','Floor flipper'],['padC','Inversor no teto','Ceiling flipper'],
+  ['drop','Cristal do teto','Ceiling crystal'],['gey','Gêiser','Geyser'],['mine','Mina','Mine'],['hole','Buraco negro','Black hole']];
+function dbgSpawn(k){if(!SBX||!ball)return;const X=ball.x+W*.7,z0=X-150,z1=X+320,cut=x=>x>z0&&x<z1;
+  for(const o of obs)if(!o.dead&&o.x+o.w>z0&&o.x<z1)o.dead=true;
+  mines=mines.filter(q=>!cut(q.cx));holes=holes.filter(q=>!cut(q.cx));pads=pads.filter(q=>!cut(q.x));drops=drops.filter(q=>!cut(q.x));
+  const put=o=>{let i=obs.findIndex(q=>q.x>o.x);if(i<0)i=obs.length;obs.splice(i,0,o)};
+  const midY=cx=>(floorY(cx)+ceilY(cx))/2,spanY=(cx,r)=>Math.max(0,Math.min(45,(floorY(cx)-ceilY(cx))/2-r-BR*2-8));
+  if(k==='spF'||k==='spC')put({t:'spike',x:X,w:54,side:k==='spF'?'floor':'ceil'});
+  else if(k==='saw'||k==='sawM'){const r=26,cx=X+r;put(k==='saw'?{t:'saw',x:X,w:r*2,r,cx,cy:midY(cx)}:{t:'saw',x:X,w:r*2,r,cx,cy:midY(cx),amp:spanY(cx,r)||30,ph:0})}
+  else if(k==='flo'||k==='met'){const r=24,cx=X+r,mm=mAt(cx),F=k==='met'?{skin:'meteor',amp:80,spd:2.6}:(mm.fl?(mm.fl.list?mm.fl.list[0]:mm.fl):null);
+    put({t:'saw',skin:F?F.skin:'orb',x:X,w:r*2,r,cx,cy:midY(cx),amp:Math.min(F?F.amp:40,spanY(cx,r)||30),ph:0,spd:F?F.spd:1.5})}
+  else if(k==='gate')put({t:'gate',x:X,w:24,ph:0,per:1.4});
+  else if(k==='padF'||k==='padC'){pads.push({x:X,w:56,side:k==='padF'?'floor':'ceil',cd:0,glow:0});pads.sort((a,c)=>a.x-c.x)}
+  else if(k==='drop'||k==='gey'){const d={x:X,w:26,st:0,t:0,vy:0,ty:null};if(k==='gey')d.up=1;drops.push(d);drops.sort((a,c)=>a.x-c.x)}
+  else if(k==='mine'){const cx=X+18;mines.push({x:X,w:36,cx,y:midY(cx),ph:0});mines.sort((a,c)=>a.x-c.x)}
+  else if(k==='hole'){const cx=X+75;holes.push({x:X,w:150,cx,cy:midY(cx),ph:0});holes.sort((a,c)=>a.x-c.x)}
+  const it=OBS_DBG.find(q=>q[0]===k);if(it)pops.push({t:TX(it[1],it[2]).toUpperCase(),x:ball.x+W*.45,y:200,life:.9,max:.9,c:'#7cf7ff',f:18})}
+function dbgPauseObs(){const e=$('pauseObs');if(!e)return;if(!SBX){e.classList.add('hidden');return}e.innerHTML='<b>'+TX('Criar obstáculo à frente','Spawn an obstacle ahead')+'</b>';e.classList.remove('hidden');
+  for(const q of OBS_DBG){const b=document.createElement('button');b.type='button';b.textContent=TX(q[1],q[2]);
+    b.addEventListener('click',ev=>{ev.stopPropagation();resume();safe(()=>dbgSpawn(q[0]),'obstáculo')});e.appendChild(b)}}
 // pausa no modo teste: todos os poderes para ativar na hora
 function dbgPause(){const e=$('pauseDbg');if(!e)return;if(!SBX){e.classList.add('hidden');return}e.innerHTML='';e.classList.remove('hidden');
   for(const t of Object.keys(PU)){const b=document.createElement('button');b.type='button';b.title=PU[t].name;b.appendChild(iconCanvas(t,30));
@@ -6513,7 +6544,7 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','Enter'].includes(e.code)){if(e.repeat||(document.activeElement&&document.activeElement.tagName==='SELECT'))return;if(document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();press(e)}
   else if(e.code==='KeyP'||e.code==='Escape'){if(state==='play')pause();else if(state==='paused')resume();else if(!ui.settings.classList.contains('hidden'))closeSettings()}
 });
-function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(dbgPause,'teste')}
+function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(dbgPause,'teste');safe(dbgPauseObs,'teste')}
 function resume(){if(boostAsk)return;if(isPortrait()){checkRot();return}state='play';showOnly();last=performance.now()}
 $('pauseBtn').addEventListener('click',pause);
 $('endRun').addEventListener('click',()=>{endRun(false)});
@@ -6537,7 +6568,8 @@ function buildSettings(){
   row('sound',TX('Efeitos sonoros',"Sound effects"),TX('Sons de flip, faíscas, explosões e power-ups.',"Flip, spark, explosion and power-up sounds."))+
   '<div class="row"><div><b>'+TX('Rever dicas',"Replay tips")+'</b><small>'+(rp?TX('As etiquetas de novidade vão aparecer de novo na próxima corrida. Toque para cancelar.',"The new-thing tags will show up again on your next run. Tap to cancel."):TX('As etiquetas de novidade aparecem de novo na próxima corrida.',"The new-thing tags show up again on your next run."))+'</small></div><button id="tutReset" class="tog'+(rp?' on':'')+'" aria-pressed="'+!!rp+'">'+(rp?TX('✓ Ativado',"✓ On"):TX('Rever',"Replay"))+'</button></div>'+
   (window.SKCloud?window.SKCloud.row(TX):'')+
-  '<div class="row"><div><b>'+TX('Menu de teste','Test menu')+'</b><small>'+(SBX?TX('Modo teste ligado: nada vai para o save real nem para a nuvem.','Test mode is on: nothing goes to your real save or the cloud.'):TX('Sandbox para testar o jogo. Pede senha.','Sandbox for testing the game. Asks for a password.'))+'</small></div><button id="dbgBtn" class="tog'+(SBX?' on':'')+'">'+(SBX?TX('Abrir','Open'):'🔒')+'</button></div>'+
+  (SBX?'<div class="row"><div><b>'+TX('Menu de teste','Test menu')+'</b><small>'+TX('Modo teste ligado: nada vai para o save real nem para a nuvem.','Test mode is on: nothing goes to your real save or the cloud.')+'</small></div><button id="dbgBtn" class="tog on">'+TX('Abrir','Open')+'</button></div>':'')+
+  '<div class="row"><div><b>'+TX('Versão','Version')+'</b><small id="verHint"></small></div><button id="verBtn" class="ver-btn">v'+(window.SK_VER||'')+'</button></div>'+
   TX('<button id="closeSet" class="primary">Pronto</button>',"<button id=\"closeSet\" class=\"primary\">Done</button>");
 }
 function openSettings(){buildSettings();ui.settings.classList.remove('hidden');setTimeout(()=>{const b=$('closeSet');if(b)b.focus()},0)}
@@ -6547,6 +6579,7 @@ panel.addEventListener('click',e=>{
   if(b.id==='closeSet'){closeSettings();return}
   if(b.id==='cloudBtn'){if(window.SKCloud)window.SKCloud.signIn();return}
   if(b.id==='dbgBtn'){dbgPwOpen();return}
+  if(b.id==='verBtn'){verTap();return}
   if(b.id==='tutReset'){
     // liga/desliga: guarda o que já tinha sido mostrado para poder desfazer até a próxima corrida começar
     const rp=store.get('tipsReplay',null);
