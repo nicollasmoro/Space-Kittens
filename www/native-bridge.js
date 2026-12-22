@@ -83,6 +83,19 @@
     }
   };
 
+  /* ---------- tela acesa (1.105) ----------
+     window.SKAwake.set(true) mantém a tela do celular acesa (a introdução da história usa
+     enquanto toca) e set(false) devolve o apagar automático. Mesmo plugin SKOrientation. */
+  var aCur = null;
+  window.SKAwake = {
+    set: function (on) {
+      if (!Orient || aCur === on) return;
+      aCur = on;
+      var p = on ? Orient.keepAwake() : Orient.allowSleep();
+      if (p && p.catch) p.catch(function (e) { aCur = null; log('tela acesa', e); });
+    }
+  };
+
   /* ---------- 3. anúncios premiados (AdMob) ---------- */
   var AdMob = plugin('AdMob');
   // log dos anúncios: no Logcat, filtre por "SK anúncio" (aparece na tag Capacitor/Console)
