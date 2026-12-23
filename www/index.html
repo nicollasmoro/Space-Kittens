@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.114';
+window.SK_VER='1.115';
 (function(){
   var list=[],box=null;
   function show(){
@@ -495,7 +495,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.114</span>
+      <span class="mn-ver">v1.115</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -2337,6 +2337,8 @@ function bossUpdate(h,hb){
     if(b.pows.length>1&&(p===b.last&&(p==='shield'||p==='heal'||p==='blackout'||p==='wall')||p==='shield'&&b.shieldT>0))p=b.pows.find(x=>x!==p&&x!=='shield'&&x!=='heal')||'orb';
     bossFire(p)}
   const fireOrb=(w)=>{const m=bossMuzzle(b);b.mzi=(b.mzi||0)+1;bshots.push({k:'orb',lane:w.lane,x:m.x,y:m.y,y0:m.y,sx:m.x,vx:w.spd,r:11,home:w.home});for(let i=0;i<10;i++)particles.push({k:'ember',x:m.x,y:m.y,vx:-80-Math.random()*220,vy:(Math.random()-.5)*160,life:.25,max:.25,c:i%2?'#ffffff':b.D.c,s:2.4,g:0});tone(500,.12,'sawtooth',.05,.5)};
+  // (1.115) guarda a duração de cada aviso para o desenho saber quanto dele já passou
+  if(b.warn&&b.warn.t0==null)b.warn.t0=b.warn.t;for(const w of b.q)if(w.t0==null)w.t0=w.t;if(b.beam&&b.beam.w0==null)b.beam.w0=b.beam.warn;
   if(b.warn){if(b.warn.home)b.warn.lane=ball.dir===1?'floor':'ceil';b.warn.t-=h*WK;if(b.warn.t<=0){fireOrb(b.warn);b.warn=null}}
   for(const w of b.q){w.t-=h*WK;if(w.t<=0&&!w.done){if(w.k==='beam'){if(b.beam){w.t=.05;continue}b.beam={lane:w.lane,warn:.75,on:.4}}else fireOrb(w);w.done=1}}
   if(b.q.length)b.q=b.q.filter(w=>!w.done);
@@ -2402,6 +2404,52 @@ function drawBossIntro(){const I=bossIntro;if(!I)return;const t=I.t,a=Math.max(0
     ctx.save();ctx.translate(0,2);ctx.scale(fit*pz,fit*pz);ctx.lineWidth=7;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(nm,0,0);ctx.shadowColor=I.c;ctx.shadowBlur=18;ctx.fillStyle=I.c;ctx.fillText(nm,0,0);ctx.shadowBlur=0;ctx.restore();
 }
   ctx.restore()}
+// (1.115) avisos dos tiros do chefe: uma trilha que nasce na arma e segue o caminho real do tiro até sair da tela
+// P = pontos do centro do caminho [{x,y,H}] (H = meia largura), da arma para a esquerda.
+// o = {rv: quanto da trilha já cresceu (0..1), k: quanto falta para o tiro (0 começo, 1 disparo), ph: fase do pulso, a: opacidade, c: cor, chev: setas}
+function aimGuide(P,o){
+  if(P.length<2)return;let sA=0;
+  for(let q=0;q<P.length;q++){const a=P[Math.max(0,q-1)],c2=P[Math.min(P.length-1,q+1)],tx=c2.x-a.x,ty=c2.y-a.y,l=Math.hypot(tx,ty)||1;P[q].nx=-ty/l;P[q].ny=tx/l;P[q].tx=tx/l;P[q].ty=ty/l;if(q)sA+=Math.hypot(P[q].x-P[q-1].x,P[q].y-P[q-1].y);P[q].s=sA}
+  const LR=sA*Math.max(0,Math.min(1,o.rv));let n=0;while(n<P.length-1&&P[n+1].s<=LR)n++;
+  const R=P.slice(0,n+1);
+  if(n<P.length-1){const A=P[n],B=P[n+1],u=(LR-A.s)/Math.max(.001,B.s-A.s);R.push({x:A.x+(B.x-A.x)*u,y:A.y+(B.y-A.y)*u,H:A.H+(B.H-A.H)*u,nx:A.nx,ny:A.ny,tx:A.tx,ty:A.ty,s:LR})}
+  if(R.length<2)return;
+  const pu=.5+.5*Math.sin(o.ph),A0=o.a==null?1:o.a,C=o.c||'#ff3050',E=o.e||'#ffd24d';
+  // a ponta da trilha afina até a largura da arma (sem degrau) e as bordas acompanham o túnel
+  const ed=(q,sg)=>{const P2=R[q];return o.vert?[P2.x,P2.y+P2.H*sg]:[P2.x+P2.nx*P2.H*sg,P2.y+P2.ny*P2.H*sg]};
+  const poly=()=>{ctx.beginPath();for(let q=0;q<R.length;q++){const e=ed(q,1);q?ctx.lineTo(e[0],e[1]):ctx.moveTo(e[0],e[1])}for(let q=R.length-1;q>=0;q--){const e=ed(q,-1);ctx.lineTo(e[0],e[1])}ctx.closePath()};
+  const side=sg=>{ctx.beginPath();for(let q=0;q<R.length;q++){const e=ed(q,sg);q?ctx.lineTo(e[0],e[1]):ctx.moveTo(e[0],e[1])}};
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  // corpo: vermelho translúcido que pulsa mais rápido perto do disparo
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=A0;
+  poly();ctx.fillStyle=rgba(C,(.10+.08*o.k+.10*pu).toFixed(3));ctx.fill();
+  // setas correndo da arma para o gato, mais rápidas perto do disparo
+  if(o.chev!==false){const SP=40,off=(o.run||0)%SP;ctx.strokeStyle=rgba(E,(.28+.32*pu).toFixed(3));ctx.lineWidth=Math.max(1.8,Math.min(2.8,R[R.length-1].H*.15));
+    let q=0;for(let s=off+SP*.5;s<LR-6;s+=SP){while(q<R.length-1&&R[q+1].s<s)q++;const P2=R[q],h=Math.min(10,P2.H*.5);if(h<3)continue;const bx=P2.x+P2.tx*h*.55,by=P2.y+P2.ty*h*.55;
+      ctx.beginPath();ctx.moveTo(bx-P2.tx*h*.55+P2.nx*h,by-P2.ty*h*.55+P2.ny*h);ctx.lineTo(bx+P2.tx*h*.5,by+P2.ty*h*.5);ctx.lineTo(bx-P2.tx*h*.55-P2.nx*h,by-P2.ty*h*.55-P2.ny*h);ctx.stroke()}}
+  ctx.globalCompositeOperation='source-over';
+  // bordas definidas: contorno escuro por baixo e linha clara por cima
+  for(const sg of [1,-1]){side(sg);ctx.strokeStyle='rgba(32,8,20,'+(.55*A0).toFixed(3)+')';ctx.lineWidth=5;ctx.stroke();side(sg);ctx.strokeStyle=rgba(C,((.75+.25*pu)*A0).toFixed(3));ctx.lineWidth=2.2;ctx.stroke()}
+  // ponta que cresce: brilho na frente da trilha enquanto ela ainda está saindo da arma
+  if(o.rv<1){const T=R[R.length-1],gr=Math.max(10,T.H*1.4),g=ctx.createRadialGradient(T.x,T.y,0,T.x,T.y,gr);g.addColorStop(0,'rgba(255,255,255,'+(.9*A0).toFixed(3)+')');g.addColorStop(.35,rgba(C,(.7*A0).toFixed(3)));g.addColorStop(1,rgba(C,0));ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(T.x,T.y,gr,0,Math.PI*2);ctx.fill()}
+  ctx.restore();
+  return R}
+// selo com texto preso na trilha (gira junto quando a tela está deitada)
+function aimTag(x,y,txt,pu,a){ctx.save();ctx.translate(x,y);if(ctx.getTransform().b!==0)ctx.rotate(Math.PI/2);ctx.globalAlpha=a==null?1:a;
+  ctx.font='900 15px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const w=txt?ctx.measureText(txt).width+30:26,h=26;
+  ctx.fillStyle='#1a0610';ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,h/2);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=pu>.5?'#ff4d6d':'#ffd24d';ctx.stroke();
+  ctx.fillStyle='#ffffff';ctx.fillText(txt||'!',0,1);ctx.restore()}
+// caminho do tiro de orbe: sai da arma, desce/sobe suave até a pista em 160 px e segue o chão ou o teto (igual ao movimento do tiro)
+function orbAimPts(lane,MZ,x0){const P=[];for(let x=MZ.x;x>=x0;x-=8){const d=Math.min(1,(MZ.x-x)/160),e=d*d*(3-2*d);P.push({x,y:MZ.y+(laneY(lane,x)-MZ.y)*e,H:6+8*e})}return P}
+// caminho do raio: mesma faixa do disparo (sai fino da arma e abre até a metade do túnel); as bordas sobem e descem
+// direto da boca da arma até o teto/meio do túnel, sem dobrar (desenhar com vert:true)
+function beamAimPts(lane,MZ,x0,x1){const fx=Math.max(x0,x1-110),fy0=floorY(fx),cy0=ceilY(fx),m0=(fy0+cy0)/2,ya0=(lane==='ceil'?cy0:m0)+3,yb0=(lane==='ceil'?m0:fy0)-3,P=[],bz=(u,a,b2,c2,d2)=>{const v=1-u;return v*v*v*a+3*v*v*u*b2+3*v*u*u*c2+u*u*u*d2};
+  for(let q=0;q<=28;q++){const u=q/28,sm=u*u*(3-2*u),ta=MZ.y-7+(ya0-MZ.y+7)*sm,tb=MZ.y+7+(yb0-MZ.y-7)*sm;P.push({x:bz(u,MZ.x,MZ.x-45,fx+60,fx),y:(ta+tb)/2,H:(tb-ta)/2})}
+  for(let x=fx-8;x>=x0-8;x-=8){const fy=floorY(x),cy=ceilY(x),m=(fy+cy)/2,ya=lane==='ceil'?cy:m,yb=lane==='ceil'?m:fy;P.push({x,y:(ya+yb)/2,H:(yb-ya)/2-3})}
+  return P}
+// pulso que acelera: começa em f0 piscadas por segundo e termina em f1 (lt = tempo desde o início do aviso, T = duração)
+const aimPh=(lt,T,f0,f1)=>Math.PI*2*(f0*lt+(f1-f0)*lt*lt/(2*Math.max(.05,T)));
+const aimEase=u=>{u=Math.max(0,Math.min(1,u));return 1-(1-u)*(1-u)*(1-u)};
 function drawWarnings(tm){
   if(boss&&!boss.dying){const b=boss;
   {const d7=BOSS_SPR[b.type];if(d7&&d7.eyeGlow&&(b.warn||b.q.length||b.fireT>0||b.beam)){const MZ=bossMuzzle(b),w0=b.warn||b.q[0],k=w0&&w0.t!=null?Math.max(0,Math.min(1,1-w0.t/.55)):1,pu=.6+.4*Math.sin(tm*30),R1=(30+40*k)*pu;
@@ -2420,11 +2468,16 @@ function drawWarnings(tm){
     ctx.fillStyle=Math.floor(tm*10)%2?b.D.c:'#ffffff';ctx.font='900 24px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText('⇅',cx,cy-38*ball.dir+8)}
   // aviso de orbe
   {for(const w of [b.warn,...b.q]){if(!w||w.k!=='orb'||!w.home)continue;const pu=.5+.5*Math.sin(tm*14),cx=ball.x,cy=ball.y,MZ=bossMuzzle(b);ctx.save();
-     ctx.strokeStyle=rgba('#ff3050',.55+.35*pu);ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.lineDashOffset=-tm*90;ctx.beginPath();ctx.moveTo(MZ.x,MZ.y);ctx.lineTo(cx,cy);ctx.stroke();ctx.setLineDash([]);
+     if(w.t0==null)w.t0=w.t;{const T=w.t0,lt=Math.max(0,T-w.t),dx=cx-MZ.x,dy=cy-MZ.y,L=Math.hypot(dx,dy)-30,P=[];if(L>10){for(let d=0;d<=L;d+=8)P.push({x:MZ.x+dx*d/(L+30),y:MZ.y+dy*d/(L+30),H:3+3*Math.min(1,d/60)});aimGuide(P,{rv:aimEase(lt/Math.min(.3,T*.5)),k:Math.min(1,lt/T),ph:aimPh(lt,T,2.5,9),run:lt*(80+140*lt/T)})}}
      const R0=24-6*pu;ctx.lineWidth=3;ctx.strokeStyle=Math.floor(tm*8)%2?'#ff4d6d':'#ffd24d';ctx.beginPath();ctx.arc(cx,cy,R0,0,Math.PI*2);ctx.stroke();
      for(let k=0;k<4;k++){const a=k*Math.PI/2+tm*2;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*(R0+3),cy+Math.sin(a)*(R0+3));ctx.lineTo(cx+Math.cos(a)*(R0+12),cy+Math.sin(a)*(R0+12));ctx.stroke()}
      ctx.font='900 14px Rubik,sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';const ly=cy-(R0+20)*ball.dir+(ball.dir<0?8:0);ctx.strokeText(TX('TELEGUIADO',"HOMING"),cx,ly);ctx.fillStyle='#ffd24d';ctx.fillText(TX('TELEGUIADO',"HOMING"),cx,ly);ctx.restore()}}
-  {for(const w of [b.warn,...b.q]){if(!w||w.k==='beam'||w.home)continue;const y=laneY(w.lane,b.x-60),pu=.5+.5*Math.sin(tm*16);ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=rgba('#ff3050',.22+.18*pu);ctx.lineWidth=30;ctx.beginPath();ctx.moveTo(camX+W*.3,y);ctx.lineTo(b.x-50,y);ctx.stroke();ctx.restore();ctx.strokeStyle=rgba('#ffd24d',.85);ctx.lineWidth=3;ctx.setLineDash([12,8]);ctx.lineDashOffset=tm*60;ctx.beginPath();ctx.moveTo(camX+W*.3,y);ctx.lineTo(b.x-50,y);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.fillStyle='#1a0610';ctx.beginPath();ctx.arc(b.x-72,y,13,0,7);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=Math.floor(tm*8)%2?'#ff4d6d':'#ffd24d';ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 17px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText('!',b.x-72,y+6)}}
+  // (1.115) aviso de tiro: trilha que sai da arma e segue o caminho do tiro (desce até o chão ou sobe até o teto e vai junto com ele) até sair da tela.
+  // o segundo tiro de uma rajada aparece mais apagado e acende quando chega a vez dele.
+  {const MZ=bossMuzzle(b),x0=camX-30;for(const w of [b.warn,...b.q]){if(!w||w.k==='beam'||w.home||w.done)continue;if(w.t0==null)w.t0=w.t;
+    const T=w.t0,lt=Math.max(0,T-w.t),k=Math.min(1,lt/T),near=Math.max(0,Math.min(1,1-(w.t-.55)/.7)),a=.45+.55*near,ph=aimPh(lt,T,2.5,9);
+    const R=aimGuide(orbAimPts(w.lane,MZ,x0),{rv:aimEase(lt/Math.min(.3,T*.5)),k,ph,a,run:lt*(80+140*k)});
+    if(R){const tx=Math.min(camX+W*.5,MZ.x-200);if(R[R.length-1].x<=tx){let q=0;while(q<R.length-1&&R[q].x>tx)q++;aimTag(R[q].x,R[q].y,'',.5+.5*Math.sin(ph),a)}}}}
   }
   for(const ms of missiles){if(ms.ph!=='warn')continue;
     const pu=.5+.5*Math.sin(tm*18),k=Math.max(0,Math.min(1,ms.t/(ms.t0||1.3))),fl=ms.side==='floor';
@@ -2746,15 +2799,16 @@ function drawBoss(tm){
   const b=boss;if(!b)return;const D=b.D;
   // raio (aviso e disparo)
   if(b.beam){const bm=b.beam,MZ=bossMuzzle(b,1),x0=camX-40,x1=MZ.x-8;
-    if(bm.warn>0){for(let x=x0;x<x1;x+=16){const fy=floorY(x),cy=ceilY(x),m=(fy+cy)/2,ya=bm.lane==='ceil'?cy:m,yb=bm.lane==='ceil'?m:fy;
-        ctx.fillStyle=rgba('#ff4d6d',(.2+.18*Math.abs(Math.sin(tm*14))).toFixed(3));ctx.fillRect(x,ya,16,yb-ya);ctx.fillStyle='#ff4d6d';ctx.fillRect(x,ya,16,3);ctx.fillRect(x,yb-3,16,3)}
-      // mira: linha fina saindo da arma + carga crescendo na ponta
-      const fy=floorY(x1-80),cy=ceilY(x1-80),mid=bm.lane==='ceil'?(cy+(fy+cy)/2)/2:((fy+cy)/2+fy)/2,k=1-Math.min(1,bm.warn);
-      ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=rgba(D.c,.35+.4*Math.abs(Math.sin(tm*30)));ctx.lineWidth=1.5+2*k;ctx.setLineDash([10,6]);ctx.lineDashOffset=tm*120;ctx.beginPath();ctx.moveTo(MZ.x,MZ.y);ctx.lineTo(x1-90,mid);ctx.lineTo(x0,mid);ctx.stroke();ctx.setLineDash([]);
+    if(bm.warn>0){// (1.115) aviso: a trilha nasce na arma e cresce pelo caminho exato do raio até sair da tela; pisca cada vez mais rápido
+      if(bm.w0==null)bm.w0=bm.warn;const T=bm.w0,lt=Math.max(0,T-bm.warn),k=Math.min(1,lt/T),ph=aimPh(lt,T,2.5,9);
+      const R=aimGuide(beamAimPts(bm.lane,MZ,x0,x1),{rv:aimEase(lt/(T*.35)),k,ph,run:lt*(70+110*k),vert:true});
+      // carga crescendo na boca da arma
+      ctx.save();ctx.globalCompositeOperation='lighter';
       const cr=6+16*k+Math.sin(tm*40)*2,g=ctx.createRadialGradient(MZ.x,MZ.y,0,MZ.x,MZ.y,cr*2.2);g.addColorStop(0,'#ffffff');g.addColorStop(.35,rgba(D.c,.9));g.addColorStop(1,rgba(D.c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(MZ.x,MZ.y,cr*2.2,0,Math.PI*2);ctx.fill();
       for(let i=0;i<8;i++){const a=i*.785+tm*6,dd=(1-((tm*3+i/8)%1))*46;ctx.fillStyle=i%2?'#ffffff':D.c;ctx.beginPath();ctx.arc(MZ.x+Math.cos(a)*dd,MZ.y+Math.sin(a)*dd,1.6,0,Math.PI*2);ctx.fill()}
       ctx.restore();
-      ctx.fillStyle='#ff4d6d';ctx.font='900 20px Rubik,sans-serif';ctx.textAlign='center';const m=(floorY(camX+W*.5)+ceilY(camX+W*.5))/2;wtxt(TX('! RAIO !',"! BEAM !"),camX+W*.45,bm.lane==='ceil'?m-30:m+44)}
+      // selo "RAIO" no meio da faixa, quando a trilha já passou por ele
+      if(R){const lx=Math.min(camX+W*.45,MZ.x-170);if(R[R.length-1].x<=lx){let q=0;while(q<R.length-1&&R[q].x>lx)q++;aimTag(R[q].x,R[q].y,TX('! RAIO !',"! BEAM !"),.5+.5*Math.sin(ph))}}}
     else{// disparo: feixe de energia saindo da arma e abrindo na faixa
       const on=bm.on,A=Math.max(0,Math.min(1,(.45-on)/.06,on/.12)),fx=Math.max(x0,x1-110),fy0=floorY(fx),cy0=ceilY(fx),m0=(fy0+cy0)/2,ya0=bm.lane==='ceil'?cy0:m0,yb0=bm.lane==='ceil'?m0:fy0,wob=Math.sin(tm*45)*2;
       ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=A;
