@@ -4805,7 +4805,9 @@ const HORN={};
 for(const h of HELMS)if(h.orn){HORN[h.id]=[];for(let q=0;q<4;q++){const im=new Image();im.onload=()=>{HORN[h.id][q]=im};im.src='kits/vermelhas/capacete-'+h.id+'-q'+q+'.webp'}}
 const isBubble=HT=>HT==='bubble'||!!HORN[HT];
 // enfeite em cima da bolha: base encostada no topo do vidro, 4 quadros a 8 por segundo
-function hornDraw(HT,hx,hy,hr,t){const L=HORN[HT];if(!L)return;const q=Math.floor((t||0)*8)%4,im=L[q]||L[0];if(!im)return;const S=hr*1.55;drawSm(im,0,0,256,256,hx-S/2,hy-hr+3.2-S,S,S,'HO')}
+// HORN_DY: quanto o enfeite desce (a auréola flutua: a imagem termina acima da borda de baixo)
+const HORN_DY={'aureola-solar':3.5};
+function hornDraw(HT,hx,hy,hr,t){const L=HORN[HT];if(!L)return;const q=Math.floor((t||0)*8)%4,im=L[q]||L[0];if(!im)return;const S=hr*1.55;drawSm(im,0,0,256,256,hx-S/2,hy-hr+3.2+(HORN_DY[HT]||0)-S,S,S,'HO')}
 const CAT_SETS={b:BREEDS,s:SUITS,h:HELMS,t:null,c:null};
 let owned=Object.assign({b:['orange'],s:['classic'],h:['bubble'],t:['jet','none'],c:['cyan']},store.get('owned',{})),look=Object.assign({b:'orange',s:'classic',h:'bubble',t:'jet',c:'cyan'},store.get('look',{}));
 const mkLook=l=>({b:BREEDS.find(q=>q.id===l.b)||BREEDS[0],s:SUITS.find(q=>q.id===l.s)||SUITS[0],h:(HELMS.find(q=>q.id===l.h)||HELMS[0]).id,t:l.t||'jet',c:l.c||'cyan'});
@@ -5000,9 +5002,8 @@ function headLayer(B){
 // cabeças desenhadas por raça (1.101): 5 expressões em kits/racas/<raça>-cabeca-<n>.webp, já nas cores finais.
 // [x, y] = ponto da imagem (256 px) que fica no centro da cabeça do atlas; u = tamanho de 1 px da imagem no jogo.
 const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,129.8,.106],'maine-coon':[131.4,120,.105],'oriental':[138,123.6,.108],'exotico':[127.9,118.5,.105],
-  // raças lendárias (faíscas vermelhas): sem quadros próprios do giro (usam a cabeça normal desenhada no giro)
+  // raças lendárias (faíscas vermelhas), com cabeças próprias também na virada (kits/racas/<raça>-giro-<n>.webp)
   'rubi':[129,121,.105],'gelo':[129,121,.105],'holo':[129,121,.105],'leao':[129,121,.1],'vazio':[129,121,.105],'dragao':[129,122,.105]},HEADIMG={};
-const HEAD_NOGIRO=new Set(['rubi','gelo','holo','leao','vazio','dragao']);
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
 function headDraw(B,hd,x,y){const im=B.head&&HEADIMG[B.head+hd];if(!im)return false;const f=HEAD_FIT[B.head],u=f[2];drawSm(im,0,0,256,256,x-f[0]*u,y-f[1]*u,256*u,256*u,'H');return true}
 // (1.106) desenho reduzido sem serrilhado: o atlas do gatinho tem 8 px por unidade e na tela o gatinho normal sai 4 a 6 vezes menor.
@@ -5080,7 +5081,7 @@ function catSpr(img,n,x,y){const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px;
 // têm a cabeça do giro desenhada. Imagens de 512 px (8 px por unidade, centro = origem do gatinho); cabeças das raças 256 px.
 const ROLL_SP=Math.PI/.2,GIRO={},GIRO_HD=[null,[1.75,1],[4.875,10.69]];
 for(const k of [1,2])for(const n of ['corpo','cabeca']){const im=new Image();im.onload=()=>{GIRO[n+k]=im};im.src='kits/giro/giro-'+k+'-'+n+'.webp'}
-for(const b in HEAD_FIT)if(!HEAD_NOGIRO.has(b))for(const k of [1,2]){const im=new Image();im.onload=()=>{GIRO[b+k]=im};im.src='kits/racas/'+b+'-giro-'+k+'.webp'}
+for(const b in HEAD_FIT)for(const k of [1,2]){const im=new Image();im.onload=()=>{GIRO[b+k]=im};im.src='kits/racas/'+b+'-giro-'+k+'.webp'}
 // ângulo do giro (0 = em pé, π = de ponta-cabeça) → [quadro, lado]
 function giroStage(a){const d=a*180/Math.PI;return d<22.5?[0,1]:d<67.5?[1,1]:d<112.5?[2,1]:d<157.5?[1,-1]:[0,-1]}
 // pixel do tecido de um traje animado: cor da textura no ponto (px, py) do corpo, com a sombra do desenho original
