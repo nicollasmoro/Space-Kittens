@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.111';
+window.SK_VER='1.112';
 (function(){
   var list=[],box=null;
   function show(){
@@ -495,7 +495,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.111</span>
+      <span class="mn-ver">v1.112</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -932,12 +932,18 @@ const PU={
   giant:{name:TX('GATINHO GIGANTE',"GIANT KITTEN"),desc:TX('invencível, esmaga tudo e faz onda de choque ao cair',"invincible, crushes all and makes a shockwave on landing"),c:'#ff6a3d',dur:6},
   warp:{name:TX('DOBRA ESPACIAL',"SPACE FOLD"),desc:TX('salta 500 m e junta as faíscas do caminho',"jumps 500 m and grabs the sparks on the way"),c:'#6df0ff',dur:0},
   rain:{name:TX('CHUVA DE METEOROS',"METEOR SHOWER"),desc:TX('meteoros destroem os obstáculos à frente',"meteors destroy the obstacles ahead"),c:'#ff7a2d',dur:6},
-  nine:{name:TX('NOVE VIDAS',"NINE LIVES"),desc:TX('renasce uma vez no mesmo lugar',"come back once, right where you were"),c:'#ff5d8f',dur:0}
+  nine:{name:TX('NOVE VIDAS',"NINE LIVES"),desc:TX('renasce uma vez no mesmo lugar',"come back once, right where you were"),c:'#ff5d8f',dur:0},
+  // poderes novos da 1.112
+  quant:{name:TX('SALTO QUÂNTICO',"QUANTUM LEAP"),desc:TX('cada toque teletransporta para o outro lado',"each tap teleports you to the other side"),c:'#4eeaff',dur:6},
+  brood:{name:TX('NINHADA',"KITTEN SQUAD"),desc:TX('3 filhotes seguem você e seguram batidas',"3 kittens follow you and take hits for you"),c:'#ff9df5',dur:15}
 };
 const PU_POOL=['shield','magnet','comet','clock','laser','laser','nova','mini','x2','star','star'];
 // recorde (modo normal) que libera cada poder novo. O Nove Vidas não entra no sorteio comum: é raro (PU_NINE) e no máximo um por partida.
-const PU_UNL=[['ghost',2000],['mirror',4000],['bhole',6000],['fever',7000],['portal',8000],['giant',9000],['warp',10000],['rain',12000],['nine',15000]];
+const PU_UNL=[['ghost',2000],['mirror',4000],['bhole',6000],['fever',7000],['portal',8000],['giant',9000],['warp',10000],['rain',12000],['nine',15000],['quant',16000],['brood',18000]];
 const PU_NINE=.015;
+// (1.112) quantos power-ups aparecem na pista (1 = como até a 1.111). O espaço entre eles é dividido por este número.
+// 0,56 dá 40% menos power-ups (medido em 10 corridas de 20 km: túnel 3,1 → 1,86 por km; com céu e subsolo 9,0 → 5,5 por km).
+const PU_RATE=.56;
 // maior recorde do modo normal (qualquer velocidade/zen); é o que libera os poderes novos
 function recMax(){let m=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(SPFX+'best_rand_')===0){const v=+JSON.parse(localStorage.getItem(k));if(v>m)m=v}}}catch(e){}return m}
 const puUnlocked=t=>{const u=PU_UNL.find(q=>q[0]===t);return !u||recMax()>=u[1]};
@@ -1000,7 +1006,7 @@ function genL(lv,limit){
       if(lv===-1)for(let i=0;i<n-1;i++){const sx=x0+i*sp2+26+(sp2-26)/2;spk(sx-22,'ceil');spk(sx+22,'ceil')}
       x=x0+(n-1)*sp2+26;last='top'}
     // power-ups ocasionais
-    if(x00>L0.nextPU&&x-x00>0){const px=x00+(x-x00)*.15+10;if(!connHit(px,px+1)){pus.push({x:px,y:(floorY(px)+ceilY(px))/2,type:(pl=>pl[Math.floor(RP()*pl.length)])(puPool()),got:false});L0.nextPU=px+(200+RP()*150)*M*(HARD?1.5:1)}}
+    if(x00>L0.nextPU&&x-x00>0){const px=x00+(x-x00)*.15+10;if(!connHit(px,px+1)){pus.push({x:px,y:(floorY(px)+ceilY(px))/2,type:(pl=>pl[Math.floor(RP()*pl.length)])(puPool()),got:false});L0.nextPU=px+(200+RP()*150)*M*(HARD?1.5:1)/PU_RATE}}
   }
   L0.le=x;L0.lr=last;L0.A=getArrays();
 }
@@ -1098,7 +1104,7 @@ function gen0(limit){
       if(req!==lastReq&&req!=='any'&&lastReq!=='any'&&RP()<.35){px=lastEnd+realGap*.5;py=(floorY(px)+ceilY(px))/2}
       else{const s=lastReq==='any'?(RP()<.5?'top':'bot'):lastReq;px=lastEnd+Math.min(130,realGap*.4);py=s==='top'?ceilY(px)+BR+6:floorY(px)-BR-6}
       {const pl=puPool();let ty=pl[Math.floor(RP()*pl.length)];if(!HARD&&!nineSpawned&&recMax()>=15000&&RP()<PU_NINE){ty='nine';nineSpawned=true}pus.push({x:px,y:py,type:ty,got:false})}
-      nextPU=x0+(170+RP()*130)*M/(1+.2*(SKV.luck||0))*(hz>=6?1.25:1)*(HARD?2.2:1);
+      nextPU=x0+(170+RP()*130)*M/(1+.2*(SKV.luck||0))*(hz>=6?1.25:1)*(HARD?2.2:1)/PU_RATE;
     }
     if(type==='saw'||type==='flo'){
       const cx=x0+r,mm=mAt(cx),bA=mm.br?mm.br.A:0,fy=BOT-terrBase(cx).f,cyy=TOP+terrBase(cx).c,mid=(fy+cyy)/2,span=Math.max(0,Math.min(45,(fy-cyy)/2-r-BR*2-8-bA)),rv=R();
@@ -1322,6 +1328,8 @@ let BOOST=null,boostAsk=false,boostAskAt=0;const BOOST_COST=100,BOOST_REC=5000;
 // poderes novos (1.06) e contadores das missões
 let ghostT=0,mirrorT=0,bhT=0,feverT=0,giantT=0,rainT=0,rainCd=0,rainM=[],nineLife=0,nineSpawned=false,warpQ=0,puGot=0,smashRun=0,riskyRun=0,bossRun=0,flipNH=0,flipNHMax=0,lastShield=0,invUsed=0;
 const GIANT_R=25;
+// (1.112) Salto Quântico e Ninhada
+let quantT=0,quantFx=null,broodN=0,broodT=0,broodH=[],broodP=[],broodFly=[];
 let secondUsed=false,scN=0,scT=0,SUCK0x=0,SUCK=null,laserT=0,fireCd=0,shots=[],miniT=0,doubleT=0,catScale=CATK,starT=0,starNote=0,starNoteT=0,warpT=0;
 let W=700,scale=1,dpr=1,offY=0,offX=0,PORT=false;
 // transformação base: horizontal normal ou girada 90° (celular em pé: o gatinho corre para cima)
@@ -1426,7 +1434,7 @@ function start(){
   gameT=0;rec=[];recAcc=0;combo=0;perfects=0;grzReset();sparksRun=0;flipsRun=0;curBiome=0;maxBiome=0;invuln=0;hits=0;slowT=0;
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
-  shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
+  shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
   secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=CATK;starT=0;warpT=0;
   ARENA=null;VOFF=0;dOff=0;bossIntro=null;curBiome=worldAt(ball.x);maxBiome=linWorld(ball.x);nextMile=Math.floor((HARD?ball.x-runStart:ball.x)/M/100)*100+100;if(ball.x>0)ghost=null;
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
@@ -1778,6 +1786,7 @@ function die(){
   if(TUT.on){if(invuln>0)return;invuln=1.2;burst(ball.x,ball.y,14,'#ffffff',260);return}
   if(ghostT>0||sbxGod())return;
   if(giantT>0&&!secIn&&!S.zen)return; // (1.101) o gatinho gigante é invencível
+  if(broodN>0&&!S.zen){broodSave();return} // (1.112) um filhote da Ninhada segura a batida
   flipNH=0;if(!(S.zen&&!HARD&&invuln>0))grzHit();
   if(mirrorT>0&&!S.zen){mirrorSwap();return}
   if(S.zen&&!HARD){
@@ -2933,6 +2942,65 @@ function mirrorSwap(){const my=mirY();explode(ball.x,ball.y,'#ff9df5',1.2);burst
   pops.push({t:TX('O ESPELHO SEGUE!',"THE MIRROR CARRIES ON!"),sub:TX('o outro gatinho continua a corrida',"the other kitten keeps running"),x:ball.x,y:200,life:1.4,max:1.4,c:'#ff9df5',f:26});
   tone(660,.12,'triangle',.07);tone(990,.18,'triangle',.07,0,.1);vib([20,30,20])}
 // Nove vidas: renasce uma vez no mesmo lugar, com a área em volta limpa
+/* ---------- (1.112) Salto Quântico ----------
+   enquanto dura, cada toque leva o gatinho na hora para o outro lado do túnel (sem passar pelo meio):
+   ele se desfaz em pontinhos e reaparece do outro lado, já virado, com um estalo. */
+function quantJump(){const fl=secIn?secF():laneF(ball.x,ball.lane),cl=secIn?secC():laneC(ball.x,ball.lane),br=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,y0=ball.y,y1=ball.dir===1?fl-br:cl+br;
+  if(Math.abs(y1-y0)<4)return;
+  ball.y=y1;ball.vy=0;catFlip=ball.dir;catRoll=ball.dir>0?0:Math.PI;catTilt=0;
+  if(typeof TR!=='undefined'&&TR&&TR.pts)TR.pts.length=0; // o rastro do jato não risca o túnel de cima a baixo
+  quantFx={x:ball.x,y0,y1,t:gameT};
+  for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,v=60+Math.random()*170;particles.push({k:'ember',x:ball.x+(Math.random()-.5)*26,y:y0+(Math.random()-.5)*26,vx:Math.cos(a)*v-90,vy:Math.sin(a)*v,life:.4,max:.4,c:i%3?'#9fb4ff':'#7cf7ff',s:2.2,g:0})}
+  ring(ball.x,y1,PU.quant.c,74,4,.35);ring(ball.x,y1,'#ffffff',38,3,.25);
+  tone(1480,.05,'square',.04,.5);tone(740,.09,'triangle',.06,1.8,.03);
+  if(!S.reduce){flashA=Math.max(flashA,.08);flashC='#9fb4ff'}}
+function drawQuant(x,y,tm){
+  if(quantFx){const e=(gameT-quantFx.t)/.3;if(e>=1)quantFx=null;else{const q=quantFx,n=14;ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<=n;i++){const yy=q.y0+(q.y1-q.y0)*i/n,a=Math.min(1,1-e)*(.35+.65*Math.abs(Math.sin(i*1.7+tm*30)));ctx.fillStyle='rgba('+(i%2?'159,180,255':'124,247,255')+','+a.toFixed(2)+')';ctx.fillRect(q.x-2.5+Math.sin(i*2.3)*5,yy-2.5,5,5)}
+    ctx.restore()}}
+  if(quantT>0&&!(quantT<1&&Math.floor(gameT*10)%2)){ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let k=0;k<6;k++){const a=tm*3.2+k*Math.PI/3,r=(30+6*Math.sin(tm*5+k))*catScale/CATK,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.7,sz=k%2?3:4;
+      ctx.fillStyle=k%2?'rgba(124,247,255,.8)':'rgba(159,180,255,.85)';ctx.fillRect(px-sz/2,py-sz/2,sz,sz)}
+    ctx.restore()}}
+/* ---------- (1.112) Ninhada ----------
+   3 filhotes seguem o gatinho pelo mesmo caminho (um pouco mais perto do meio do túnel) e pegam as faíscas por onde passam.
+   Cada batida que mataria o gatinho, um filhote segura e volta voando para a nave. Acaba com o tempo ou sem filhotes. */
+const BROOD_GAP=62;
+function broodTick(h){
+  broodT-=h;
+  broodH.push({x:ball.x,y:ball.y,f:catFlip,r:catRoll,ln:ball.lane});
+  const minX=ball.x-BROOD_GAP*4-60;let cut=0;while(cut<broodH.length-2&&broodH[cut+1].x<minX)cut++;if(cut)broodH.splice(0,cut);
+  broodP=[];
+  for(let k=1;k<=broodN;k++){const tx=ball.x-BROOD_GAP*k;let q=null;
+    for(let i=broodH.length-1;i>=0;i--)if(broodH[i].x<=tx){q=broodH[i];break}
+    if(!q||tx-q.x>BROOD_GAP)q={x:tx,y:ball.y,f:catFlip,r:catRoll,ln:ball.lane};
+    const fl=secIn?secF():laneF(tx,q.ln),cl=secIn?secC():laneC(tx,q.ln),mid=(fl+cl)/2;
+    let y=q.y+(mid-q.y)*.16*k+Math.sin(gameT*6+k*1.9)*3;y=Math.max(cl+11,Math.min(fl-11,y));
+    broodP.push({x:tx,y,f:q.f,r:q.r,ln:q.ln})}
+  // faíscas que os filhotes alcançam
+  const x0=ball.x-BROOD_GAP*broodN-24;
+  for(const s of sparks){if(s.x>ball.x)break;if(s.got||s.x<x0)continue;
+    for(const p of broodP){if(Math.abs(s.x-p.x)>24)continue;if(p.ln&&!secIn&&brAt(s.x)&&sparkLane(s,s.x)!==p.ln)continue;
+      if((s.x-p.x)**2+(s.y-p.y)**2<21*21){const v=doubleT>0?2:1;s.got=true;joyT=.4;sparksRun+=grzSpk(v);burst(s.x,s.y,5,'#ffd84d',120);ring(s.x,s.y,PU.brood.c,22,2,.22);sfxSpark(v);break}}}
+  if(broodT<=0)broodEnd()}
+function broodSave(){broodN--;invuln=Math.max(invuln,1.2);
+  ring(ball.x,ball.y,PU.brood.c,110,5,.5);burst(ball.x,ball.y,14,PU.brood.c,240);tone(880,.12,'triangle',.07,1.5);vib(25);
+  broodFly.push({x:ball.x+6,y:ball.y,f:catFlip,r:catRoll,t0:gameT});
+  pops.push({t:TX('UM FILHOTE TE SALVOU!',"A KITTEN SAVED YOU!"),sub:broodN?TX(broodN>1?'restam '+broodN+' filhotes':'resta 1 filhote',broodN+(broodN>1?' kittens left':' kitten left')):TX('a ninhada voltou para a nave',"the squad went back to the ship"),x:ball.x,y:200,life:1.3,max:1.3,c:PU.brood.c,f:24});
+  if(!broodN){broodT=0;broodH=[];broodP=[]}}
+function broodEnd(){for(const p of broodP)broodFly.push({x:p.x,y:p.y,f:p.f,r:p.r,t0:gameT});
+  if(broodN)pops.push({t:TX('A NINHADA VOLTOU PARA A NAVE',"THE SQUAD WENT BACK TO THE SHIP"),x:ball.x,y:200,life:1.1,max:1.1,c:PU.brood.c,f:20});
+  broodN=0;broodT=0;broodH=[];broodP=[]}
+function broodCat(x,y,f,r,tm,sc,alpha,spin){ctx.save();ctx.translate(x,y);if(spin)ctx.rotate(spin);ctx.scale(sc,sc);
+  drawCat(0,0,PORT?{big:1,port:1,sy:1,sx:-f,tilt:0,t:tm,grounded:false,mood:'happy',flame:.6,glow:PU.brood.c,alpha}:{big:1,sy:f,roll:r,tilt:0,t:tm,grounded:false,mood:'happy',flame:.6,glow:PU.brood.c,alpha});
+  ctx.restore()}
+function drawBrood(tm){const sc=catScale*.56;
+  if(broodN>0&&!BOOST&&!SUCK){const blink=broodT<2&&Math.floor(gameT*10)%2;
+    for(let i=broodP.length-1;i>=0;i--){const p=broodP[i];broodCat(p.x,p.y,p.f,p.r,tm+i*.37,sc,blink?.45:1)}}
+  // filhotes voltando para a nave: sobem girando e somem
+  for(let i=broodFly.length-1;i>=0;i--){const q=broodFly[i],e=(gameT-q.t0)/1.1;if(e>=1||e<0){broodFly.splice(i,1);continue}
+    const ee=e*e,x=q.x-90*e,y=q.y+(-80-q.y)*ee-40*Math.sin(e*Math.PI);
+    broodCat(x,y,q.f,q.r,tm,sc*(1-.35*e),1-e*.7,e*6)}}
 function nineRevive(){const x0=ball.x-60,x1=ball.x+W*.55;for(const o of obs)if(!o.dead&&o.x+o.w>x0&&o.x<x1)o.dead=true;
   for(const d of drops)if(!d.dead&&d.x+d.w>x0&&d.x<x1)d.dead=true;for(const m of mines)if(!m.dead&&m.cx>x0&&m.cx<x1)m.dead=true;
   bshots=[];missiles=[];ball.vy=0;const f=laneF(ball.x,ball.lane),c=laneC(ball.x,ball.lane);ball.y=ball.dir===1?f-BR:c+BR;invuln=2.5;combo=0;$('combo').textContent='';
@@ -3025,6 +3093,8 @@ function activatePU(type,px,py){
   else if(type==='portal')openPortal();
   else if(type==='warp'){if(!tryWarp()){warpQ=1;pops.push({t:TX('DOBRA NA ESPERA',"FOLD ON HOLD"),sub:TX('dispara assim que você voltar ao túnel principal',"it fires as soon as you are back in the main tunnel"),x:ball.x,y:270,life:1.6,max:1.6,c:'#6df0ff',f:20})}}
   else if(type==='nine')nineLife=1;
+  else if(type==='quant')quantT=d.dur*DM;
+  else if(type==='brood'){broodN=3;broodT=d.dur*DM}
 }
 /* ---------- passagens secretas do MINI ----------
    ao pegar o MINI, um bloco surge mais à frente no chão ou no teto, com um túnel estreito escavado na base.
@@ -3721,7 +3791,7 @@ const sparkSpr=()=>spr('spark',28,28,g=>{g.translate(14,14);const gg=g.createRad
 // ícones desenhados dos power-ups (kit Comuns, medalhão 128x128 em kits/comum/comum-poder-*.webp).
 // Enquanto a imagem não carrega, ou se faltar, o jogo usa o desenho por código de iconArt.
 const PU_ART={shield:'escudo',magnet:'ima',comet:'cometa',clock:'camera-lenta',laser:'laser',nova:'supernova',mini:'mini',x2:'faiscas-duplas',star:'estrela',
-  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas'};
+  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas',quant:'salto-quantico',brood:'ninhada'};
 const PUI={};
 for(const k in PU_ART){try{const im=new Image();im.onload=()=>{PUI[k]=im;invKey=''};im.src='kits/comum/comum-poder-'+PU_ART[k]+'.webp'}catch(e){}}
 function iconArt(g,t,s){
@@ -3781,6 +3851,13 @@ function iconArt(g,t,s){
   else if(t==='nine'){g.beginPath();g.moveTo(0,s*.52);g.bezierCurveTo(-s*.7,s*.05,-s*.48,-s*.58,0,-s*.24);g.bezierCurveTo(s*.48,-s*.58,s*.7,s*.05,0,s*.52);g.closePath();
     const gr=g.createLinearGradient(0,-s*.5,0,s*.5);gr.addColorStop(0,lt);gr.addColorStop(1,dk);g.fillStyle=gr;g.fill();g.strokeStyle=OL;g.lineWidth=s*.07;g.stroke();
     g.font='900 '+Math.round(s*.5)+'px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=s*.1;g.strokeStyle=OL;g.strokeText('9',0,s*.04);g.fillStyle='#ffffff';g.fillText('9',0,s*.04);shine(-s*.26,-s*.22,s*.08,s*.04)}
+  // ícones dos poderes novos (1.112), por código: só aparecem se a imagem do kit não carregar
+  else if(t==='quant'){g.fillStyle=OL;g.beginPath();g.arc(0,0,s*.78,0,7);g.fill();g.strokeStyle=c;g.lineWidth=s*.1;g.beginPath();g.arc(0,0,s*.66,0,7);g.stroke();g.fillStyle=rgba(c,.2);g.beginPath();g.arc(0,0,s*.6,0,7);g.fill();g.scale(.78,.78);const head=(x,y,k,dots)=>{g.save();g.translate(x,y);g.scale(k,k);g.beginPath();g.moveTo(-s*.3,-s*.02);g.lineTo(-s*.26,-s*.3);g.lineTo(-s*.1,-s*.16);g.lineTo(s*.1,-s*.16);g.lineTo(s*.26,-s*.3);g.lineTo(s*.3,-s*.02);g.quadraticCurveTo(s*.3,s*.2,0,s*.22);g.quadraticCurveTo(-s*.3,s*.2,-s*.3,-s*.02);g.closePath();
+      if(dots){g.setLineDash([s*.05,s*.05]);g.strokeStyle=c;g.lineWidth=s*.07;g.stroke();g.setLineDash([])}else{const gr=g.createLinearGradient(0,-s*.3,0,s*.2);gr.addColorStop(0,lt);gr.addColorStop(1,c);g.fillStyle=gr;g.fill();g.strokeStyle=OL;g.lineWidth=s*.06;g.stroke();g.fillStyle='#1a1426';g.beginPath();g.arc(-s*.1,0,s*.04,0,7);g.arc(s*.1,0,s*.04,0,7);g.fill()}g.restore()};
+    head(-s*.2,s*.3,.9,true);head(s*.18,-s*.28,1,false);g.fillStyle='#ffffff';for(const [x,y] of [[-s*.02,s*.06],[s*.06,-s*.02],[-s*.1,s*.14]])g.fillRect(x-s*.035,y-s*.035,s*.07,s*.07)}
+  else if(t==='brood'){g.fillStyle=OL;g.beginPath();g.arc(0,0,s*.78,0,7);g.fill();g.strokeStyle=c;g.lineWidth=s*.1;g.beginPath();g.arc(0,0,s*.66,0,7);g.stroke();g.fillStyle=rgba(c,.2);g.beginPath();g.arc(0,0,s*.6,0,7);g.fill();g.scale(.78,.78);const head=(x,y,k)=>{g.save();g.translate(x,y);g.scale(k,k);g.beginPath();g.moveTo(-s*.3,-s*.02);g.lineTo(-s*.26,-s*.3);g.lineTo(-s*.1,-s*.16);g.lineTo(s*.1,-s*.16);g.lineTo(s*.26,-s*.3);g.lineTo(s*.3,-s*.02);g.quadraticCurveTo(s*.3,s*.2,0,s*.22);g.quadraticCurveTo(-s*.3,s*.2,-s*.3,-s*.02);g.closePath();
+      const gr=g.createLinearGradient(0,-s*.3,0,s*.2);gr.addColorStop(0,lt);gr.addColorStop(1,c);g.fillStyle=gr;g.fill();g.strokeStyle=OL;g.lineWidth=s*.07;g.stroke();g.fillStyle='#1a1426';g.beginPath();g.arc(-s*.1,0,s*.045,0,7);g.arc(s*.1,0,s*.045,0,7);g.fill();g.restore()};
+    head(s*.4,s*.3,.55);head(s*.12,s*.22,.68);head(-s*.2,-s*.02,1.05)}
   else{const fg=g.createRadialGradient(-s*.12,-s*.15,0,0,0,s*.5);fg.addColorStop(0,'#ffffff');fg.addColorStop(1,'#d8e4ff');g.fillStyle=fg;g.beginPath();g.arc(0,0,s*.48,0,7);g.fill();g.strokeStyle=OL;g.lineWidth=s*.16;g.stroke();g.strokeStyle=c;g.lineWidth=s*.1;g.stroke();
     g.strokeStyle='#5a6378';g.lineWidth=s*.04;g.beginPath();for(let i=0;i<12;i++){const a=i/12*Math.PI*2,r1=i%3?s*.36:s*.3;g.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);g.lineTo(Math.cos(a)*s*.4,Math.sin(a)*s*.4)}g.stroke();
     g.strokeStyle='#1a1426';g.lineWidth=s*.07;g.beginPath();g.moveTo(0,0);g.lineTo(0,-s*.28);g.moveTo(0,0);g.lineTo(s*.2,s*.08);g.stroke();g.fillStyle=c;g.beginPath();g.arc(0,0,s*.06,0,7);g.fill()}
@@ -3833,6 +3910,7 @@ function flip(){
     if(d>=-4&&d<=curSpeed*0.14*(1+Math.min(1.5,.3*(SKV.window||0)))){perfect=true;break}
   }
   ball.dir*=-1;flipsRun++;whoosh(ball.dir<0);tutFlip();
+  if(quantT>0&&!SUCK)quantJump(); // (1.112) Salto Quântico: vai direto para o outro lado
   {const e=flipSrc;flipSrc=null;gravLog(gravTapTxt(e));if(e&&e.type==='pointerdown'&&gravTouch&&gravTouch.id===e.pointerId)gravTouch.flip=1}
   if(shield<lastShield)flipNH=0;lastShield=shield;flipNH++;if(flipNH>flipNHMax)flipNHMax=flipNH;if(feverT>0)feverBurst();
   $('hint').classList.add('hidden');
@@ -3878,6 +3956,8 @@ function update(h){
   if(doubleT>0)doubleT-=h;
   if(ghostT>0)ghostT-=h;
   if(mirrorT>0){mirrorT-=h;if(mirrorT<=0){mirrorT=0;ring(ball.x,mirY(),'#ff9df5',60,3,.4)}}
+  if(quantT>0){quantT-=h;if(quantT<=0){quantT=0;ring(ball.x,ball.y,PU.quant.c,70,3,.4)}}
+  if(broodN>0)broodTick(h);
   if(feverT>0)feverT-=h;
   if(giantT>0&&!secIn){giantT-=h;if(giantT<=0){invuln=Math.max(invuln,.8);ring(ball.x,ball.y,'#ff6a3d',90,3,.4)}}
   if(bhT>0){bhT-=h;bholeTick(h)}
@@ -6510,6 +6590,8 @@ function render(){
     if(comet&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,34*catScale);ag.addColorStop(0,'rgba(255,200,80,.55)');ag.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,34*catScale,0,Math.PI*2);ctx.fill()}
     const cbr=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,grounded=state==='menu'||Math.abs(catY-(cfy-cbr))<1.5||Math.abs(catY-(ccy+cbr))<1.5;
     if(state!=='menu'&&bhT>0)drawBhole(catX,catY);
+    if(state!=='menu'&&ball&&(broodN>0||broodFly.length))drawBrood(tm);
+    if(state!=='menu'&&ball&&(quantT>0||quantFx))drawQuant(catX,catY,tm);
     // (1.102) saída do portal na volta da fase bônus
     let pS=1,pR=0;if(PORTOUT){const e=(gameT-PORTOUT.t0)/.85;if(e>=1||state==='menu')PORTOUT=null;else{portSwirl(catX,catY,50*(e<.6?1:1-(e-.6)/.4),tm,e<.6?Math.min(1,e*6):1-(e-.6)/.4);const q=clamp01(e/.55);pS=backOut(q);pR=(1-q)*-7}}
     if(PORTOUT||!(state!=='menu'&&invuln>0&&!comet&&Math.floor(gameT*20)%2)){
@@ -6630,7 +6712,7 @@ function render(){
   // HUD dos power-ups ativos
   if(state==='play'||state==='paused'){
     const act=[];if(shield)act.push(['shield',1]);if(magnetT>0)act.push(['magnet',magnetT/PU.magnet.dur]);if(cometT>0)act.push(['comet',cometT/PU.comet.dur]);if(clockT>0)act.push(['clock',clockT/PU.clock.dur]);if(laserT>0)act.push(['laser',laserT/PU.laser.dur]);if(miniT>0)act.push(['mini',miniT/PU.mini.dur]);if(doubleT>0)act.push(['x2',doubleT/PU.x2.dur]);if(starT>0)act.push(['star',starT/PU.star.dur]);
-    for(const [k,v] of [['ghost',ghostT],['mirror',mirrorT],['bhole',bhT],['fever',feverT],['giant',giantT],['rain',rainT]])if(v>0)act.push([k,v/PU[k].dur]);if(nineLife)act.push(['nine',1]);
+    for(const [k,v] of [['ghost',ghostT],['mirror',mirrorT],['bhole',bhT],['fever',feverT],['giant',giantT],['rain',rainT],['quant',quantT],['brood',broodN>0?broodT:0]])if(v>0)act.push([k,v/PU[k].dur]);if(nineLife)act.push(['nine',1]);
     // na luta de chefe os ícones vão para a mesma linha da barra, ao lado dela (sem sobrepor)
     let RAD=22,GAP=58,pos;
     if(BHB&&act.length){RAD=Math.max(11,Math.min(17,BHB.bh/2+3));GAP=RAD*2+8;const need=act.length*GAP;
@@ -6790,7 +6872,7 @@ function dbgOpen(){closeSettings();const b=$('dbgBody');
   let wo='';for(let w=0;w<=W_END;w++)wo+='<option value="'+w+'"'+((S.startAt||0)===w?' selected':'')+'>'+TX('Mundo ','World ')+(w+1)+' · '+BIOMES[worldAt(w*BIO_LEN)].name+((w+1)%5===0?TX(' (chefe)',' (boss)'):'')+'</option>';
   b.innerHTML=
    '<div class="dbg-sec"><h3>'+TX('Faíscas','Sparks')+' <small>✦ '+fmtN(totalSparks)+'</small></h3><div class="dbg-row">'+B('sp','+1.000',1000)+B('sp','+10.000',10000)+B('sp',TX('Zerar','Reset'),0)+'</div></div>'+
-   '<div class="dbg-sec"><h3>'+TX('Recorde (libera poderes e propulsor)','Record (unlocks powers and thruster)')+' <small>'+fmtN(rec)+' m</small></h3><div class="dbg-row">'+[0,2000,4000,6000,7000,8000,9000,10000,12000,15000].map(v=>B('rec',fmtN(v),v)).join('')+'</div></div>'+
+   '<div class="dbg-sec"><h3>'+TX('Recorde (libera poderes e propulsor)','Record (unlocks powers and thruster)')+' <small>'+fmtN(rec)+' m</small></h3><div class="dbg-row">'+[0,2000,4000,6000,7000,8000,9000,10000,12000,15000,16000,18000].map(v=>B('rec',fmtN(v),v)).join('')+'</div></div>'+
    '<div class="dbg-sec"><h3>'+TX('Ponto de partida','Starting point')+'</h3><select id="dbgWorld">'+wo+'</select><small>'+TX('Começando depois do Mundo 1 a corrida é treino: não conta recorde.','Starting after World 1 makes it a practice run: no record.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Poderes','Powers')+'</h3><div class="dbg-row">'+B('inv',TX('Encher inventário (+3 de cada)','Fill inventory (+3 each)'))+B('invclr',TX('Esvaziar inventário','Empty inventory'))+'</div><small>'+TX('Na corrida, pause: a tela de pausa mostra todos os poderes para ativar na hora.','During a run, pause: the pause screen shows every power to activate right away.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Prêmio diário','Daily reward')+' <small>'+TX('último pego: Dia ','last claimed: Day ')+(st.d||0)+(st.last?' ('+st.last+')':'')+'</small></h3><div class="dbg-row">'+[1,2,3,4,5,6,7].map(d=>B('day',TX('Dia ','Day ')+d,d)).join('')+'</div><small>'+TX('Escolha o dia e ele fica liberado para pegar agora.','Pick a day and it becomes available to claim now.')+'</small></div>'+
