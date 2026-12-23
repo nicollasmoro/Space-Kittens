@@ -5591,11 +5591,17 @@ function drawBG(i,a,tm,lc){
   for(const n of COMMON.files)load(COMMON.dir,n);
   need(['metal']); // o primeiro mundo do jogo é de metal: já começa carregando
 
-  // a cada quadro: família do mundo na tela e a do próximo
+  // a cada quadro: famílias de tudo que está na tela, dos trechos logo à frente e do próximo mundo
+  // antes só valia o mundo do meio da tela: quando o meio passava a linha da troca, o kit do mundo que
+  // ainda aparecia na metade esquerda era solto e o chão dele piscava para o desenho por código
+  const AHEAD=2400; // trechos à frente já carregados (nos ciclos do buraco de minhoca os trechos são curtos)
   function tick(){
     try{
-      const x=camX+W*.5,i=linWorld(x),f0=BIOMES[worldAt(x)].fam,f1=BIOMES[worldAt(Math.min(W_END,i+1)*BIO_LEN+1)].fam;
-      need(f0===f1?[f0]:[f0,f1]);
+      const x=camX+W*.5,i=linWorld(x),fs=[BIOMES[worldAt(Math.min(W_END,i+1)*BIO_LEN+1)].fam];
+      const add=f=>{if(!fs.includes(f))fs.push(f)};
+      let px=camX-80,guard=0;const end=camX+W+80+AHEAD;
+      while(px<end&&guard++<12){add(BIOMES[worldAt(px)].fam);px=bounds(px)[1]+1}
+      need(fs);
     }catch(e){}
   }
 
