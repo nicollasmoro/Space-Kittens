@@ -1160,8 +1160,8 @@ const PU={
   // poderes novos da 1.112
   quant:{name:TX('SALTO QUÂNTICO',"QUANTUM LEAP"),desc:TX('cada toque teletransporta para o outro lado',"each tap teleports you to the other side"),c:'#4eeaff',dur:6},
   brood:{name:TX('NINHADA',"KITTEN SQUAD"),desc:TX('3 filhotes seguem você e seguram batidas',"3 kittens follow you and take hits for you"),c:'#ff9df5',dur:15},
-  // (1.113) não é poder: vai para o inventário e é usado sozinho quando o gatinho cai num buraco do chão
-  prop:{name:TX('PROPULSOR DE RETORNO',"RETURN THRUSTER"),desc:TX('traz você de volta se cair num buraco do chão',"brings you back if you fall into a hole in the floor"),c:'#35e0c0',dur:0}
+  // (1.113) não é poder: vai para o inventário e é usado sozinho quando o gatinho cai num buraco (teto do céu, chão do subsolo)
+  prop:{name:TX('PROPULSOR DE RETORNO',"RETURN THRUSTER"),desc:TX('traz você de volta se cair num buraco',"brings you back if you fall into a hole"),c:'#35e0c0',dur:0}
 };
 const PU_POOL=['shield','magnet','comet','clock','laser','laser','nova','mini','x2','star','star','prop'];
 // recorde (modo normal) que libera cada poder novo. O Nove Vidas não entra no sorteio comum: é raro (PU_NINE) e no máximo um por partida.
@@ -1170,7 +1170,7 @@ const PU_NINE=.015;
 // (1.112) quantos power-ups aparecem na pista (1 = como até a 1.111). O espaço entre eles é dividido por este número.
 // 0,56 dá 40% menos power-ups (medido em 10 corridas de 20 km: túnel 3,1 → 1,86 por km; com céu e subsolo 9,0 → 5,5 por km).
 const PU_RATE=.56;
-// (1.113) buraco no chão (só no céu e no subsolo) e propulsor de retorno
+// (1.113) buraco (teto do céu, chão do subsolo) e propulsor de retorno
 const PIT_M=1000,   // a partir de quantos metros aparecem buracos
   PIT_P=.12,        // chance de cada obstáculo do céu/subsolo virar buraco
   PIT_W0=72,        // largura mínima do buraco (cresce com a dificuldade)
@@ -1241,13 +1241,14 @@ function genL(lv,limit){
     // (1.092) o subsolo é mais difícil, então paga mais: trilhas de faíscas próprias ('wave') e faíscas depois de todo espinho
     const r=R(),dlv=hzAt(x)-1;let kind=lv===1?(r<.34?'sp':r<.56?'saw':r<.76?'pad':r<.9?'tramp':'wave'):(r<.27?'sp':r<.52?'drop':r<.75?'zig':r<.87?'saw':'wave');
     {const r2=R();if(dlv>=6&&r2<.07)kind='hole';else if(dlv>=4&&r2<.16)kind='mine';else if(dlv>=5&&lv===-1&&r2<.24)kind='geyser'}
-    // (1.113) buraco no chão: só no céu e no subsolo, a partir de PIT_M metros
+    // (1.113) buraco: só no céu (teto) e no subsolo (chão), a partir de PIT_M metros
     if(kind!=='hole'&&kind!=='mine'&&kind!=='geyser'&&effM(x)>=PIT_M&&R()<PIT_P)kind='pit';
     const x00=x;
     if(kind==='mine'){const x0=fix(x+gap('any'),36),cx=x0+18;mines.push({x:x0,w:36,cx,y:(floorY(cx)+ceilY(cx))/2,ph:R()*6});x=x0+36;last='any';continue}
     if(kind==='hole'){const x0=fix(x+gap('any'),150),cx=x0+75;holes.push({x:x0,w:150,cx,cy:(floorY(cx)+ceilY(cx))/2,ph:R()*6});x=x0+150;last='any';continue}
-    if(kind==='pit'){const w=PIT_W0+18*Math.floor(R()*(2+2*diff)),x0=fix(x+gap('top'),w);pits.push({x:x0,w,ph:R()*6});
-      for(let j=0;j<3;j++)spk(x0+w*.5+(j-1)*26,'ceil');x=x0+w;last='top';continue}
+    if(kind==='pit'){// (1.112) no céu o buraco fica no teto (escapa pelo chão); no subsolo, no chão (escapa pelo teto)
+      const ps=lv===1?'ceil':'floor',rq0=lv===1?'bot':'top',w=PIT_W0+18*Math.floor(R()*(2+2*diff)),x0=fix(x+gap(rq0),w);pits.push({x:x0,w,ph:R()*6,side:ps});
+      for(let j=0;j<3;j++)spk(x0+w*.5+(j-1)*26,ps==='ceil'?'floor':'ceil');x=x0+w;last=rq0;continue}
     if(kind==='geyser'){const x0=fix(x+gap('bot'),26);drops.push({x:x0,w:26,st:0,t:0,vy:0,ty:null,up:1});x=x0+26;last='bot';continue}
     if(kind==='sp'||kind==='zig'){const n=kind==='zig'?3+Math.floor(R()*3):1;let sd=sideR();
       for(let i=0;i<n;i++){const w=18*(kind==='zig'?1+Math.floor(R()*2):1+Math.floor(R()*(2+diff*3))),req=rq(sd);
@@ -1825,7 +1826,7 @@ const GUIDE=[
  ['geyser','p',TX('Gêiser',"Geyser"),TX('Sobe do chão logo depois do aviso “!”.',"Erupts from the floor right after the “!”."),TX('Quando aparecer o “!”, saia do chão: o gêiser sobe logo em seguida.',"When the “!” shows up, get off the floor: the geyser erupts right after.")],
  ['mine','p',TX('Mina magnética',"Magnetic mine"),TX('Copia a sua altura. Inverta bem perto.',"Copies your height. Flip when you're close."),TX('A mina segue a sua altura: inverta bem perto dela para ela não conseguir acompanhar.',"The mine follows your height: flip right next to it so it can't keep up.")],
  ['hole','p',TX('Buraco negro',"Black hole"),TX('Puxa você. No ar, puxa bem mais.',"Pulls you in. Much stronger in mid-air."),TX('Perto do buraco negro, evite inverter: colado no chão ou no teto a força é bem menor.',"Near a black hole, avoid flipping: hugging the floor or ceiling makes the pull much weaker.")],
- ['pit','p',TX('Buraco no chão',"Hole in the floor"),TX('Caiu, só volta com o propulsor de retorno.',"Fall in and only the return thruster brings you back."),TX('Fique no teto ao passar pelo buraco. Pegue o propulsor de retorno na pista (guarda até 2): com ele você volta.',"Stay on the ceiling as you pass the hole. Grab the return thruster on the track (you can hold 2): it brings you back.")],
+ ['pit','p',TX('Buraco no teto ou no chão',"Hole in the ceiling or floor"),TX('No céu fica no teto, no subsolo no chão. Caiu, só volta com o propulsor.',"In the sky it's in the ceiling, underground in the floor. Fall in and only the thruster brings you back."),TX('Passe pelo outro lado da pista quando chegar no buraco. Pegue o propulsor de retorno na pista (guarda até 2): com ele você volta.',"Pass on the other side of the track when you reach the hole. Grab the return thruster on the track (you can hold 2): it brings you back.")],
  ['meteor','p',TX('Meteoro',"Meteor"),TX('Vem rente ao chão ou ao teto.',"Flies along the floor or the ceiling."),TX('Um aviso pisca na borda da tela antes: fique do lado oposto ao do meteoro.',"A warning blinks at the edge of the screen first: stay on the opposite side.")],
  ['boss','p',TX('Chefes',"Bosses"),TX('A cada 5 mundos.',"Every 5 worlds."),TX('Desvie dos ataques e pegue as cápsulas para atirar de volta.',"Dodge the attacks and grab the capsules to shoot back.")],
  ['spark','m',TX('Faísca',"Spark"),TX('Junte para comprar habilidades e skins.',"Collect them to buy skills and skins."),''],
@@ -1855,7 +1856,7 @@ function gdCands(){const C=[],L=camX+W*.42,Rr=camX+W-30,inV=x=>x>L&&x<Rr;
   for(const d of drops){if(d.dead)continue;const cx=d.x+d.w/2;if(!inV(cx))continue;
     C.push([d.up?'geyser':'drop',()=>d.dead?null:d.up?[cx,floorY(cx)-26,24,'v',0]:[cx,d.ty!=null?d.ty-17:ceilY(cx)+24,24,'v',0]])}
   for(const m of mines)if(!m.dead&&inV(m.cx))C.push(['mine',()=>m.dead?null:[m.cx,m.y,20,'v',0]]);
-  for(const q of pits)if(!q.dead&&inV(q.x+q.w/2))C.push(['pit',()=>q.dead?null:[q.x+q.w/2,floorY(q.x+q.w/2)-6,q.w/2,'v',0]]);
+  for(const q of pits)if(!q.dead&&inV(q.x+q.w/2))C.push(['pit',()=>{if(q.dead)return null;const cx=q.x+q.w/2;return[cx,q.side==='ceil'?ceilY(cx)+6:floorY(cx)-6,q.w/2,'v',0]}]);
   for(const q of holes)if(inV(q.cx))C.push(['hole',()=>holes.includes(q)?[q.cx,q.cy,48,'s',0]:null]);
   for(const ms of missiles)if(!ms.dead&&ms.ph==='fly'&&inV(ms.x))C.push(['meteor',()=>ms.dead?null:[ms.x,ms.y,14,'v',0]]);
   for(const p of pus)if(!p.got&&inV(p.x))C.push(['pu_'+p.type,()=>p.got?null:[p.x,p.y,22,'v',0]]);
@@ -3265,8 +3266,8 @@ function nineRevive(){const x0=ball.x-60,x1=ball.x+W*.55;pitClearAt(ball.x);for(
   bshots=[];missiles=[];ball.vy=0;const f=laneF(ball.x,ball.lane),c=laneC(ball.x,ball.lane);ball.y=ball.dir===1?f-BR:c+BR;invuln=2.5;combo=0;$('combo').textContent='';
   for(let k=0;k<3;k++)ring(ball.x,ball.y,k?'#ffffff':'#ff5d8f',90+k*60,5-k,.5+k*.15);burst(ball.x,ball.y,30,'#ff5d8f',300);sfxPU();sfxMeowHappy&&sfxMeowHappy(.4);
   pops.push({t:TX('NOVE VIDAS!',"NINE LIVES!"),sub:TX('renasceu no mesmo lugar',"back right where you were"),x:ball.x,y:200,life:1.6,max:1.6,c:'#ff5d8f',f:30});if(!S.reduce){flashA=.4;flashC='#ffd0e0'}}
-/* ---------- (1.113) buraco no chão + propulsor de retorno ----------
-   Buracos só no céu (LV 1) e no subsolo (LV -1). Gatinho no chão em cima do buraco = cai.
+/* ---------- (1.113) buraco (teto do céu, chão do subsolo) + propulsor de retorno ----------
+   Buracos só no céu (LV 1, no teto) e no subsolo (LV -1, no chão). Gatinho encostado no lado do buraco, em cima dele = cai.
    Céu, ou subsolo de mundo nave/espaço: cai no espaço. Subsolo de mundo planeta: cai na caverna de lava.
    Com propulsor de retorno (máx. PROP_MAX, pego na pista como os outros itens) ele liga o propulsor e volta.
    Sem propulsor: a cena mostra a queda e depois a corrida acaba (com a oferta de mais uma chance, como numa morte comum).
@@ -3285,18 +3286,18 @@ function pitCheck(br){
     if(q.x>ball.x+20)break;
     if(q.dead||q.x+q.w<ball.x-20)continue;
     if(ball.x<q.x+PIT_EDGE||ball.x>q.x+q.w-PIT_EDGE)continue;
-    if(ball.dir!==1||ball.y<floorY(ball.x)-br-3)continue;
+    if(q.side==='ceil'?(ball.dir!==-1||ball.y>ceilY(ball.x)+br+3):(ball.dir!==1||ball.y<floorY(ball.x)-br-3))continue;
     if(ghostT>0||cometT>0||starT>0||giantT>0)continue; // invencível: passa por cima
     pitFall(q);return true}
   return false}
 function pitFall(q){const zen=S.zen&&!HARD,n=propN();
-  PITF={q,t:0,kind:pitKind(q),has:zen||n>0,zen,n0:n,vx:Math.max(120,curSpeed*.3),vy:Math.max(0,ball.vy)+80,used:false,sp:0};
+  const up=q.side==='ceil';PITF={q,t:0,kind:pitKind(q),has:zen||n>0,zen,n0:n,up,vx:Math.max(120,curSpeed*.3),vy:(up?Math.max(0,-ball.vy):Math.max(0,ball.vy))+80,used:false,sp:0};
   GD.cur=null;combo=0;$('combo').textContent='';invKey='#';$('hint').classList.add('hidden');
-  gravLog(TX('· caiu no buraco do chão','· fell into the hole in the floor'));
+  gravLog(up?TX('· caiu no buraco do teto','· fell into the hole in the ceiling'):TX('· caiu no buraco do chão','· fell into the hole in the floor'));
   tone(880,1.2,'sine',.07,.25);nz(1.1,.07,'bandpass',1600,300,.05,2);vib([30,40,30])}
 function pitTick(h){const F=PITF,q=F.q;F.t+=h;
   F.vf=F.has&&F.t>=PIT_TF?Math.max(-1.6,1-(F.t-PIT_TF)*3.2):1;F.sp=(F.sp||0)+F.vf*560*h;
-  if(F.t<PIT_T1){F.vy+=2600*h;ball.y+=F.vy*h;ball.vy=F.vy;ball.x=Math.min(q.x+q.w-BR*.6,ball.x+F.vx*h);return}
+  if(F.t<PIT_T1){F.vy+=2600*h;ball.y+=(F.up?-1:1)*F.vy*h;ball.vy=(F.up?-1:1)*F.vy;ball.x=Math.min(q.x+q.w-BR*.6,ball.x+F.vx*h);return}
   if(F.has){
     if(!F.used&&F.t>=PIT_TF){F.used=true;if(!F.zen)propSet(propN()-1);
       tone(180,.9,'sawtooth',.07,3.2);nz(1.2,.12,'bandpass',600,2400,0,1.5);tone(660,.12,'square',.05,0,.15);tone(990,.16,'square',.05,0,.27);vib([20,20,60])}
@@ -3304,10 +3305,11 @@ function pitTick(h){const F=PITF,q=F.q;F.t+=h;
   else{
     if(!F.lost&&F.t>=PIT_TF){F.lost=true;sfxMeowScared&&sfxMeowScared();if(F.kind==='lava'){nz(.9,.16,'lowpass',900,120,.55);tone(90,.8,'sawtooth',.06,.5,.55)}else tone(500,1.2,'sine',.06,.2)}
     if(F.t>=PIT_TD)pitDie()}}
-function pitBack(){const q=PITF.q,zen=PITF.zen;PITF=null;q.dead=true;
-  ball.x=q.x+q.w+BR+28;ball.y=floorY(ball.x)-BR-70;ball.vy=-260;{const d0=ball.dir;ball.dir=1;if(d0!==1)gravLog(TX('volta do buraco','back from the hole'))}
+function pitBack(){const q=PITF.q,zen=PITF.zen,up=PITF.up;PITF=null;q.dead=true;
+  // volta para o mesmo lado de onde caiu, logo depois do buraco
+  ball.x=q.x+q.w+BR+28;if(up){ball.y=ceilY(ball.x)+BR+70;ball.vy=260;ball.dir=-1}else{ball.y=floorY(ball.x)-BR-70;ball.vy=-260;ball.dir=1}
   invuln=Math.max(invuln,1.6);arrivalSafe();missiles=[];
-  for(let i=0;i<22;i++)particles.push({k:'ember',x:ball.x-6+Math.random()*12,y:ball.y+14,vx:(Math.random()-.5)*160,vy:220+Math.random()*260,life:.5,max:.5,c:Math.random()<.5?'#ffb020':'#35e0c0',s:2.5,g:.2});
+  for(let i=0;i<22;i++)particles.push({k:'ember',x:ball.x-6+Math.random()*12,y:ball.y+(up?-14:14),vx:(Math.random()-.5)*160,vy:(up?-1:1)*(220+Math.random()*260),life:.5,max:.5,c:Math.random()<.5?'#ffb020':'#35e0c0',s:2.5,g:.2});
   ring(ball.x,ball.y,'#35e0c0',150,6,.6);if(!S.reduce){flashA=.55;flashC='#dffbf6'}sfxPU();
   pops.push({t:TX('DE VOLTA!','BACK!'),sub:zen?TX('modo zen: o propulsor foi por nossa conta','zen mode: the thruster was on us'):TX('propulsores de retorno: ','return thrusters: ')+propN()+'/'+PROP_MAX,x:ball.x,y:200,life:1.6,max:1.6,c:'#35e0c0',f:30})}
 function pitDie(){const q=PITF.q;PITF=null;q.dead=true;killBy='pit';flipNH=0;
@@ -3317,7 +3319,12 @@ function pitDie(){const q=PITF.q;PITF=null;q.dead=true;killBy='pit';flipNH=0;
   endRun(true)}
 // buraco no mundo: fundo (espaço ou lava), sombra nas bordas, faixas de aviso e placa antes dele
 function drawPit(q,tm,fy0){
-  const x0=q.x,x1=q.x+q.w,w=q.w,fy=fy0!=null?fy0:Math.min(floorY(x0),floorY(x1)),lava=fy0==null&&pitKind(q)==='lava',bot=Math.max(fy+90,H+80);
+  const cl=fy0==null&&q.side==='ceil';
+  if(cl){const e=Math.max(ceilY(q.x),ceilY(q.x+q.w));ctx.save();ctx.translate(0,2*e);ctx.scale(1,-1);try{drawPitE(q,tm,e,false,e+Math.max(90,e+80),true)}finally{ctx.restore()}return}
+  const fy=fy0!=null?fy0:Math.min(floorY(q.x),floorY(q.x+q.w));drawPitE(q,tm,fy,fy0==null&&pitKind(q)==='lava',Math.max(fy+90,H+80),fy0==null)}
+// desenha o buraco como se fosse no chão (linha fy); o buraco do teto chega aqui já espelhado
+function drawPitE(q,tm,fy,lava,bot,sign){
+  const x0=q.x,x1=q.x+q.w,w=q.w,cl=q.side==='ceil';
   ctx.save();ctx.beginPath();ctx.rect(x0,fy-2,w,bot-fy+2);ctx.clip();
   const g=ctx.createLinearGradient(0,fy,0,fy+80);
   if(lava){g.addColorStop(0,'#0a0305');g.addColorStop(.6,'#3a0e04');g.addColorStop(1,'#ff6a1a')}else{g.addColorStop(0,'#010007');g.addColorStop(1,'#1a0d44')}
@@ -3333,8 +3340,8 @@ function drawPit(q,tm,fy0){
   for(const [ex,d] of [[x0,-1],[x1,1]]){const sx=d<0?ex-22:ex,sy=fy-1;ctx.save();ctx.beginPath();ctx.rect(sx,sy,22,7);ctx.clip();ctx.fillStyle='#ffd24d';ctx.fillRect(sx,sy,22,7);ctx.fillStyle='#1a1426';for(let k=-1;k<6;k++){ctx.beginPath();ctx.moveTo(sx+k*8,sy+7);ctx.lineTo(sx+k*8+4,sy+7);ctx.lineTo(sx+k*8+11,sy);ctx.lineTo(sx+k*8+7,sy);ctx.closePath();ctx.fill()}ctx.restore();
     ctx.strokeStyle='#1a1426';ctx.lineWidth=1.5;ctx.strokeRect(sx,sy,22,7)}
   // placa de aviso antes do buraco
-  if(fy0==null){const px=x0-40,py=floorY(px);ctx.fillStyle='#5a5f78';ctx.fillRect(px-1.5,py-26,3,26);
-    ctx.save();ctx.translate(px,py-34);ctx.rotate(Math.sin(tm*2.2+q.ph)*.05);ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(11,8);ctx.lineTo(-11,8);ctx.closePath();ctx.fillStyle='#ffd24d';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#1a1426';ctx.stroke();
+  if(sign){const px=x0-40,py=cl?fy:floorY(px);ctx.fillStyle='#5a5f78';ctx.fillRect(px-1.5,py-26,3,26);
+    ctx.save();ctx.translate(px,py-34);if(cl)ctx.scale(1,-1);ctx.rotate(Math.sin(tm*2.2+q.ph)*.05);ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(11,8);ctx.lineTo(-11,8);ctx.closePath();ctx.fillStyle='#ffd24d';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#1a1426';ctx.stroke();
     ctx.fillStyle='#1a1426';ctx.font='900 12px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,2);ctx.restore()}}
 let PROPIMG=null;{const im=new Image();im.onload=()=>{PROPIMG=im};im.src='kits/comum/propulsor-retorno-256.webp'}
 // cena da queda, em tela cheia (px CSS)
@@ -7210,7 +7217,7 @@ function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state===
   if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!(ks.length||pn));if(!on)return;el.innerHTML='';
   // (1.113) propulsor de retorno: não se toca, é usado sozinho na queda
   if(pn){const b=document.createElement('button');b.type='button';b.className='pas';b.setAttribute('aria-label',PU.prop.name);b.style.borderColor=PU.prop.c;b.appendChild(iconCanvas('prop',40));const n=document.createElement('b');n.textContent=pn;b.appendChild(n);
-    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(ball)pops.push({t:PU.prop.name,sub:TX('usado sozinho se você cair num buraco do chão','used on its own if you fall into a hole in the floor'),x:ball.x,y:200,life:1.4,max:1.4,c:PU.prop.c,f:20})});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(ball)pops.push({t:PU.prop.name,sub:TX('usado sozinho se você cair num buraco','used on its own if you fall into a hole'),x:ball.x,y:200,life:1.4,max:1.4,c:PU.prop.c,f:20})});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}
   for(const k of ks){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',TX('Usar ','Use ')+PU[k].name);b.style.borderColor=PU[k].c;b.appendChild(iconCanvas(k,40));
     const n=document.createElement('b');n.textContent=I[k];b.appendChild(n);if(BOOST)b.classList.add('off');
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();invUse(k)});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}}
@@ -7218,7 +7225,7 @@ function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state===
 /* tela de missões */
 function missOpen(){audio();msLoad();const s=drState(),I=invLoad();
   let h='<div class="ms-sec"><h3>🎁 '+TX('Prêmio diário','Daily reward')+'</h3><div id="msDays" class="drdays"></div><div class="ms-dr">'+(s.can?'<button id="msClaim" class="againBtn">'+TX('Pegar o prêmio do Dia ','Claim Day ')+s.day+TX('',' reward')+'</button>':'<small>'+TX('Você já pegou o prêmio de hoje. Volte amanhã para o Dia ','You already claimed today. Come back tomorrow for Day ')+(s.day%7+1)+'.</small>')+'<small>'+TX('Se pular um dia, a sequência volta ao Dia 1.','If you skip a day, the streak goes back to Day 1.')+'</small></div></div>';
-  const ik=Object.keys(I),pn=propN();h+='<div class="ms-sec"><h3>🎒 '+TX('Inventário','Inventory')+'</h3>'+(ik.length||pn?'<div class="ms-inv">'+ik.map(k=>'<span data-k="'+k+'"><b>'+I[k]+'×</b> '+cap1(PU[k].name.toLowerCase())+'</span>').join('')+(pn?'<span data-k="prop"><b>'+pn+'/'+PROP_MAX+'</b> '+cap1(PU.prop.name.toLowerCase())+'</span>':'')+'</div>':'')+'<small>'+TX('Os poderes do prêmio diário ficam aqui. Na corrida, toque no ícone no canto da tela para usar quando quiser. O propulsor de retorno vem da pista (até '+PROP_MAX+') e é usado sozinho se você cair num buraco do chão.','Powers from the daily reward stay here. During a run, tap the icon in the corner of the screen to use them whenever you want. The return thruster comes from the track (up to '+PROP_MAX+') and is used on its own if you fall into a hole in the floor.')+'</small></div>';
+  const ik=Object.keys(I),pn=propN();h+='<div class="ms-sec"><h3>🎒 '+TX('Inventário','Inventory')+'</h3>'+(ik.length||pn?'<div class="ms-inv">'+ik.map(k=>'<span data-k="'+k+'"><b>'+I[k]+'×</b> '+cap1(PU[k].name.toLowerCase())+'</span>').join('')+(pn?'<span data-k="prop"><b>'+pn+'/'+PROP_MAX+'</b> '+cap1(PU.prop.name.toLowerCase())+'</span>':'')+'</div>':'')+'<small>'+TX('Os poderes do prêmio diário ficam aqui. Na corrida, toque no ícone no canto da tela para usar quando quiser. O propulsor de retorno vem da pista (até '+PROP_MAX+') e é usado sozinho se você cair num buraco do teto (céu) ou do chão (subsolo).','Powers from the daily reward stay here. During a run, tap the icon in the corner of the screen to use them whenever you want. The return thruster comes from the track (up to '+PROP_MAX+') and is used on its own if you fall into a hole in the ceiling (sky) or the floor (underground).')+'</small></div>';
   h+='<div class="ms-sec"><h3>🎯 '+TX('Missões','Missions')+'</h3>'+MS.list.map(m=>{const p=msProg(m);return '<div class="msrow'+(m.done?' done':'')+'"><span>'+(m.done?'✓ ':'')+msText(m)+'</span><b class="rw">+'+m.r+' ✦</b><div class="bar"><i style="width:'+Math.round(100*p/m.n)+'%"></i></div><small>'+fmtN(p)+' / '+fmtN(m.n)+(MSD[m.k].tot?'':TX(' · melhor corrida',' · best run'))+'</small></div>'}).join('')+'<small>'+TX('Cumpriu uma? A recompensa entra no fim da corrida e uma missão nova aparece no lugar.','Completed one? The reward comes at the end of the run and a new mission takes its place.')+'</small></div>';
   $('msBody').innerHTML=h;$('msBal').textContent=fmtN(totalSparks);drDays($('msDays'),s);
   const c=$('msClaim');if(c)c.addEventListener('click',()=>{drOpen(false)});
