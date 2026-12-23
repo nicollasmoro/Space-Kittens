@@ -1110,9 +1110,10 @@ function genBranch(x0,wI,sk){
   const list=[],sp=baseSpeed(x0),g=genG(x0),lh=(floorY(x0)-ceilY(x0))/2-DIV_T,cross=sp*Math.sqrt(2*Math.max(40,lh-2*BR)/g);
   let starDone=false;const bsp=[];
   for(const lane of [1,2]){
-    const rk=lane===risky;let x=x0+DIV_R+140,last=null;
+    // (1.112) a rota segura é sempre bem mais fácil: só espinhos simples, bem espaçados, sem serras; a arriscada continua cheia
+    const rk=lane===risky;let x=x0+DIV_R+(rk?140:260),last=null;
     while(true){
-      const side=R()<.5?'floor':'ceil',n=rk?2+Math.floor(R()*3):1+Math.floor(R()*2),w=n*18;
+      const side=R()<.5?'floor':'ceil',n=rk?2+Math.floor(R()*3):1,w=n*18;
       if(x+w>x1-DIV_R-120)break;
       if(rk&&R()<.22&&lh>100){const r=17,cx=x+r,m=divMid(cx),lm=lane===1?(ceilY(cx)+m-DIV_T)/2:(floorY(cx)+m+DIV_T)/2;list.push({t:'saw',x,w:r*2,r,cx,cy:lm,amp:sawMv(cx)?Math.max(0,lh/2-r-BR*2-6):0,ph:R()*6.28,lane});x+=r*2+cross+50+R()*50;continue}
       list.push({t:'spike',x,w,side,lane});
@@ -1120,9 +1121,12 @@ function genBranch(x0,wI,sk){
       if(rk||R()<.35){const cnt=rk?4:2;for(let i=0;i<cnt;i++){const sx=x+w+30+i*26;bsp.push({x:sx,y:laneSparkY({x:sx,lane,side:opp}),got:false,lane})}}
       if(rk&&!HARD&&!starDone&&x>x0+len*.4&&w<=54){starDone=true;stars.push({x:x+w/2,lane,side,tipOff:56,w:wI,k:sk});starPl.add(starKey(wI,sk))}
       const nside=R()<.5?side:opp;
-      x+=w+(nside===side&&last!==null?50+R()*70:cross+(rk?40:90)+R()*60);last=side;
+      x+=w+(rk?(nside===side&&last!==null?50+R()*70:cross+40+R()*60):cross+220+R()*140);last=side;
     }
   }
+  // garantia: a rota segura fica com no máximo metade do perigo da arriscada (tira espinhos da segura, do fim para o começo)
+  {const sc=l=>list.reduce((a,o)=>o.lane!==l?a:a+(o.t==='saw'?70:30+o.w),0),safeL=3-risky;
+   while(sc(safeL)>.5*sc(risky)){let k=-1;for(let i=list.length-1;i>=0;i--)if(list[i].lane===safeL){k=i;break}if(k<0)break;list.splice(k,1)}}
   list.sort((a,c)=>a.x-c.x);for(const o of list)obs.push(o);
   bsp.sort((a,c)=>a.x-c.x);for(const q of bsp)sparks.push(q);
   return b;
@@ -1199,8 +1203,26 @@ const speedAt=x=>{const m=mAt(x);return baseSpeed(x)*windF(x)*S.speed*(m.sw?1+m.
 
 function gen(limit){
   syncActive();const sl=LV;setArrays(CENA);LV=0;
-  try{gen0(limit);secClean(0);CENA=getArrays();for(const lv of [1,-1]){genL(lv,limit);if(SECRETS.length){setArrays(LAYS[lv].A);LV=lv;secClean(lv);LAYS[lv].A=getArrays()}}}
+  try{gen0(limit);secClean(0);sparkClean();CENA=getArrays();for(const lv of [1,-1]){genL(lv,limit);sparkClean();if(SECRETS.length){setArrays(LAYS[lv].A);LV=lv;secClean(lv);LAYS[lv].A=getArrays()}}}
   finally{LV=sl;setArrays(sl?LAYS[sl].A:CENA)}
+}
+// (1.112) faísca nunca nasce em cima de espinho nem dentro do caminho de uma serra:
+// vai para o outro lado da pista; se lá também tiver perigo, vai para o meio; se nem assim, sai.
+// Só olha cada faísca uma vez, logo que ela é criada (as da passagem secreta ficam como estão).
+function sparkClean(){
+  const sp=sparks.filter(q=>!q.ck&&!q.got&&!q.sec);if(!sp.length)return;
+  let x0=Infinity;for(const q of sp)if(q.x<x0)x0=q.x;
+  const bad=obs.filter(o=>!o.dead&&o.x+o.w>x0-60&&(o.t==='spike'||o.t==='saw'));
+  const hits=(x,y,l)=>{for(const o of bad){if(x<o.x-14||x>o.x+o.w+14)continue;if(l&&o.lane&&o.lane!==l)continue;
+      if(o.t==='saw'){const a=o.amp||0;if(Math.abs(x-o.cx)<o.r+14&&y>o.cy-a-o.r-14&&y<o.cy+a+o.r+14)return true;continue}
+      const bs=sb(o);if(o.side==='floor'?y>bs-48:y<bs+48)return true}return false};
+  const rm=new Set();
+  for(const q of sp){q.ck=1;if(!hits(q.x,q.y,q.lane))continue;
+    const F=laneF(q.x,q.lane||0),C=laneC(q.x,q.lane||0),mid=(F+C)/2,ny=q.y>mid?C+BR:F-BR;
+    if(!hits(q.x,ny,q.lane)){q.y=ny;if(q.side)q.side=q.side==='floor'?'ceil':'floor';continue}
+    if(!hits(q.x,mid,q.lane)){q.y=mid;continue}
+    rm.add(q)}
+  if(rm.size)for(let i=sparks.length-1;i>=0;i--)if(rm.has(sparks[i]))sparks.splice(i,1);
 }
 function genL(lv,limit){
   const L0=LAYS[lv];setArrays(L0.A);LV=lv;
