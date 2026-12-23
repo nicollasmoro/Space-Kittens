@@ -22,7 +22,8 @@ keytool -genkeypair -v -keystore space-kittens-release.jks -alias spacekittens -
 Depois copie `android/keystore.properties.example` para `android/keystore.properties` e preencha as senhas.
 Os dois arquivos ficam fora do Git. **Faça backup deles**, porque sem eles você não consegue atualizar o app.
 
-Para gerar o pacote: Android Studio → *Build → Generate Signed App Bundle*, ou `cd android && ./gradlew bundleRelease`
+Para gerar e publicar no Teste interno ou fechado com um comando, veja `scripts/LEIA-ME.md`.
+À mão: Android Studio → *Build → Generate Signed App Bundle*
 (o arquivo sai em `android/app/build/outputs/bundle/release/app-release.aab`).
 
 A cada nova versão, aumente `versionCode` (e `versionName`) em `android/app/build.gradle`.

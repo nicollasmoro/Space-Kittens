@@ -1,11 +1,19 @@
-﻿# Funções usadas por configurar-publicacao.ps1 e publicar-alpha.ps1.
+﻿# Funções usadas por configurar-publicacao.ps1 e publicar.ps1.
 $Raiz = Split-Path -Parent $PSScriptRoot
 $Cofre = Join-Path $env:USERPROFILE '.space-kittens'   # fora do repositório
 $ArqSenha = Join-Path $Cofre 'keystore.xml'
 $ArqConta = Join-Path $Cofre 'conta-servico.xml'
-$ArqUltimo = Join-Path $Cofre 'ultimo-version-code.txt'
-$Keystore = Join-Path $Raiz 'android\space-kittens-release.jks'
+$ArqCaminhoKeystore = Join-Path $Cofre 'keystore-caminho.txt'
 $Alias = 'spacekittens'
+# Impressão digital (SHA-1) da chave de upload registrada na Play Console.
+$Sha1Upload = '02:DC:56:76:C8:4D:10:3F:49:FE:62:A4:4A:B7:08:6A:FD:61:B6:C5'
+
+# O .jks fica onde você guarda (não é movido nem copiado). O caminho é gravado por
+# configurar-publicacao.ps1 -Keystore; sem isso, procura em android\space-kittens-release.jks.
+function Get-Keystore {
+    if (Test-Path $ArqCaminhoKeystore) { return (Get-Content $ArqCaminhoKeystore -Raw).Trim() }
+    return (Join-Path $Raiz 'android\space-kittens-release.jks')
+}
 
 function ConvertTo-Texto([Security.SecureString]$Segredo) {
     (New-Object Net.NetworkCredential('', $Segredo)).Password

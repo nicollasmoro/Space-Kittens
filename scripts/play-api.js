@@ -1,6 +1,7 @@
-// Fala com a API do Google Play. Chamado pelo publicar-alpha.ps1; sem dependências.
+// Fala com a API do Google Play. Chamado pelo publicar.ps1; sem dependências.
 //   node play-api.js estado            -> só consulta (abre um rascunho e o apaga)
 //   node play-api.js enviar <aab> <vc> -> envia o bundle e publica na faixa
+//   node play-api.js promover <vc>     -> põe um bundle já enviado em outra faixa (sem enviar de novo)
 // A conta de serviço chega pela variável SK_CONTA_SERVICO, nunca por argumento ou arquivo.
 const crypto = require('crypto');
 const fs = require('fs');
@@ -10,6 +11,8 @@ const API = 'https://androidpublisher.googleapis.com';
 const BASE = `${API}/androidpublisher/v3/applications/${PACOTE}/edits`;
 const UPLOAD = `${API}/upload/androidpublisher/v3/applications/${PACOTE}/edits`;
 const FAIXA = process.env.SK_FAIXA || 'alpha';
+// Só os testes. Produção nunca sai daqui.
+const FAIXAS_PERMITIDAS = ['internal', 'alpha'];
 
 const b64 = (v) => Buffer.from(v).toString('base64url');
 
@@ -60,7 +63,7 @@ async function chamar(metodo, url, { json, binario, limite = 60000 } = {}) {
 function dica(status, msg) {
   if (/draft app/i.test(msg)) return '\n-> O app ainda é rascunho na Play Console. Rode de novo com -Rascunho.';
   if (/changesNotSentForReview/i.test(msg)) return '\n-> Rode de novo com -SemEnviarRevisao e depois clique em enviar para revisão na Play Console.';
-  if (/already been used/i.test(msg)) return '\n-> Esse versionCode já foi usado. Rode de novo com -VersionCode e um número maior.';
+  if (/already been used/i.test(msg)) return '\n-> Esse versionCode já foi usado. Suba a versão no build.gradle e gere de novo.';
   if (/has not been used|disabled/i.test(msg)) return '\n-> Ative a "Google Play Android Developer API" no projeto do Google Cloud.';
   if (status === 401 || status === 403) return '\n-> Confira a permissão da conta de serviço na Play Console (pode demorar a valer depois do convite).';
   return '';
@@ -107,7 +110,31 @@ function exigirFaixa(estado) {
   }
 }
 
+function exigirFaixaPermitida() {
+  if (!FAIXAS_PERMITIDAS.includes(FAIXA)) throw new Error(`Faixa "${FAIXA}" não permitida. Use internal ou alpha.`);
+}
+
+// Põe o versionCode na faixa, com as notas, e confirma a edição.
+async function publicarNaFaixa(id, confirmar, versionCode) {
+  const versao = {
+    versionCodes: [String(versionCode)],
+    status: process.env.SK_RASCUNHO === '1' ? 'draft' : 'completed',
+  };
+  const notas = [];
+  if (process.env.SK_NOTAS) notas.push({ language: 'pt-BR', text: process.env.SK_NOTAS });
+  if (process.env.SK_NOTAS_EN) notas.push({ language: 'en-US', text: process.env.SK_NOTAS_EN });
+  // Só manda notas nos idiomas que a página da loja tem (a API recusa os outros).
+  const idiomas = ((await chamar('GET', `${BASE}/${id}/listings`)).listings || []).map((l) => l.language);
+  const aceitas = notas.filter((n) => idiomas.includes(n.language));
+  for (const n of notas) if (!aceitas.includes(n)) console.error(`Aviso: a loja não tem o idioma ${n.language}; essas notas ficaram de fora.`);
+  if (aceitas.length) versao.releaseNotes = aceitas;
+  await chamar('PUT', `${BASE}/${id}/tracks/${encodeURIComponent(FAIXA)}`, { json: { track: FAIXA, releases: [versao] } });
+  await confirmar(process.env.SK_SEM_REVISAO === '1' ? '?changesNotSentForReview=true' : '');
+  return { versionCode, faixa: FAIXA, status: versao.status };
+}
+
 async function enviar(aab, versionCode) {
+  exigirFaixaPermitida();
   return comEdicao(async (id, confirmar) => {
     exigirFaixa(await lerEstado(id));
     console.error(`Enviando ${(fs.statSync(aab).size / 1048576).toFixed(1)} MB...`);
@@ -118,23 +145,30 @@ async function enviar(aab, versionCode) {
     if (b.versionCode !== versionCode) {
       throw new Error(`O bundle tem versionCode ${b.versionCode}, mas o esperado era ${versionCode}. Nada foi publicado.`);
     }
-    const versao = {
-      versionCodes: [String(versionCode)],
-      status: process.env.SK_RASCUNHO === '1' ? 'draft' : 'completed',
-    };
-    if (process.env.SK_NOTAS) versao.releaseNotes = [{ language: 'pt-BR', text: process.env.SK_NOTAS }];
-    await chamar('PUT', `${BASE}/${id}/tracks/${encodeURIComponent(FAIXA)}`, { json: { track: FAIXA, releases: [versao] } });
-    await confirmar(process.env.SK_SEM_REVISAO === '1' ? '?changesNotSentForReview=true' : '');
-    return { versionCode, faixa: FAIXA, status: versao.status };
+    return publicarNaFaixa(id, confirmar, versionCode);
+  });
+}
+
+// Leva um bundle que já está na Play Console (ex.: do Teste interno) para outra faixa, sem enviar de novo.
+async function promover(versionCode) {
+  exigirFaixaPermitida();
+  return comEdicao(async (id, confirmar) => {
+    exigirFaixa(await lerEstado(id));
+    const bundles = ((await chamar('GET', `${BASE}/${id}/bundles`)).bundles || []).map((b) => b.versionCode);
+    if (!bundles.includes(versionCode)) {
+      throw new Error(`O versionCode ${versionCode} ainda não está na Play Console. Publique primeiro (sem -Promover).`);
+    }
+    return publicarNaFaixa(id, confirmar, versionCode);
   });
 }
 
 (async () => {
-  const [acao, aab, vc] = process.argv.slice(2);
-  if (acao !== 'estado' && acao !== 'enviar') throw new Error('Use: estado | enviar <aab> <versionCode>');
+  const [acao, a1, a2] = process.argv.slice(2);
+  if (!['estado', 'enviar', 'promover'].includes(acao)) throw new Error('Use: estado | enviar <aab> <versionCode> | promover <versionCode>');
   token = await obterToken();
-  const saida = acao === 'enviar'
-    ? await enviar(aab, Number(vc))
-    : await comEdicao(async (id) => { const e = await lerEstado(id); exigirFaixa(e); return e; });
+  let saida;
+  if (acao === 'enviar') saida = await enviar(a1, Number(a2));
+  else if (acao === 'promover') saida = await promover(Number(a1));
+  else saida = await comEdicao(async (id) => { const e = await lerEstado(id); exigirFaixa(e); return e; });
   console.log(JSON.stringify(saida));
 })().catch((e) => { console.error(`ERRO: ${e.message}`); process.exitCode = 1; });
