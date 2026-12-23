@@ -3224,18 +3224,20 @@ function drawQuant(x,y,tm){
 /* ---------- (1.112) Ninhada ----------
    3 filhotes seguem o gatinho pelo mesmo caminho (um pouco mais perto do meio do túnel) e pegam as faíscas por onde passam.
    Cada batida que mataria o gatinho, um filhote segura e volta voando para a nave. Acaba com o tempo ou sem filhotes. */
-const BROOD_GAP=62;
+const BROOD_GAP=62,BROOD_K=.56,BROOD_R=BR*BROOD_K; // espaço entre filhotes, tamanho e raio do filhote
 function broodTick(h){
   broodT-=h;
-  broodH.push({x:ball.x,y:ball.y,f:catFlip,r:catRoll,ln:ball.lane});
+  const bbr=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,bfl=secIn?secF():laneF(ball.x,ball.lane),bcl=secIn?secC():laneC(ball.x,ball.lane);
+  // (1.112+) guarda a altura do gatinho como fração entre teto (0) e chão (1), para o filhote menor ficar no mesmo chão ou teto
+  broodH.push({x:ball.x,t:clamp01((ball.y-(bcl+bbr))/Math.max(1,(bfl-bbr)-(bcl+bbr))),f:catFlip,r:catRoll,ln:ball.lane});
   const minX=ball.x-BROOD_GAP*4-60;let cut=0;while(cut<broodH.length-2&&broodH[cut+1].x<minX)cut++;if(cut)broodH.splice(0,cut);
   broodP=[];
   for(let k=1;k<=broodN;k++){const tx=ball.x-BROOD_GAP*k;let q=null;
     for(let i=broodH.length-1;i>=0;i--)if(broodH[i].x<=tx){q=broodH[i];break}
-    if(!q||tx-q.x>BROOD_GAP)q={x:tx,y:ball.y,f:catFlip,r:catRoll,ln:ball.lane};
-    const fl=secIn?secF():laneF(tx,q.ln),cl=secIn?secC():laneC(tx,q.ln),mid=(fl+cl)/2;
-    let y=q.y+(mid-q.y)*.16*k+Math.sin(gameT*6+k*1.9)*3;y=Math.max(cl+11,Math.min(fl-11,y));
-    broodP.push({x:tx,y,f:q.f,r:q.r,ln:q.ln})}
+    if(!q||tx-q.x>BROOD_GAP)q=broodH[broodH.length-1];
+    // (1.112+) os filhotes andam no mesmo chão (ou teto) que o gatinho, no lugar por onde ele passou
+    const fl=secIn?secF():laneF(tx,q.ln),cl=secIn?secC():laneC(tx,q.ln),y=cl+BROOD_R+q.t*Math.max(0,(fl-BROOD_R)-(cl+BROOD_R));
+    broodP.push({x:tx,y,f:q.f,r:q.r,ln:q.ln,g:q.t<.01||q.t>.99})}
   // faíscas que os filhotes alcançam
   const x0=ball.x-BROOD_GAP*broodN-24;
   for(const s of sparks){if(s.x>ball.x)break;if(s.got||s.x<x0)continue;
@@ -3250,12 +3252,12 @@ function broodSave(){broodN--;invuln=Math.max(invuln,1.2);
 function broodEnd(){for(const p of broodP)broodFly.push({x:p.x,y:p.y,f:p.f,r:p.r,t0:gameT});
   if(broodN)pops.push({t:TX('A NINHADA VOLTOU PARA A NAVE',"THE SQUAD WENT BACK TO THE SHIP"),x:ball.x,y:200,life:1.1,max:1.1,c:PU.brood.c,f:20});
   broodN=0;broodT=0;broodH=[];broodP=[]}
-function broodCat(x,y,f,r,tm,sc,alpha,spin){ctx.save();ctx.translate(x,y);if(spin)ctx.rotate(spin);ctx.scale(sc,sc);
-  drawCat(0,0,PORT?{big:1,port:1,sy:1,sx:-f,tilt:0,t:tm,grounded:false,mood:'happy',flame:.6,glow:PU.brood.c,alpha}:{big:1,sy:f,roll:r,tilt:0,t:tm,grounded:false,mood:'happy',flame:.6,glow:PU.brood.c,alpha});
+function broodCat(x,y,f,r,tm,sc,alpha,spin,gr){ctx.save();ctx.translate(x,y);if(spin)ctx.rotate(spin);ctx.scale(sc,sc);
+  drawCat(0,0,PORT?{big:1,port:1,sy:1,sx:-f,tilt:0,t:tm,grounded:!!gr,mood:'happy',flame:gr?0:.6,glow:PU.brood.c,alpha}:{big:1,sy:f,roll:r,tilt:0,t:tm,grounded:!!gr,mood:'happy',flame:gr?0:.6,glow:PU.brood.c,alpha});
   ctx.restore()}
-function drawBrood(tm){const sc=catScale*.56;
+function drawBrood(tm){const sc=catScale*BROOD_K;
   if(broodN>0&&!BOOST&&!SUCK){const blink=broodT<2&&Math.floor(gameT*10)%2;
-    for(let i=broodP.length-1;i>=0;i--){const p=broodP[i];broodCat(p.x,p.y,p.f,p.r,tm+i*.37,sc,blink?.45:1)}}
+    for(let i=broodP.length-1;i>=0;i--){const p=broodP[i];broodCat(p.x,p.y,p.f,p.r,tm+i*.37,sc,blink?.45:1,0,p.g)}}
   // filhotes voltando para a nave: sobem girando e somem
   for(let i=broodFly.length-1;i>=0;i--){const q=broodFly[i],e=(gameT-q.t0)/1.1;if(e>=1||e<0){broodFly.splice(i,1);continue}
     const ee=e*e,x=q.x-90*e,y=q.y+(-80-q.y)*ee-40*Math.sin(e*Math.PI);
