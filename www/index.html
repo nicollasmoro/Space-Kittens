@@ -4926,7 +4926,7 @@ function fitOf(src,sx,sy,sw,sh,key,k){
 // durante a partida faz no máximo 2 cópias novas por quadro (o resto espera o próximo quadro), para não travar
 let FIT_BUDGET=1e9,VIG=null,TGR=null;const GLOWS=new Map(),BEAMS=new Map();
 // brilho redondo pronto (cor no centro → transparente na borda); mid>0 põe um degrau no meio, como as nebulosas
-function glowSpr(col,mid){const k=col+'|'+mid;let c=GLOWS.get(k);if(c)return c;c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,rgba(col,1));if(mid)g.addColorStop(.5,rgba(col,mid));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,128,128);if(GLOWS.size>64)GLOWS.clear();GLOWS.set(k,c);return c}
+function glowSpr(col,mid){const k=col+'|'+mid;let c=GLOWS.get(k);if(c)return c;c=document.createElement('canvas');c.__smooth=1;c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,rgba(col,1));if(mid)g.addColorStop(.5,rgba(col,mid));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,128,128);if(GLOWS.size>64)GLOWS.clear();GLOWS.set(k,c);return c}
 function beamGrad(col){let g=BEAMS.get(col);if(g)return g;g=ctx.createLinearGradient(0,0,-120,H);g.addColorStop(0,rgba(col,1));g.addColorStop(1,rgba(col,0));if(BEAMS.size>32)BEAMS.clear();BEAMS.set(col,g);return g}
 function fitHas(src,key,k){const M=MIPS.get(src);return M?M.get(key+'#'+k):null}
 function drawSm(src,sx,sy,sw,sh,dx,dy,dw,dh,key){
@@ -4936,6 +4936,37 @@ function drawSm(src,sx,sy,sw,sh,dx,dy,dw,dh,key){
   if(!c)for(const d of [-1,1,-2,2]){const kk=k0+d;if(kk<0||kk>48)continue;const q=fitHas(src,key,kk);if(q){c=q;k=kk;break}}
   if(!c){if(FIT_BUDGET<=0){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}FIT_BUDGET--;c=fitOf(src,sx,sy,sw,sh,key,k0)}
   const sc=Math.pow(2,-k/8);ctx.drawImage(c,0,0,sw*sc,sh*sc,dx,dy,dw,dh)}
+// (1.115) fundo liso: o fundo é pintado numa tela menor (camada do fundo) e cada peça desenhada (enfeites, silhuetas,
+// prédios, planetas, anéis, canos...) sai 4 a 9 vezes menor que a imagem. O drawImage reduz pegando só alguns pixels,
+// então as bordas ficavam serrilhadas, como era com o gatinho e o capacete. Agora, só na camada do fundo, cada imagem
+// reduzida mais que pela metade é desenhada de uma cópia já reduzida com suavização alta (a mesma de fitOf, inteira, então
+// serve também para os pedaços de faixas e ladrilhos). Cada tamanho é feito uma vez e guardado; durante a partida no
+// máximo 3 cópias novas por quadro (o resto usa o desenho de antes até a vez dela). Brilhos redondos (glowSpr) e peças
+// muito pequenas ficam como estavam, porque não serrilham.
+const DI0=CanvasRenderingContext2D.prototype.drawImage;let BG_FIT=1e9;
+function bgDraw(src,a1,a2,a3,a4,a5,a6,a7,a8){
+  const n=arguments.length;if(n<3||!src||src.__smooth)return DI0.apply(this,arguments);
+  const iw=src.naturalWidth||src.width,ih=src.naturalHeight||src.height;if(!iw||!ih||(iw<=40&&ih<=40))return DI0.apply(this,arguments);
+  let sx=0,sy=0,sw=iw,sh=ih,dx,dy,dw,dh;
+  if(n===3){dx=a1;dy=a2;dw=iw;dh=ih}else if(n===5){dx=a1;dy=a2;dw=a3;dh=a4}else if(n===9){sx=a1;sy=a2;sw=a3;sh=a4;dx=a5;dy=a6;dw=a7;dh=a8}else return DI0.apply(this,arguments);
+  if(!sw||!sh)return DI0.apply(this,arguments);
+  const m=this.getTransform(),f=Math.max(Math.hypot(m.a,m.b)*Math.abs(dw/sw),Math.hypot(m.c,m.d)*Math.abs(dh/sh));
+  if(!(f<.5)||f<=0)return DI0.apply(this,arguments); // até a metade o filtro simples ainda usa todos os pixels
+  const k0=Math.min(48,Math.floor(-8*Math.log2(f)));let k=k0,c=fitHas(src,'BG',k0);
+  if(!c)for(const d of [-1,1,-2,2]){const kk=k0+d;if(kk<0||kk>48)continue;const q=fitHas(src,'BG',kk);if(q){c=q;k=kk;break}}
+  if(!c){if(BG_FIT<=0)return DI0.apply(this,arguments);BG_FIT--;c=bgFit(src,iw,ih,k0)}
+  const sc=Math.pow(2,-k/8);DI0.call(this,c,sx*sc,sy*sc,sw*sc,sh*sc,dx,dy,dw,dh)}
+// cópia inteira no tamanho 2^(-k/8): reduz pela metade em telas temporárias (jogadas fora depois) e guarda só a cópia final,
+// para a memória extra ficar pequena (a cópia de uma peça reduzida 7 vezes tem ~2% dos pixels da imagem)
+function bgFit(src,iw,ih,k){
+  let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}
+  const sc=Math.pow(2,-k/8);let cur=src,cw=iw,ch=ih;
+  for(let i=0;i<Math.floor(k/8);i++){const nx=document.createElement('canvas');nx.width=Math.ceil(cw/2)+1;nx.height=Math.ceil(ch/2)+1;
+    const x=nx.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch,0,0,cw/2,ch/2);cur=nx;cw/=2;ch/=2}
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(iw*sc))+1;c.height=Math.max(1,Math.ceil(ih*sc))+1;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch,0,0,iw*sc,ih*sc);
+  M.set('BG#'+k,c);return c}
+bctx.drawImage=bgDraw;
 function catSpr(img,n,x,y){const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px;
   if(img.fn){const c=layerRect(img,n);drawSm(c,0,0,r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k,'L')}
   else drawSm(img,r[0],r[1],r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k,n)}
@@ -6859,7 +6890,7 @@ function drawGateObs(o,P,tm){
 /* (1.101) pré-aquecimento do fundo: as peças desenhadas (silhuetas, céu, planetas) são pintadas com as cores de cada mundo
    na primeira vez que aparecem, e isso pesa (dava uma travadinha ao chegar num mundo novo). Agora o fundo do próximo mundo
    é pintado aos poucos antes de chegar nele, uma peça por quadro, numa tela escondida de 4 × 4 pixels. */
-const WARMC=document.createElement('canvas');WARMC.width=WARMC.height=4;const wctx=WARMC.getContext('2d');
+const WARMC=document.createElement('canvas');WARMC.width=WARMC.height=4;const wctx=WARMC.getContext('2d');wctx.drawImage=bgDraw; // (1.115) o pré-aquecimento já faz as cópias lisas do fundo (bgDraw)
 let warmW=-1,warmK=0;
 function bgWarm(){
   if(S.contrast||!window.SKKIT||!SKKIT.warm||BON||LV)return;
@@ -6867,7 +6898,7 @@ function bgWarm(){
   const wi=worldAt(nb+1);if(wi!==warmW){warmW=wi;warmK=0}
   if(warmK>=4)return;
   const sv=ctx,lq=LMQ;ctx=wctx;let fresh=false;
-  try{wctx.setTransform(1,0,0,1,0,0);fresh=SKKIT.warm(()=>drawBG(wi,1,gameT,warmK*W*1.3+1))}catch(e){}finally{ctx=sv;LMQ=lq;GA=1}
+  try{wctx.setTransform(scale*bpr,0,0,scale*bpr,0,0);fresh=SKKIT.warm(()=>drawBG(wi,1,gameT,warmK*W*1.3+1))}catch(e){}finally{ctx=sv;LMQ=lq;GA=1}
   if(fresh)warmK++;
 }
 function render(){
@@ -7438,7 +7469,7 @@ function frame(now){
   if(window.SK_INTRO===2){last=now;requestAnimationFrame(frame);return}
   if(S.quality!=='high'){if(now<nextF-4){requestAnimationFrame(frame);return}nextF=now-nextF>FRAME_MS?now+FRAME_MS:nextF+FRAME_MS}
   if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
-  FIT_BUDGET=state==='play'?2:1e9;
+  FIT_BUDGET=state==='play'?2:1e9;BG_FIT=state==='play'?3:1e9;
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
   // app Android: tela deitada só durante a partida (e depois de girar o celular ao pedir para começar); nos menus segue o sensor
   {const ow=(state!=='menu'&&state!=='dead')||sideOK()||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
