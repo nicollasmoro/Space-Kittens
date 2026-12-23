@@ -1,1 +1,10 @@
 ﻿node_modules/
+
+# Segredos de publicação: nunca vão para o Git
+*.jks
+*.keystore
+keystore.properties
+# Chave JSON da conta de serviço do Google Play
+*service-account*.json
+conta-servico*.json
+space-kittens-*.json
