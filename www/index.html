@@ -226,7 +226,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #over .overBtns{display:flex;gap:8px;margin-top:8px;flex-wrap:nowrap}
 #over .againBtn,#over .ovHome{height:48px;min-height:48px;padding:0 22px;border-radius:999px;font:900 16px Rubik,sans-serif;letter-spacing:.5px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 #over .ovHome{background:rgba(255,255,255,.06);border:2px solid rgba(124,247,255,.45);color:var(--cyan);animation:none;box-shadow:none}
-#over .ov-stats{display:grid;grid-template-columns:repeat(3,minmax(118px,1fr));grid-template-rows:auto;grid-auto-rows:1fr;gap:8px;align-content:center;border-left:1px solid rgba(255,255,255,.08);padding-left:18px}
+#over .ov-side{display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:0;border-left:1px solid rgba(255,255,255,.08);padding-left:18px}
+#over .ov-stats{display:grid;grid-template-columns:repeat(3,minmax(118px,1fr));grid-template-rows:auto;grid-auto-rows:1fr;gap:8px;align-content:center}
+#over .ov-acts{display:flex;gap:10px;justify-content:center}
+#over .ov-acts>button{flex:1 1 0;min-width:0;margin-top:0}
+.shopKBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;padding:6px 16px;border-radius:14px;border:2px solid rgba(255,128,204,.6);background:linear-gradient(180deg,rgba(255,128,204,.24),rgba(199,125,255,.1));color:#ff9fdc;font:900 15px Rubik,sans-serif;cursor:pointer}
+.shopKBtn small{font:700 12px Rubik,sans-serif;color:var(--ink);opacity:.85}
 #over .st{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;min-width:0}
 #over .st:empty{display:none}
 #over .st .ic{font-size:13px;color:var(--muted);font-weight:700;display:flex;gap:5px;align-items:center;white-space:nowrap}
@@ -236,7 +241,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #over .st-bio{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:center;gap:10px;background:transparent;border:0;padding:0 0 2px}#over .st-bio .v.sm{font-size:18px}
 #over .st-spk{background:linear-gradient(180deg,rgba(255,216,77,.14),rgba(255,216,77,.05));border-color:rgba(255,216,77,.3)}
 #over .st-spk .v{color:var(--gold)}
-@media(max-width:760px) and (min-height:521px){#over .ov-card{flex-direction:column;align-items:center}#over .ov-stats{border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.08);padding-top:12px;grid-template-columns:repeat(3,minmax(100px,1fr))}}
+@media(max-width:760px) and (min-height:521px){#over .ov-card{flex-direction:column;align-items:center}#over .ov-side{width:100%;border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.08);padding-top:12px}#over .ov-acts{order:-1}#over .ov-stats{grid-template-columns:repeat(3,minmax(100px,1fr))}}
 @media(max-height:520px){#over{gap:8px;justify-content:center;padding-top:0}#over .ov-card{padding:12px 14px;gap:14px}#over .big{font-size:44px}#over .st{padding:6px 9px}#over .st .v{font-size:18px}#over .againBtn,#over .ovHome{height:42px;min-height:42px;font-size:14px;padding:0 16px}}
 
 /* ---------- menu inicial ---------- */
@@ -397,24 +402,27 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   #over #oMsg{font-size:12px;min-height:0}#over #oMsg.rec{font-size:14px}
   .ov-kill{max-width:270px;gap:7px;padding:5px 8px}.ov-kill canvas{width:28px;height:28px;flex-basis:28px}.ov-kill b{font-size:12px}
   .ov-kill small{font-size:11px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  #over .overBtns{margin-top:4px;gap:6px}
-  #over .againBtn,#over .ovHome{height:38px;min-height:38px;padding:0 14px;font-size:13px}
-  #over .ov-stats{flex:1 1 auto;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-left:12px;border-left:1px solid rgba(255,255,255,.08);border-top:0;padding-top:0}
+  #over .overBtns{margin-top:6px;gap:8px}
+  #over .againBtn,#over .ovHome{height:44px;min-height:44px;padding:0 16px;font-size:14px}
+  #over .ov-side{flex:1 1 auto;min-width:0;gap:10px;padding-left:12px;border-left:1px solid rgba(255,255,255,.08);border-top:0;padding-top:0}
+  #over .ov-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #over .ov-acts{gap:8px}#over .ov-acts>button{min-height:44px;padding:4px 10px}#over .ov-acts small{font-size:11px}
   #over .st{padding:5px 8px}
   #over .st .ic{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   #over .st .v{font-size:16px}#over .st .sub{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   #over .st-bio .v.sm{font-size:14px}
-  #over .btnrow{gap:6px}#over .btnrow .gear{min-height:32px;padding:4px 11px;font-size:13px;border-radius:12px}
 }
 @media(max-height:520px) and (max-width:640px){
   #over .ov-card{gap:8px;padding:8px 9px}#over .ov-main{flex-basis:225px}
   #over .againBtn,#over .ovHome{padding:0 10px;font-size:12px;gap:5px}#over .overBtns{gap:5px}
-  #over .ov-stats{padding-left:8px;gap:5px}#over .st{padding:4px 6px}
+  #over .ov-side{padding-left:8px}#over .ov-stats{gap:5px}#over .st{padding:4px 6px}
+  #over .ov-acts{gap:6px}#over .ov-acts>button{font-size:12px;padding:3px 6px}#over .ov-acts b{white-space:nowrap}#over .ov-acts small{font-size:10px}#over .adDbl{font-size:11.5px;white-space:nowrap;padding:3px 10px}
   #over .st .ic{font-size:10px;white-space:normal;line-height:1.15}#over .st .v{font-size:15px}
   .ov-kill{gap:5px;padding:4px 6px}.ov-kill small{font-size:10.5px}
 }
 @media(max-height:360px){
   #over .big{font-size:30px}#over .ov-card{padding:8px 10px}
+  #over .againBtn,#over .ovHome{height:38px;min-height:38px}#over .ov-acts>button{min-height:38px}
   #over .st .sub{display:none}#over .st{padding:4px 7px}
 }
 /* bônus do chefe em celular deitado: cabe sem rolar */
@@ -509,16 +517,20 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
     <div class="ov-main">
       <div class="ov-lbl">DISTÂNCIA</div>
       <div id="oDist" class="big"></div>
-      <div id="oMsg"></div><div id="oKill" class="ov-kill hidden"></div><div id="oMiss" class="ov-miss hidden"></div><button id="oDbl" class="adBtn adDbl hidden"></button><button id="oUpg" class="upgBtn"></button>
+      <div id="oMsg"></div><div id="oKill" class="ov-kill hidden"></div><div id="oMiss" class="ov-miss hidden"></div><button id="oDbl" class="adBtn adDbl hidden"></button>
       <div class="overBtns"><button id="againBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR DE NOVO</span></button><button class="ovHome homeBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5V19a1.5 1.5 0 0 0 1.5 1.5h3V15h3v5.5h3A1.5 1.5 0 0 0 18 19v-8.5" fill="currentColor"/></svg><span>Menu</span></button></div>
     </div>
-    <div class="ov-stats">
-      <div class="st st-bio" id="oBio"></div>
-      <div class="st st-spk" id="oSpk"></div><div class="st" id="oDanger"></div><div class="st" id="oStar"></div>
-      <div class="st" id="oPerf"></div><div class="st" id="oPu"></div><div class="st" id="oNear"></div>
+    <div class="ov-side">
+      <div class="ov-stats">
+        <div class="st st-bio" id="oBio"></div>
+        <div class="st st-spk" id="oSpk"></div><div class="st" id="oDanger"></div><div class="st" id="oStar"></div>
+        <div class="st" id="oPerf"></div><div class="st" id="oPu"></div><div class="st" id="oNear"></div>
+      </div>
+      <!-- (1.115) a barra de baixo (Habilidades, Coleção, Fases, Missões, Guia, Ajustes) saiu desta tela: tudo isso continua no Menu.
+           Aqui ficam só os dois atalhos para o gatinho: melhorias (árvore de habilidades) e loja (Coleção: raças, trajes, capacetes, rastros) -->
+      <div class="ov-acts"><button id="oUpg" class="upgBtn"></button><button id="oShop" class="shopKBtn collBtn"></button></div>
     </div>
   </div>
-  <div class="btnrow"><button class="gear skillsBtn">★ Habilidades</button><button class="gear skillsBtn tclose collBtn">◉ Coleção</button><button class="gear skillsBtn tclose worldsBtn">🗺 Fases</button><button class="gear skillsBtn tclose missBtn">🎯 Missões</button><button id="guideOver" class="gear skillsBtn tclose guideBtn">📖 Guia</button><button class="gear">⚙ Ajustes</button></div>
 </div>
 
 <div id="pause" class="overlay hidden">
@@ -7674,6 +7686,8 @@ function updUpg(){const b=$('oUpg');if(!b)return;const n=SK.filter(k=>nodeState(
   b.innerHTML=TX('<b>★ Melhorar o gatinho</b><small>',"<b>★ Upgrade your kitten</b><small>")+(n?(n>1?TX(n+' melhorias disponíveis',n+' upgrades available'):TX('1 melhoria disponível','1 upgrade available')):TX('✦ '+totalSparks+' para gastar','✦ '+totalSparks+' to spend'))+'</small>';
   b.classList.toggle('ready',n>0)}
 $('oUpg').addEventListener('click',openTree);
+// tela de fim de corrida: atalho para a loja do gatinho (abre a Coleção, onde se compram raças, trajes, capacetes e rastros com faíscas)
+{const b=$('oShop');if(b)b.innerHTML=TX('<b>🛍 Loja do gatinho</b><small>raças, trajes e capacetes</small>','<b>🛍 Kitten shop</b><small>breeds, suits and helmets</small>')}
 $('tClose').addEventListener('click',closeTree);
 document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>b.addEventListener('click',openTree));
 safe(updSpk,'faíscas');
