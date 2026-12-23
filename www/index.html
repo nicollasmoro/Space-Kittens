@@ -48,7 +48,7 @@ window.SK_VER='1.112';
 #inv button{position:relative;width:54px;height:54px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(10,12,28,.72);padding:0;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #inv button canvas{width:40px;height:40px;display:block}
 #inv button b{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#1a1426;font:900 12px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px}
-#inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}
+#inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}#inv button.pas{border-style:dashed}
 #sbxTag{position:fixed;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));right:max(14px,env(safe-area-inset-right));z-index:50;pointer-events:none;background:#ff4d6d;color:#fff;font:900 11px Rubik,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #gravDbg{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;pointer-events:none;opacity:.55;background:rgba(10,12,28,.35);color:#fff;font:700 11px/1.45 Rubik,sans-serif;padding:5px 10px;border-radius:8px;border:1px solid #ff4d6d;white-space:pre;max-width:92vw;overflow:hidden}
 #miss,#dbg{justify-content:flex-start;background:rgba(8,10,22,.95)}
@@ -1051,10 +1051,10 @@ function secTerr(x,t){for(const z of SECRETS){if(x<z.x0-300||x>z.x1+300||(z.lv||
 // as entradas do céu e do subsolo (e as saídas de volta ao centro) ficam sempre em chão e teto retos:
 // em volta delas o terreno se aplaina (nunca uma rampa ou superfície diagonal embaixo da abertura)
 function connFlat(x){const w=Math.floor(x/BIO_LEN);let k=0;for(let i=w-1;i<=w;i++)for(const cx of connsFor(i)){const a0=cx-100,a1=cx+720;if(x<a0-230||x>a1+230)continue;const a=Math.max(0,Math.min(1,(x-(a0-230))/230,(a1+230-x)/230));k=Math.max(k,a*a*(3-2*a))}return k}
-function getArrays(){return{obs,sparks,pus,pads,drops,stars,branches,mines,holes}}
-function setArrays(A){obs=A.obs;sparks=A.sparks;pus=A.pus;pads=A.pads;drops=A.drops;stars=A.stars;branches=A.branches;mines=A.mines||[];holes=A.holes||[]}
+function getArrays(){return{obs,sparks,pus,pads,drops,stars,branches,mines,holes,pits}}
+function setArrays(A){obs=A.obs;sparks=A.sparks;pus=A.pus;pads=A.pads;drops=A.drops;stars=A.stars;branches=A.branches;mines=A.mines||[];holes=A.holes||[];pits=A.pits||[]}
 let LAYS={},CENA=null,CONN=new Map();
-function mkLay(x){return{le:x,lr:null,nextPU:x+120*M,A:{obs:[],sparks:[],pus:[],pads:[],drops:[],stars:[],branches:[],mines:[],holes:[]},brDone:new Set(),brFr:{}}}
+function mkLay(x){return{le:x,lr:null,nextPU:x+120*M,A:{obs:[],sparks:[],pus:[],pads:[],drops:[],stars:[],branches:[],mines:[],holes:[],pits:[]},brDone:new Set(),brFr:{}}}
 function connsFor(wI){if(CONN.has(wI))return CONN.get(wI);const r=[];if(wI>=1&&wI!==WH){const a=h01((seed%9973)*.37+wI*7.13),b=h01((seed%9973)*.71+wI*3.77),wS=wI*BIO_LEN;r.push(wS+BIO_LEN*(.12+.08*a));if(b<.75)r.push(wS+BIO_LEN*(.82+.05*b))}CONN.set(wI,r);return r}
 function connNear(x){for(let w=Math.floor(x/BIO_LEN)-1;w<=Math.floor(x/BIO_LEN);w++)for(const cx of connsFor(w))if(x>cx-500&&x<cx+800)return true;return false}
 // fim da área livre depois das passagens: a última saída fica em cx+625; depois dela há pelo menos ~1,5 s de corrida sem obstáculos
@@ -1074,7 +1074,7 @@ function rampHit(a,b){for(const s of terr){const r0=s.x1-s.rl/2-14,r1=s.x1+s.rl/
 /* ---------- mundo ---------- */
 // passagens secretas: aparecem quando o gatinho pega o MINI; só dá para entrar pequenininho (ver spawnSecret)
 let SECRETS=[],secIn=null;const SEC_H=78,SEC_S=24;
-let mines=[],holes=[],pads=[],drops=[],branches=[],stars=[],brDone=new Set(),brFr={},brFail=new Set(),starPl=new Set(),starsRun=0;
+let mines=[],holes=[],pits=[],pads=[],drops=[],branches=[],stars=[],brDone=new Set(),brFr={},brFail=new Set(),starPl=new Set(),starsRun=0;
 let starGot=new Set(store.get('stars3',[]));
 let seenW=new Set(store.get('seenW3',[0]));seenW.add(0);let runLegit=true;
 function markSeen(w){if(HARD||!runLegit||w<0||w>=STAR_W||seenW.has(w))return;seenW.add(w);store.set('seenW3',[...seenW]);buildStarts()}
@@ -1155,21 +1155,31 @@ const PU={
   nine:{name:TX('NOVE VIDAS',"NINE LIVES"),desc:TX('renasce uma vez no mesmo lugar',"come back once, right where you were"),c:'#ff5d8f',dur:0},
   // poderes novos da 1.112
   quant:{name:TX('SALTO QUÂNTICO',"QUANTUM LEAP"),desc:TX('cada toque teletransporta para o outro lado',"each tap teleports you to the other side"),c:'#4eeaff',dur:6},
-  brood:{name:TX('NINHADA',"KITTEN SQUAD"),desc:TX('3 filhotes seguem você e seguram batidas',"3 kittens follow you and take hits for you"),c:'#ff9df5',dur:15}
+  brood:{name:TX('NINHADA',"KITTEN SQUAD"),desc:TX('3 filhotes seguem você e seguram batidas',"3 kittens follow you and take hits for you"),c:'#ff9df5',dur:15},
+  // (1.113) não é poder: vai para o inventário e é usado sozinho quando o gatinho cai num buraco do chão
+  prop:{name:TX('PROPULSOR DE RETORNO',"RETURN THRUSTER"),desc:TX('traz você de volta se cair num buraco do chão',"brings you back if you fall into a hole in the floor"),c:'#35e0c0',dur:0}
 };
-const PU_POOL=['shield','magnet','comet','clock','laser','laser','nova','mini','x2','star','star'];
+const PU_POOL=['shield','magnet','comet','clock','laser','laser','nova','mini','x2','star','star','prop'];
 // recorde (modo normal) que libera cada poder novo. O Nove Vidas não entra no sorteio comum: é raro (PU_NINE) e no máximo um por partida.
 const PU_UNL=[['ghost',2000],['mirror',4000],['bhole',6000],['fever',7000],['portal',8000],['giant',9000],['warp',10000],['rain',12000],['nine',15000],['quant',16000],['brood',18000]];
 const PU_NINE=.015;
 // (1.112) quantos power-ups aparecem na pista (1 = como até a 1.111). O espaço entre eles é dividido por este número.
 // 0,56 dá 40% menos power-ups (medido em 10 corridas de 20 km: túnel 3,1 → 1,86 por km; com céu e subsolo 9,0 → 5,5 por km).
 const PU_RATE=.56;
+// (1.113) buraco no chão (só no céu e no subsolo) e propulsor de retorno
+const PIT_M=1000,   // a partir de quantos metros aparecem buracos
+  PIT_P=.12,        // chance de cada obstáculo do céu/subsolo virar buraco
+  PIT_W0=72,        // largura mínima do buraco (cresce com a dificuldade)
+  PIT_EDGE=9,       // quanto o gatinho precisa entrar no buraco para cair
+  PROP_MAX=2,       // quantos propulsores o jogador pode guardar
+  PIT_T0=.3,PIT_T1=.62,PIT_TF=1.75,PIT_TB=3.05,PIT_TD=2.95; // tempos da cena da queda (s)
+let PITF=null;
 // maior recorde do modo normal (qualquer velocidade/zen); é o que libera os poderes novos
 function recMax(){let m=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(SPFX+'best_rand_')===0){const v=+JSON.parse(localStorage.getItem(k));if(v>m)m=v}}}catch(e){}return m}
 const puUnlocked=t=>{const u=PU_UNL.find(q=>q[0]===t);return !u||recMax()>=u[1]};
 // no Desafio Diário o sorteio fica o mesmo para todo mundo (só os poderes de sempre)
 function puPool(){if(HARD)return PU_POOL;const r=recMax();return PU_POOL.concat(PU_UNL.filter(u=>u[0]!=='nine'&&r>=u[1]).map(u=>u[0]))}
-function resetWorld(){PORTOUT=null;SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
+function resetWorld(){PORTOUT=null;SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];pits=[];PITF=null;CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
 function genWinds(limit){
   while(windCur<limit){
     const x0=windCur+(50+RW()*65)*M,len=(28+RW()*28)*M;
@@ -1209,9 +1219,13 @@ function genL(lv,limit){
     // (1.092) o subsolo é mais difícil, então paga mais: trilhas de faíscas próprias ('wave') e faíscas depois de todo espinho
     const r=R(),dlv=hzAt(x)-1;let kind=lv===1?(r<.34?'sp':r<.56?'saw':r<.76?'pad':r<.9?'tramp':'wave'):(r<.27?'sp':r<.52?'drop':r<.75?'zig':r<.87?'saw':'wave');
     {const r2=R();if(dlv>=6&&r2<.07)kind='hole';else if(dlv>=4&&r2<.16)kind='mine';else if(dlv>=5&&lv===-1&&r2<.24)kind='geyser'}
+    // (1.113) buraco no chão: só no céu e no subsolo, a partir de PIT_M metros
+    if(kind!=='hole'&&kind!=='mine'&&kind!=='geyser'&&effM(x)>=PIT_M&&R()<PIT_P)kind='pit';
     const x00=x;
     if(kind==='mine'){const x0=fix(x+gap('any'),36),cx=x0+18;mines.push({x:x0,w:36,cx,y:(floorY(cx)+ceilY(cx))/2,ph:R()*6});x=x0+36;last='any';continue}
     if(kind==='hole'){const x0=fix(x+gap('any'),150),cx=x0+75;holes.push({x:x0,w:150,cx,cy:(floorY(cx)+ceilY(cx))/2,ph:R()*6});x=x0+150;last='any';continue}
+    if(kind==='pit'){const w=PIT_W0+18*Math.floor(R()*(2+2*diff)),x0=fix(x+gap('top'),w);pits.push({x:x0,w,ph:R()*6});
+      for(let j=0;j<3;j++)spk(x0+w*.5+(j-1)*26,'ceil');x=x0+w;last='top';continue}
     if(kind==='geyser'){const x0=fix(x+gap('bot'),26);drops.push({x:x0,w:26,st:0,t:0,vy:0,ty:null,up:1});x=x0+26;last='bot';continue}
     if(kind==='sp'||kind==='zig'){const n=kind==='zig'?3+Math.floor(R()*3):1;let sd=sideR();
       for(let i=0;i<n;i++){const w=18*(kind==='zig'?1+Math.floor(R()*2):1+Math.floor(R()*(2+diff*3))),req=rq(sd);
@@ -1789,6 +1803,7 @@ const GUIDE=[
  ['geyser','p',TX('Gêiser',"Geyser"),TX('Sobe do chão logo depois do aviso “!”.',"Erupts from the floor right after the “!”."),TX('Quando aparecer o “!”, saia do chão: o gêiser sobe logo em seguida.',"When the “!” shows up, get off the floor: the geyser erupts right after.")],
  ['mine','p',TX('Mina magnética',"Magnetic mine"),TX('Copia a sua altura. Inverta bem perto.',"Copies your height. Flip when you're close."),TX('A mina segue a sua altura: inverta bem perto dela para ela não conseguir acompanhar.',"The mine follows your height: flip right next to it so it can't keep up.")],
  ['hole','p',TX('Buraco negro',"Black hole"),TX('Puxa você. No ar, puxa bem mais.',"Pulls you in. Much stronger in mid-air."),TX('Perto do buraco negro, evite inverter: colado no chão ou no teto a força é bem menor.',"Near a black hole, avoid flipping: hugging the floor or ceiling makes the pull much weaker.")],
+ ['pit','p',TX('Buraco no chão',"Hole in the floor"),TX('Caiu, só volta com o propulsor de retorno.',"Fall in and only the return thruster brings you back."),TX('Fique no teto ao passar pelo buraco. Pegue o propulsor de retorno na pista (guarda até 2): com ele você volta.',"Stay on the ceiling as you pass the hole. Grab the return thruster on the track (you can hold 2): it brings you back.")],
  ['meteor','p',TX('Meteoro',"Meteor"),TX('Vem rente ao chão ou ao teto.',"Flies along the floor or the ceiling."),TX('Um aviso pisca na borda da tela antes: fique do lado oposto ao do meteoro.',"A warning blinks at the edge of the screen first: stay on the opposite side.")],
  ['boss','p',TX('Chefes',"Bosses"),TX('A cada 5 mundos.',"Every 5 worlds."),TX('Desvie dos ataques e pegue as cápsulas para atirar de volta.',"Dodge the attacks and grab the capsules to shoot back.")],
  ['spark','m',TX('Faísca',"Spark"),TX('Junte para comprar habilidades e skins.',"Collect them to buy skills and skins."),''],
@@ -1818,6 +1833,7 @@ function gdCands(){const C=[],L=camX+W*.42,Rr=camX+W-30,inV=x=>x>L&&x<Rr;
   for(const d of drops){if(d.dead)continue;const cx=d.x+d.w/2;if(!inV(cx))continue;
     C.push([d.up?'geyser':'drop',()=>d.dead?null:d.up?[cx,floorY(cx)-26,24,'v',0]:[cx,d.ty!=null?d.ty-17:ceilY(cx)+24,24,'v',0]])}
   for(const m of mines)if(!m.dead&&inV(m.cx))C.push(['mine',()=>m.dead?null:[m.cx,m.y,20,'v',0]]);
+  for(const q of pits)if(!q.dead&&inV(q.x+q.w/2))C.push(['pit',()=>q.dead?null:[q.x+q.w/2,floorY(q.x+q.w/2)-6,q.w/2,'v',0]]);
   for(const q of holes)if(inV(q.cx))C.push(['hole',()=>holes.includes(q)?[q.cx,q.cy,48,'s',0]:null]);
   for(const ms of missiles)if(!ms.dead&&ms.ph==='fly'&&inV(ms.x))C.push(['meteor',()=>ms.dead?null:[ms.x,ms.y,14,'v',0]]);
   for(const p of pus)if(!p.got&&inV(p.x))C.push(['pu_'+p.type,()=>p.got?null:[p.x,p.y,22,'v',0]]);
@@ -1904,6 +1920,7 @@ function gdIcon(cv2,id,dark){const g=cv2.getContext('2d'),Wc=cv2.width,Hc=cv2.he
   else if(id==='geyser')img(dropSpr(P.spike),26,46,1);
   else if(id==='mine'){g.scale(.95,.95);withCtx(()=>drawMine({cx:0,y:0,act:true,ph:0},tm))}
   else if(id==='hole'){g.scale(.23,.23);withCtx(()=>drawHole({cx:0,cy:0,ph:0},tm))}
+  else if(id==='pit'){g.scale(.42,.42);withCtx(()=>drawPit({x:-50,w:100,ph:0},tm,-10))}
   else if(id==='meteor'){g.scale(.42,.42);withCtx(()=>drawMeteor({x:-30,y:0,id:5},tm))}
   else if(id==='meteor_old'){const gr=g.createLinearGradient(-4,0,22,0);gr.addColorStop(0,'rgba(255,200,80,.9)');gr.addColorStop(1,'rgba(255,80,30,0)');g.fillStyle=gr;g.beginPath();g.moveTo(-4,-8);g.lineTo(22,-3);g.lineTo(22,3);g.lineTo(-4,8);g.fill();const mg=g.createRadialGradient(-9,-3,1,-6,0,10);mg.addColorStop(0,'#ffe0a0');mg.addColorStop(.5,'#c9622a');mg.addColorStop(1,'#5a2410');g.fillStyle=mg;g.beginPath();g.arc(-6,0,10,0,7);g.fill()}
   else if(id==='gate'){g.fillStyle='#3a4066';g.fillRect(-14,-18,28,5);g.fillRect(-14,13,28,5);const gr=g.createLinearGradient(-10,0,10,0);gr.addColorStop(0,'rgba(255,77,109,.2)');gr.addColorStop(.5,'#ff4d6d');gr.addColorStop(1,'rgba(255,77,109,.2)');g.fillStyle=gr;g.fillRect(-10,-13,20,14);g.strokeStyle='#ffd0d8';g.lineWidth=2;for(const y of [-10,-5]){g.beginPath();g.moveTo(-9,y);g.lineTo(9,y);g.stroke()}}
@@ -2044,7 +2061,7 @@ function secondAd(){if(state!=='second'||adBusy||!adContOk())return;adBusy=true;
 // (1.101) quando o vídeo não dá o prêmio, diz o porquê (antes o botão só sumia)
 function adWhyTxt(){const w=window.SKAdsWhy||'';return w==='early'?TX('O vídeo foi fechado antes do fim, então não deu o prêmio.','The video was closed before the end, so there was no reward.'):w==='fail'?TX('O vídeo não abriu agora. Tente de novo daqui a pouco.','The video did not open. Try again in a moment.'):w==='notready'?TX('Ainda não há vídeo pronto. Tente de novo daqui a pouco.','No video is ready yet. Try again in a moment.'):''}
 function scRevive(sub){
-  $('second').classList.add('hidden');state='play';
+  $('second').classList.add('hidden');state='play';pitClearAt(ball.x);
   const x0=ball.x-60,x1=ball.x+W*.55;for(const o of obs)if(o.x+o.w>x0&&o.x<x1)o.dead=true;
   bshots=[];missiles=[];{const d0=ball.dir;ball.dir=1;if(d0!==1)gravLog(TX('mais uma chance','one more chance'))}ball.vy=0;ball.y=laneF(ball.x,ball.lane)-BR;invuln=2.5;combo=0;$('combo').textContent='';
   ring(ball.x,ball.y,'#ffd24d',160,6,.6);burst(ball.x,ball.y,18,'#ffd24d',260);sfxPU();
@@ -3221,11 +3238,134 @@ function drawBrood(tm){const sc=catScale*.56;
   for(let i=broodFly.length-1;i>=0;i--){const q=broodFly[i],e=(gameT-q.t0)/1.1;if(e>=1||e<0){broodFly.splice(i,1);continue}
     const ee=e*e,x=q.x-90*e,y=q.y+(-80-q.y)*ee-40*Math.sin(e*Math.PI);
     broodCat(x,y,q.f,q.r,tm,sc*(1-.35*e),1-e*.7,e*6)}}
-function nineRevive(){const x0=ball.x-60,x1=ball.x+W*.55;for(const o of obs)if(!o.dead&&o.x+o.w>x0&&o.x<x1)o.dead=true;
+function nineRevive(){const x0=ball.x-60,x1=ball.x+W*.55;pitClearAt(ball.x);for(const o of obs)if(!o.dead&&o.x+o.w>x0&&o.x<x1)o.dead=true;
   for(const d of drops)if(!d.dead&&d.x+d.w>x0&&d.x<x1)d.dead=true;for(const m of mines)if(!m.dead&&m.cx>x0&&m.cx<x1)m.dead=true;
   bshots=[];missiles=[];ball.vy=0;const f=laneF(ball.x,ball.lane),c=laneC(ball.x,ball.lane);ball.y=ball.dir===1?f-BR:c+BR;invuln=2.5;combo=0;$('combo').textContent='';
   for(let k=0;k<3;k++)ring(ball.x,ball.y,k?'#ffffff':'#ff5d8f',90+k*60,5-k,.5+k*.15);burst(ball.x,ball.y,30,'#ff5d8f',300);sfxPU();sfxMeowHappy&&sfxMeowHappy(.4);
   pops.push({t:TX('NOVE VIDAS!',"NINE LIVES!"),sub:TX('renasceu no mesmo lugar',"back right where you were"),x:ball.x,y:200,life:1.6,max:1.6,c:'#ff5d8f',f:30});if(!S.reduce){flashA=.4;flashC='#ffd0e0'}}
+/* ---------- (1.113) buraco no chão + propulsor de retorno ----------
+   Buracos só no céu (LV 1) e no subsolo (LV -1). Gatinho no chão em cima do buraco = cai.
+   Céu, ou subsolo de mundo nave/espaço: cai no espaço. Subsolo de mundo planeta: cai na caverna de lava.
+   Com propulsor de retorno (máx. PROP_MAX, pego na pista como os outros itens) ele liga o propulsor e volta.
+   Sem propulsor: a cena mostra a queda e depois a corrida acaba (com a oferta de mais uma chance, como numa morte comum).
+   Gigante, fantasma, cometa e estrela passam por cima. Escudo não salva. No modo zen volta de graça. */
+function propN(){return Math.max(0,Math.min(PROP_MAX,Math.floor(+store.get('propRet',0)||0)))}
+function propSet(n){store.set('propRet',Math.max(0,Math.min(PROP_MAX,n)));invKey=''}
+function propGet(px,py){const n=propN(),c=PU.prop.c;
+  ring(px,py,c,140,5,.5);ring(px,py,'#ffffff',70,3,.3);burst(px,py,18,c,300);sfxPU();vib(20);if(!S.reduce){flashA=.22;flashC=c}
+  if(n<PROP_MAX){propSet(n+1);pops.push({t:PU.prop.name+'!',sub:TX('guardado no inventário: ','saved in your inventory: ')+(n+1)+'/'+PROP_MAX,x:ball.x,y:200,life:1.5,max:1.5,c,f:28})}
+  else{sparksRun+=50;pops.push({t:PU.prop.name,sub:TX('você já tem '+PROP_MAX+': +50 ✦','you already have '+PROP_MAX+': +50 ✦'),x:ball.x,y:200,life:1.3,max:1.3,c,f:24})}}
+function pitClearAt(x){for(const q of pits)if(!q.dead&&x>q.x-80&&x<q.x+q.w+80)q.dead=true}
+function pitKind(q){return LV===1||worldType(q.x)!=='planeta'?'space':'lava'}
+function pitCheck(br){
+  if(!LV||secIn||ball.lane||BOOST||PITF||TUT.on)return false;
+  for(const q of pits){
+    if(q.x>ball.x+20)break;
+    if(q.dead||q.x+q.w<ball.x-20)continue;
+    if(ball.x<q.x+PIT_EDGE||ball.x>q.x+q.w-PIT_EDGE)continue;
+    if(ball.dir!==1||ball.y<floorY(ball.x)-br-3)continue;
+    if(ghostT>0||cometT>0||starT>0||giantT>0)continue; // invencível: passa por cima
+    pitFall(q);return true}
+  return false}
+function pitFall(q){const zen=S.zen&&!HARD,n=propN();
+  PITF={q,t:0,kind:pitKind(q),has:zen||n>0,zen,n0:n,vx:Math.max(120,curSpeed*.3),vy:Math.max(0,ball.vy)+80,used:false,sp:0};
+  GD.cur=null;combo=0;$('combo').textContent='';invKey='#';$('hint').classList.add('hidden');
+  gravLog(TX('· caiu no buraco do chão','· fell into the hole in the floor'));
+  tone(880,1.2,'sine',.07,.25);nz(1.1,.07,'bandpass',1600,300,.05,2);vib([30,40,30])}
+function pitTick(h){const F=PITF,q=F.q;F.t+=h;
+  F.vf=F.has&&F.t>=PIT_TF?Math.max(-1.6,1-(F.t-PIT_TF)*3.2):1;F.sp=(F.sp||0)+F.vf*560*h;
+  if(F.t<PIT_T1){F.vy+=2600*h;ball.y+=F.vy*h;ball.vy=F.vy;ball.x=Math.min(q.x+q.w-BR*.6,ball.x+F.vx*h);return}
+  if(F.has){
+    if(!F.used&&F.t>=PIT_TF){F.used=true;if(!F.zen)propSet(propN()-1);
+      tone(180,.9,'sawtooth',.07,3.2);nz(1.2,.12,'bandpass',600,2400,0,1.5);tone(660,.12,'square',.05,0,.15);tone(990,.16,'square',.05,0,.27);vib([20,20,60])}
+    if(F.t>=PIT_TB)pitBack()}
+  else{
+    if(!F.lost&&F.t>=PIT_TF){F.lost=true;sfxMeowScared&&sfxMeowScared();if(F.kind==='lava'){nz(.9,.16,'lowpass',900,120,.55);tone(90,.8,'sawtooth',.06,.5,.55)}else tone(500,1.2,'sine',.06,.2)}
+    if(F.t>=PIT_TD)pitDie()}}
+function pitBack(){const q=PITF.q,zen=PITF.zen;PITF=null;q.dead=true;
+  ball.x=q.x+q.w+BR+28;ball.y=floorY(ball.x)-BR-70;ball.vy=-260;{const d0=ball.dir;ball.dir=1;if(d0!==1)gravLog(TX('volta do buraco','back from the hole'))}
+  invuln=Math.max(invuln,1.6);arrivalSafe();missiles=[];
+  for(let i=0;i<22;i++)particles.push({k:'ember',x:ball.x-6+Math.random()*12,y:ball.y+14,vx:(Math.random()-.5)*160,vy:220+Math.random()*260,life:.5,max:.5,c:Math.random()<.5?'#ffb020':'#35e0c0',s:2.5,g:.2});
+  ring(ball.x,ball.y,'#35e0c0',150,6,.6);if(!S.reduce){flashA=.55;flashC='#dffbf6'}sfxPU();
+  pops.push({t:TX('DE VOLTA!','BACK!'),sub:zen?TX('modo zen: o propulsor foi por nossa conta','zen mode: the thruster was on us'):TX('propulsores de retorno: ','return thrusters: ')+propN()+'/'+PROP_MAX,x:ball.x,y:200,life:1.6,max:1.6,c:'#35e0c0',f:30})}
+function pitDie(){const q=PITF.q;PITF=null;q.dead=true;killBy='pit';flipNH=0;
+  ball.x=q.x+q.w+BR+28;ball.y=floorY(ball.x)-BR;ball.vy=0;ball.dir=1;combo=0;$('combo').textContent='';
+  sadJingle();vib([40,30,80]);if(!S.reduce){flashA=.7;flashC='#000000'}
+  if(!HARD&&(scHave()>=scCost()||adContOk())){GD.cur=null;secondUsed=true;state='second';SUCK=null;scT=6;scFill();setTimeout(()=>{if(state==='second'){$('second').classList.remove('hidden');$('scGo').focus()}},650);return}
+  endRun(true)}
+// buraco no mundo: fundo (espaço ou lava), sombra nas bordas, faixas de aviso e placa antes dele
+function drawPit(q,tm,fy0){
+  const x0=q.x,x1=q.x+q.w,w=q.w,fy=fy0!=null?fy0:Math.min(floorY(x0),floorY(x1)),lava=fy0==null&&pitKind(q)==='lava',bot=Math.max(fy+90,H+80);
+  ctx.save();ctx.beginPath();ctx.rect(x0,fy-2,w,bot-fy+2);ctx.clip();
+  const g=ctx.createLinearGradient(0,fy,0,fy+80);
+  if(lava){g.addColorStop(0,'#0a0305');g.addColorStop(.6,'#3a0e04');g.addColorStop(1,'#ff6a1a')}else{g.addColorStop(0,'#010007');g.addColorStop(1,'#1a0d44')}
+  ctx.fillStyle=g;ctx.fillRect(x0,fy-2,w,bot-fy+2);
+  if(lava){ctx.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const ex=x0+6+h01(i*3.3+q.ph)*(w-12),ey=fy+80-((tm*26+i*13)%70),a=Math.max(0,(ey-fy)/80);ctx.fillStyle='rgba(255,'+(120+Math.floor(80*h01(i+q.ph)))+',40,'+(.7*a).toFixed(2)+')';ctx.fillRect(ex,ey,2.4,2.4)}ctx.globalCompositeOperation='source-over'}
+  else for(let i=0;i<12;i++){const sx=x0+4+h01(i*3.1+q.ph)*(w-8),sy=fy+10+h01(i*7.7+q.ph)*70,a=.45+.45*Math.sin(tm*3+i*1.7);ctx.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')';ctx.fillRect(sx,sy,i%4?1.6:2.6,i%4?1.6:2.6)}
+  const sg=ctx.createLinearGradient(0,fy,0,fy+26);sg.addColorStop(0,'rgba(0,0,0,.8)');sg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sg;ctx.fillRect(x0,fy-2,w,28);
+  for(const [ex,d] of [[x0,1],[x1,-1]]){const eg=ctx.createLinearGradient(ex,0,ex+d*14,0);eg.addColorStop(0,'rgba(0,0,0,.7)');eg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=eg;ctx.fillRect(d>0?ex:ex-14,fy-2,14,bot-fy+2)}
+  ctx.restore();
+  // brilho pulsando na boca do buraco
+  const pu=.5+.5*Math.sin(tm*5+q.ph);ctx.strokeStyle=lava?'rgba(255,140,50,'+(.35+.35*pu).toFixed(2)+')':'rgba(140,200,255,'+(.25+.3*pu).toFixed(2)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0+2,fy);ctx.lineTo(x1-2,fy);ctx.stroke();
+  // faixas amarelas e pretas nas duas bordas
+  for(const [ex,d] of [[x0,-1],[x1,1]]){const sx=d<0?ex-22:ex,sy=fy-1;ctx.save();ctx.beginPath();ctx.rect(sx,sy,22,7);ctx.clip();ctx.fillStyle='#ffd24d';ctx.fillRect(sx,sy,22,7);ctx.fillStyle='#1a1426';for(let k=-1;k<6;k++){ctx.beginPath();ctx.moveTo(sx+k*8,sy+7);ctx.lineTo(sx+k*8+4,sy+7);ctx.lineTo(sx+k*8+11,sy);ctx.lineTo(sx+k*8+7,sy);ctx.closePath();ctx.fill()}ctx.restore();
+    ctx.strokeStyle='#1a1426';ctx.lineWidth=1.5;ctx.strokeRect(sx,sy,22,7)}
+  // placa de aviso antes do buraco
+  if(fy0==null){const px=x0-40,py=floorY(px);ctx.fillStyle='#5a5f78';ctx.fillRect(px-1.5,py-26,3,26);
+    ctx.save();ctx.translate(px,py-34);ctx.rotate(Math.sin(tm*2.2+q.ph)*.05);ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(11,8);ctx.lineTo(-11,8);ctx.closePath();ctx.fillStyle='#ffd24d';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#1a1426';ctx.stroke();
+    ctx.fillStyle='#1a1426';ctx.font='900 12px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,2);ctx.restore()}}
+let PROPIMG=null;{const im=new Image();im.onload=()=>{PROPIMG=im};im.src='kits/comum/propulsor-retorno-256.webp'}
+// cena da queda, em tela cheia (px CSS)
+function drawPitScene(cw,ch,tm){const F=PITF;if(!F)return;const t=F.t;
+  if(t<PIT_T1){const a=Math.max(0,Math.min(1,(t-PIT_T0)/(PIT_T1-PIT_T0)));if(a>0){ctx.fillStyle='rgba(0,0,0,'+(a*.97).toFixed(3)+')';ctx.fillRect(0,0,cw,ch)}return}
+  const s=t-PIT_T1,lava=F.kind==='lava',k=scale,cx=cw/2,u=Math.min(cw,ch);
+  const fire=F.has&&t>=PIT_TF,up=F.has?Math.max(0,(t-PIT_TF-.45)/(PIT_TB-PIT_TF-.45)):0;
+  // velocidade do fundo: cai (positivo) até o propulsor, depois sobe
+  const vfall=F.vf||1;
+  ctx.save();
+  if(lava){const g=ctx.createLinearGradient(0,0,0,ch);g.addColorStop(0,'#08030a');g.addColorStop(.6,'#2a0a06');g.addColorStop(1,'#7a1e06');ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);
+    // paredes da caverna dos dois lados
+    for(const side of [-1,1]){ctx.fillStyle=side<0?'#1c0d0d':'#170a0b';ctx.beginPath();const bx=side<0?0:cw;ctx.moveTo(bx,0);
+      for(let y=-40;y<=ch+40;y+=40){const yy=y-(F.sp%40),j=h01(Math.floor((y+F.sp)/40)*1.7+(side<0?3:9));ctx.lineTo(bx-side*(cw*.16+j*cw*.07),yy)}ctx.lineTo(bx,ch);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(255,110,40,.25)';ctx.lineWidth=2;ctx.stroke()}
+    // lava lá embaixo (sobe quando não tem propulsor)
+    const ly=ch*(F.has?(.98+.3*up):Math.max(.6,.98-.4*Math.max(0,(t-PIT_TF)/(PIT_TD-PIT_TF)))),lg=ctx.createLinearGradient(0,ly-40,0,ch);lg.addColorStop(0,'rgba(255,90,20,0)');lg.addColorStop(.25,'#ff6a1a');lg.addColorStop(1,'#ffd24d');
+    ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(0,ch);for(let x=0;x<=cw;x+=20)ctx.lineTo(x,ly+Math.sin(x*.03+tm*3)*6);ctx.lineTo(cw,ch);ctx.closePath();ctx.fill();
+    ctx.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const ex=h01(i*2.1)*cw,ey=ch-((tm*60*(1+h01(i))+i*41)%ch);ctx.fillStyle='rgba(255,'+(110+Math.floor(90*h01(i+4)))+',40,.55)';ctx.fillRect(ex,ey,3,3)}ctx.globalCompositeOperation='source-over'}
+  else{const g=ctx.createLinearGradient(0,0,0,ch);g.addColorStop(0,'#02010a');g.addColorStop(1,'#120a33');ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);
+    for(let i=0;i<90;i++){const sx=h01(i*1.3)*cw,len=Math.abs(vfall)*(4+h01(i+7)*16)+1.5,sy=((h01(i*5.1)*ch*2-F.sp*(.4+h01(i+3)))%(ch+60)+ch+60)%(ch+60)-30;
+      ctx.fillStyle='rgba(255,255,255,'+(.25+.5*h01(i+11)).toFixed(2)+')';const sw=i%7?1.4:2.4;ctx.fillRect(sx,vfall>0?sy-len:sy,sw,len)}
+    // a pista ficando lá em cima, cada vez menor
+    if(!F.has||!fire){ctx.fillStyle='rgba(120,170,255,.18)';const pw=cw*Math.max(.08,.5-.25*s);ctx.fillRect(cx-pw/2,ch*.04,pw,4)}}
+  // gatinho
+  let cy,rot,sc=1,al=1;
+  const fallIn=Math.min(1,s/.6),bob=Math.sin(tm*5)*u*.012;
+  if(F.has){cy=ch*(.18+.32*fallIn*(2-fallIn))+bob-up*up*ch*.9;rot=fire?Math.sin(tm*20)*.04:Math.sin(tm*4)*1.2}
+  else{const d=Math.max(0,(t-PIT_TF)/(PIT_TD-PIT_TF));cy=ch*(.18+.32*fallIn*(2-fallIn))+bob+d*d*ch*(lava?.42:.15);rot=tm*(2+4*d);if(!lava){sc=1-.85*d;al=1-.6*d}else al=d>.85?Math.max(0,1-(d-.85)/.15):1}
+  if(fire){// chama do propulsor
+    ctx.save();ctx.globalCompositeOperation='lighter';const fl=.8+.2*Math.sin(tm*40),fh=u*.18*fl;
+    for(const ox of [-.025,.025]){const fx=cx+ox*u,fy=cy+u*.06,gr=ctx.createLinearGradient(0,fy,0,fy+fh);gr.addColorStop(0,'rgba(255,255,220,.95)');gr.addColorStop(.35,'rgba(255,170,40,.85)');gr.addColorStop(1,'rgba(255,60,20,0)');
+      ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(fx-u*.018,fy);ctx.quadraticCurveTo(fx,fy+fh*1.1,fx+u*.018,fy);ctx.closePath();ctx.fill()}ctx.restore()}
+  if(al>0){ctx.save();ctx.globalAlpha=al;ctx.translate(cx,cy);ctx.rotate(rot);const ck=k*CATK*1.9*sc;ctx.scale(ck,ck);
+    drawCat(0,0,{big:1,sy:1,roll:0,tilt:0,t:tm,grounded:false,mood:fire?'joy':'scared',flame:fire?1.6:0,glow:fire?'#35e0c0':'#7cf7ff'});ctx.restore()}
+  if(fire&&PROPIMG){const a=Math.min(1,(t-PIT_TF)/.25),is=u*.12*(a<1?.6+.4*a:1);ctx.globalAlpha=Math.max(0,1-up*1.5);ctx.drawImage(PROPIMG,cx+u*.09,cy-is*.9,is,is);ctx.globalAlpha=1}
+  // respingo na lava
+  if(lava&&!F.has&&t>=PIT_TD-.5){const e=(t-(PIT_TD-.5))/.5;ctx.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const an=-Math.PI*(.15+.7*h01(i*3.7)),r=e*u*(.08+.12*h01(i));ctx.fillStyle='rgba(255,'+(140+Math.floor(80*h01(i)))+',40,'+(1-e).toFixed(2)+')';ctx.beginPath();ctx.arc(cx+Math.cos(an)*r,ch*.9+Math.sin(an)*r,3+3*h01(i+2),0,7);ctx.fill()}ctx.globalCompositeOperation='source-over'}
+  // textos
+  const ta=Math.min(1,s/.3);ctx.globalAlpha=ta;ctx.textAlign='center';ctx.textBaseline='middle';
+  const t1=lava?TX('VOCÊ CAIU NO CENTRO DO PLANETA!',"YOU FELL INTO THE PLANET'S CORE!"):TX('VOCÊ CAIU NO ESPAÇO!','YOU FELL INTO SPACE!');
+  const t2=F.zen?TX('Modo zen: o propulsor de retorno é por nossa conta','Zen mode: the return thruster is on us')
+    :F.has?(fire?TX('Propulsor ligado! Voltando para a pista…','Thruster on! Heading back to the track…'):TX('Você tem ','You have ')+F.n0+TX(F.n0>1?' propulsores de retorno':' propulsor de retorno',F.n0>1?' return thrusters':' return thruster'))
+    :TX('Você não tem propulsor de retorno','You have no return thruster');
+  const fs=Math.max(15,Math.min(30,u*.06));ctx.font='900 '+fs+'px Rubik,sans-serif';ctx.lineWidth=Math.max(3,fs*.18);ctx.strokeStyle='rgba(10,8,24,.85)';ctx.strokeText(t1,cx,ch*.1+fs*.2);ctx.fillStyle=lava?'#ffb347':'#bfe8ff';ctx.fillText(t1,cx,ch*.1+fs*.2);
+  const f2=Math.max(12,fs*.6);ctx.font='700 '+f2+'px Rubik,sans-serif';ctx.lineWidth=Math.max(2.5,f2*.2);ctx.strokeText(t2,cx,ch*.1+fs*1.35);ctx.fillStyle=F.has?'#7dffe6':'#ff8fa3';ctx.fillText(t2,cx,ch*.1+fs*1.35);
+  if(!F.has&&t>=PIT_TF-.4){const f3=Math.max(11,f2*.85);ctx.font='700 '+f3+'px Rubik,sans-serif';const t3=TX('Pegue o propulsor na pista para voltar da próxima vez','Grab the thruster on the track to come back next time');ctx.globalAlpha=ta*Math.min(1,(t-PIT_TF+.4)/.3);ctx.strokeText(t3,cx,ch*.1+fs*1.35+f2*1.5);ctx.fillStyle='#ffffff';ctx.fillText(t3,cx,ch*.1+fs*1.35+f2*1.5)}
+  ctx.globalAlpha=1;
+  // saída: clarão para voltar, escuro para o fim
+  const out=F.has?Math.max(0,(t-(PIT_TB-.3))/.3):Math.max(0,(t-(PIT_TD-.35))/.35);if(out>0){ctx.fillStyle=F.has?'rgba(223,251,246,'+out.toFixed(2)+')':'rgba(0,0,0,'+out.toFixed(2)+')';ctx.fillRect(0,0,cw,ch)}
+  // entrada: sai do escuro
+  if(s<.25){ctx.fillStyle='rgba(0,0,0,'+(1-s/.25).toFixed(2)+')';ctx.fillRect(0,0,cw,ch)}
+  ctx.restore()}
 // Buraco negro: suga e destrói o que estiver perto (e puxa as faíscas, no laço das faíscas)
 function bholeTick(h){const R=320;
   for(const o of obs){if(o.dead)continue;if(o.x>ball.x+R)break;if(o.x+o.w<ball.x-40)continue;
@@ -3289,6 +3429,7 @@ function collectPU(p){p.got=true;puGot++;activatePU(p.type,p.x,p.y);
   if(SKV.greed){const v=chanceInt(2*SKV.greed);if(v){sparksRun+=v;pops.push({t:'+'+v+'✦',x:p.x-60,y:p.y,life:.8,max:.8,c:'#ffd84d',f:18})}}
   if(SKV.reactor&&Math.random()<1-Math.pow(.97,SKV.reactor)){const pl=['shield','magnet','comet','clock','laser','x2','star'].filter(t=>t!==p.type);activatePU(pl[Math.floor(Math.random()*pl.length)],ball.x,ball.y)}}
 function activatePU(type,px,py){
+  if(type==='prop'){propGet(px,py);return}
   puRun++;const d=PU[type];
   ring(px,py,d.c,140,5,.5);ring(px,py,'#ffffff',70,3,.3);burst(px,py,18,d.c,300);
   pops.push({t:d.name+'!',sub:d.desc,x:ball.x,y:200,life:1.3,max:1.3,c:d.c,f:30});
@@ -3334,7 +3475,7 @@ function secFind(len,sp,fm){
   for(let c=near;c<=Math.max(near,far);c+=200){const x1=c+len,r0=c-380,r1=x1+380,[b0,b1]=bounds(c),wI=Math.floor(c/BIO_LEN);
     if(r0<b0+200||r1>b1-200||(wI<=W_END&&(wI+1)%5===0&&!bossDone.has(wI)))continue;
     let bad=false;for(let w=Math.floor(r0/BIO_LEN)-1;w<=Math.floor(r1/BIO_LEN)+1&&!bad;w++)for(const cx of connsFor(w))if(r1>cx-450&&r0<connEnd(cx)+100){bad=true;break}
-    if(bad||branches.some(b=>b.x1+300>r0&&b.x0-300<r1)||stars.some(t=>t.x>r0-60&&t.x<r1+60))continue;
+    if(bad||branches.some(b=>b.x1+300>r0&&b.x0-300<r1)||stars.some(t=>t.x>r0-60&&t.x<r1+60)||pits.some(q=>!q.dead&&q.x+q.w+200>r0&&q.x-200<r1))continue;
     return c}
   return 0;
 }
@@ -4011,7 +4152,7 @@ const sparkSpr=()=>spr('spark',28,28,g=>{g.translate(14,14);const gg=g.createRad
 // ícones desenhados dos power-ups (kit Comuns, medalhão 128x128 em kits/comum/comum-poder-*.webp).
 // Enquanto a imagem não carrega, ou se faltar, o jogo usa o desenho por código de iconArt.
 const PU_ART={shield:'escudo',magnet:'ima',comet:'cometa',clock:'camera-lenta',laser:'laser',nova:'supernova',mini:'mini',x2:'faiscas-duplas',star:'estrela',
-  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas',quant:'salto-quantico',brood:'ninhada'};
+  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas',quant:'salto-quantico',brood:'ninhada',prop:'propulsor-retorno'};
 const PUI={};
 for(const k in PU_ART){try{const im=new Image();im.onload=()=>{PUI[k]=im;invKey=''};im.src='kits/comum/comum-poder-'+PU_ART[k]+'.webp'}catch(e){}}
 function iconArt(g,t,s){
@@ -4157,6 +4298,7 @@ function update(h){
   gameT+=h;tutUpdate(h);grzTick(h);
   if(BOOST){boostUpd(h);return}
   // sugado por um buraco negro: espiral até o centro, encolhendo
+  if(PITF){pitTick(h);return}
   if(SUCK){const q=SUCK.q;SUCK.t+=h;const e=Math.min(1,SUCK.t/.85),ee=e*e*(3-2*e);SUCK.e=ee;
     const a=SUCK.a0+SUCK.dirA*(SUCK.t*7+SUCK.t*SUCK.t*16),r=SUCK.r0*(1-ee);
     ball.x=q.cx+Math.cos(a)*r;ball.y=q.cy+Math.sin(a)*r*.8;ball.vy=0;
@@ -4242,6 +4384,7 @@ function update(h){
     if(invuln>0&&!S.zen){o.md=-1;continue}
     o.md=-1;killBy=GUIDE_BY[o.t]?o.t:'spike';die();if(state!=='play')return;
   }
+  if(pits.length&&pitCheck(br))return;
   if(mirrorT>0)mirrorTick(hb);
   if(HARD&&!dailyWin&&!boss&&runX()>=dailyGoal){dailyWin=true;for(let i=0;i<5;i++)explode(ball.x+40+i*30,(ball.y+200)/2+(Math.random()-.5)*120,['#ffd24d','#6dff8a','#7cf7ff','#ff7ac8','#ffffff'][i],1.4);tone(523,.15,'square',.08);tone(659,.15,'square',.08,0,.12);tone(784,.15,'square',.08,0,.24);tone(1047,.5,'square',.08,0,.36);if(!S.reduce){flashA=.6;flashC='#ffffff'}endRun(false);return}
   // níveis superior / inferior
@@ -6257,6 +6400,7 @@ function arrivalSafe(){
   for(const d of drops)if(!d.dead&&d.x<x1&&d.x+d.w>x0)d.dead=true;
   for(const m of mines)if(!m.dead&&m.cx>x0&&m.cx<x1)m.dead=true;
   for(let i=holes.length-1;i>=0;i--)if(holes[i].cx>x0&&holes[i].cx<x1)holes.splice(i,1);
+  for(const q of pits)if(q.x<x1&&q.x+q.w>x0)q.dead=true;
 }
 function goLayer(lv,from){
   // (1.092) a passagem (ou o chão rachado) ficou na camada de antes: ela é trocada por uma nova nesta camada
@@ -6710,7 +6854,7 @@ function render(){
   if(lastDeath&&lastDeath.x>L&&lastDeath.x<Rr){const y=lastDeath.y;ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(lastDeath.x-7,y-7);ctx.lineTo(lastDeath.x+7,y+7);ctx.moveTo(lastDeath.x+7,y-7);ctx.lineTo(lastDeath.x-7,y+7);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.6)';ctx.font='700 12px Rubik,sans-serif';ctx.textAlign='center';wtxt(TX('última',"last"),lastDeath.x,y<200?y+24:y-16)}
   // gato: posição, luz e sombras
   const catX=state==='menu'?camX+W*.28:(ball?ball.x:0),catY=state==='menu'?BOT-BR:(ball?ball.y:0);
-  const showCat=state==='menu'||((state==='play'||state==='paused')&&ball);
+  const showCat=state==='menu'||((state==='play'||state==='paused')&&ball&&!(PITF&&PITF.t>=PIT_T1));
   const cLn=state==='menu'||!ball?0:ball.lane,cfy=secIn&&state!=='menu'?secF():laneF(catX,cLn),ccy=secIn&&state!=='menu'?secC():laneC(catX,cLn);
   if(showCat){
     if(!S.contrast){ctx.globalCompositeOperation='lighter';const lc=starT>0?'255,250,200':cometT>0?'255,138,61':combo>=3?'255,216,77':'124,247,255';const lg=ctx.createRadialGradient(catX,catY,0,catX,catY,160);lg.addColorStop(0,'rgba('+lc+',.2)');lg.addColorStop(1,'rgba('+lc+',0)');ctx.fillStyle=lg;ctx.fillRect(catX-160,catY-160,320,320);ctx.globalCompositeOperation='source-over'}
@@ -6760,6 +6904,8 @@ function render(){
       }
     }
   }
+  // (1.113) buracos no chão
+  for(const q of pits){if(q.dead||q.x+q.w<L-20||q.x>Rr+20)continue;drawPit(q,tm)}
   // divisórias das passagens alternativas
   for(const b of branches){if(b.x1<L||b.x0>Rr)continue;drawDivider(b,P,tm,L,Rr)}
   // estrelas escondidas
@@ -6951,6 +7097,7 @@ function render(){
   }
   if(state==='play'||state==='paused')drawBoostHUD(cw,ch);
   if(warpT>0&&state==='play'){const a=warpT/.7,C=BIOMES[curBiome].edge;ctx.strokeStyle=rgba(C,(a*.7).toFixed(2));ctx.lineWidth=3;for(let i=0;i<40;i++){const an=h01(i+77)*Math.PI*2,d0=(1-a)*Math.max(cw,ch)*.6+h01(i+3)*80,d1=d0+60+h01(i+9)*120;ctx.beginPath();ctx.moveTo(cw/2+Math.cos(an)*d0,ch/2+Math.sin(an)*d0);ctx.lineTo(cw/2+Math.cos(an)*d1,ch/2+Math.sin(an)*d1);ctx.stroke()}ctx.fillStyle=rgba(C,(a*a*.5).toFixed(2));ctx.fillRect(0,0,cw,ch)}
+  if(PITF&&(state==='play'||state==='paused'))drawPitScene(cw,ch,gameT);
   if(flashA>0){ctx.globalAlpha=flashA;ctx.fillStyle=flashC;ctx.fillRect(0,0,cw,ch);ctx.globalAlpha=1}
 }
 
@@ -7035,10 +7182,13 @@ function drGo(){const it=drClaim();if(!it)return drClose();audio();sfxPU();
 /* inventário (só abastecido pelo prêmio diário) */
 var INV=null,invKey='';
 function invLoad(){if(!INV){const o=store.get('inv',{});INV={};for(const k in o)if(PU[k]&&+o[k]>0)INV[k]=Math.floor(+o[k])}return INV}
-function invCan(t){return state==='play'&&!!ball&&!BON&&!BOOST&&!SUCK&&!boostAsk&&!TUT.on&&!(t==='warp'&&(LV||boss||ARENA||secIn))}
+function invCan(t){return state==='play'&&!!ball&&!BON&&!BOOST&&!SUCK&&!PITF&&!boostAsk&&!TUT.on&&!(t==='warp'&&(LV||boss||ARENA||secIn))}
 function invUse(t){const I=invLoad();if(!(I[t]>0)||!invCan(t))return;I[t]--;if(!I[t])delete I[t];store.set('inv',I);invUsed++;activatePU(t,ball.x,ball.y);invKey=''}
-function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk,ks=Object.keys(I).filter(k=>I[k]>0),key=on?ks.map(k=>k+I[k]).join(',')+'|'+(BOOST?1:0):'';
-  if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!ks.length);if(!on)return;el.innerHTML='';
+function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,ks=Object.keys(I).filter(k=>I[k]>0),pn=propN(),key=on?ks.map(k=>k+I[k]).join(',')+'|'+(BOOST?1:0)+'|p'+pn:'';
+  if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!(ks.length||pn));if(!on)return;el.innerHTML='';
+  // (1.113) propulsor de retorno: não se toca, é usado sozinho na queda
+  if(pn){const b=document.createElement('button');b.type='button';b.className='pas';b.setAttribute('aria-label',PU.prop.name);b.style.borderColor=PU.prop.c;b.appendChild(iconCanvas('prop',40));const n=document.createElement('b');n.textContent=pn;b.appendChild(n);
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(ball)pops.push({t:PU.prop.name,sub:TX('usado sozinho se você cair num buraco do chão','used on its own if you fall into a hole in the floor'),x:ball.x,y:200,life:1.4,max:1.4,c:PU.prop.c,f:20})});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}
   for(const k of ks){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',TX('Usar ','Use ')+PU[k].name);b.style.borderColor=PU[k].c;b.appendChild(iconCanvas(k,40));
     const n=document.createElement('b');n.textContent=I[k];b.appendChild(n);if(BOOST)b.classList.add('off');
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();invUse(k)});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}}
@@ -7046,7 +7196,7 @@ function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state===
 /* tela de missões */
 function missOpen(){audio();msLoad();const s=drState(),I=invLoad();
   let h='<div class="ms-sec"><h3>🎁 '+TX('Prêmio diário','Daily reward')+'</h3><div id="msDays" class="drdays"></div><div class="ms-dr">'+(s.can?'<button id="msClaim" class="againBtn">'+TX('Pegar o prêmio do Dia ','Claim Day ')+s.day+TX('',' reward')+'</button>':'<small>'+TX('Você já pegou o prêmio de hoje. Volte amanhã para o Dia ','You already claimed today. Come back tomorrow for Day ')+(s.day%7+1)+'.</small>')+'<small>'+TX('Se pular um dia, a sequência volta ao Dia 1.','If you skip a day, the streak goes back to Day 1.')+'</small></div></div>';
-  const ik=Object.keys(I);h+='<div class="ms-sec"><h3>🎒 '+TX('Inventário','Inventory')+'</h3>'+(ik.length?'<div class="ms-inv">'+ik.map(k=>'<span data-k="'+k+'"><b>'+I[k]+'×</b> '+cap1(PU[k].name.toLowerCase())+'</span>').join('')+'</div>':'')+'<small>'+TX('Os poderes do prêmio diário ficam aqui. Na corrida, toque no ícone no canto da tela para usar quando quiser.','Powers from the daily reward stay here. During a run, tap the icon in the corner of the screen to use them whenever you want.')+'</small></div>';
+  const ik=Object.keys(I),pn=propN();h+='<div class="ms-sec"><h3>🎒 '+TX('Inventário','Inventory')+'</h3>'+(ik.length||pn?'<div class="ms-inv">'+ik.map(k=>'<span data-k="'+k+'"><b>'+I[k]+'×</b> '+cap1(PU[k].name.toLowerCase())+'</span>').join('')+(pn?'<span data-k="prop"><b>'+pn+'/'+PROP_MAX+'</b> '+cap1(PU.prop.name.toLowerCase())+'</span>':'')+'</div>':'')+'<small>'+TX('Os poderes do prêmio diário ficam aqui. Na corrida, toque no ícone no canto da tela para usar quando quiser. O propulsor de retorno vem da pista (até '+PROP_MAX+') e é usado sozinho se você cair num buraco do chão.','Powers from the daily reward stay here. During a run, tap the icon in the corner of the screen to use them whenever you want. The return thruster comes from the track (up to '+PROP_MAX+') and is used on its own if you fall into a hole in the floor.')+'</small></div>';
   h+='<div class="ms-sec"><h3>🎯 '+TX('Missões','Missions')+'</h3>'+MS.list.map(m=>{const p=msProg(m);return '<div class="msrow'+(m.done?' done':'')+'"><span>'+(m.done?'✓ ':'')+msText(m)+'</span><b class="rw">+'+m.r+' ✦</b><div class="bar"><i style="width:'+Math.round(100*p/m.n)+'%"></i></div><small>'+fmtN(p)+' / '+fmtN(m.n)+(MSD[m.k].tot?'':TX(' · melhor corrida',' · best run'))+'</small></div>'}).join('')+'<small>'+TX('Cumpriu uma? A recompensa entra no fim da corrida e uma missão nova aparece no lugar.','Completed one? The reward comes at the end of the run and a new mission takes its place.')+'</small></div>';
   $('msBody').innerHTML=h;$('msBal').textContent=fmtN(totalSparks);drDays($('msDays'),s);
   const c=$('msClaim');if(c)c.addEventListener('click',()=>{drOpen(false)});
