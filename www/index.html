@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.113';
+window.SK_VER='1.114';
 (function(){
   var list=[],box=null;
   function show(){
@@ -495,7 +495,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.113</span>
+      <span class="mn-ver">v1.114</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -3447,8 +3447,9 @@ function drawRain(){for(const m of rainM){const dx=m.sx-m.tx,dy=m.sy-m.ty,L=Math
   ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(m.x,m.y,m.x+ux*90,m.y+uy*90);g.addColorStop(0,'rgba(255,200,90,.9)');g.addColorStop(1,'rgba(255,80,20,0)');
   ctx.strokeStyle=g;ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(m.x+ux*90,m.y+uy*90);ctx.stroke();
   const rg=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,14);rg.addColorStop(0,'#ffffff');rg.addColorStop(.4,'#ffd84d');rg.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(m.x,m.y,14,0,Math.PI*2);ctx.fill();ctx.restore()}}
-// Dobra espacial: usa o voo do propulsor por 500 m; fica na fila se agora não dá (chefe, céu/subsolo, passagem secreta)
-function tryWarp(){if(state!=='play'||BOOST||LV||boss||ARENA||secIn||SUCK||bossIntro||bossDeath)return false;
+// Dobra espacial: usa o voo do propulsor por 500 m; fica na fila se agora não dá (chefe, passagem secreta)
+// (1.113+) funciona também no céu e no subsolo: o voo segue na mesma rota, e a chegada limpa obstáculos e buracos à frente (arrivalSafe)
+function tryWarp(){if(state!=='play'||BOOST||PITF||boss||ARENA||secIn||SUCK||bossIntro||bossDeath)return false;
   BOOST={x0:ball.x,x1:ball.x+500*M,m:500,t:0,ign:.3,dur:1.3,boom:false,warp:true,got:0};$('hint').classList.add('hidden');tone(140,.4,'sawtooth',.05,2.5);nz(.4,.08,'lowpass',300,1600);return true}
 // Buraco negro (poder): redemoinho escuro em volta do gatinho
 function drawBhole(x,y){const T=gameT,a=Math.min(1,bhT/.5);ctx.save();
@@ -3483,7 +3484,7 @@ function activatePU(type,px,py){
   else if(type==='giant'){giantT=d.dur*DM;if(!secIn)miniT=0} // (1.101) só fica gigante e invencível (sem chão rachado); dentro da passagem secreta ele só cresce ao sair
   else if(type==='rain'){rainT=d.dur*DM;rainCd=0}
   else if(type==='portal')openPortal();
-  else if(type==='warp'){if(!tryWarp()){warpQ=1;pops.push({t:TX('DOBRA NA ESPERA',"FOLD ON HOLD"),sub:TX('dispara assim que você voltar ao túnel principal',"it fires as soon as you are back in the main tunnel"),x:ball.x,y:270,life:1.6,max:1.6,c:'#6df0ff',f:20})}}
+  else if(type==='warp'){if(!tryWarp()){warpQ=1;pops.push({t:TX('DOBRA NA ESPERA',"FOLD ON HOLD"),sub:TX('dispara assim que der',"it fires as soon as it can"),x:ball.x,y:270,life:1.6,max:1.6,c:'#6df0ff',f:20})}}
   else if(type==='nine')nineLife=1;
   else if(type==='quant')quantT=d.dur*DM;
   else if(type==='brood'){broodN=3;broodT=d.dur*DM}
@@ -7231,7 +7232,7 @@ function drGo(){const it=drClaim();if(!it)return drClose();audio();sfxPU();
 /* inventário (só abastecido pelo prêmio diário) */
 var INV=null,invKey='';
 function invLoad(){if(!INV){const o=store.get('inv',{});INV={};for(const k in o)if(PU[k]&&+o[k]>0)INV[k]=Math.floor(+o[k])}return INV}
-function invCan(t){return state==='play'&&!!ball&&!BON&&!BOOST&&!SUCK&&!PITF&&!boostAsk&&!TUT.on&&!(t==='warp'&&(LV||boss||ARENA||secIn))}
+function invCan(t){return state==='play'&&!!ball&&!BON&&!BOOST&&!SUCK&&!PITF&&!boostAsk&&!TUT.on&&!(t==='warp'&&(boss||ARENA||secIn))}
 function invUse(t){const I=invLoad();if(!(I[t]>0)||!invCan(t))return;I[t]--;if(!I[t])delete I[t];store.set('inv',I);invUsed++;activatePU(t,ball.x,ball.y);invKey=''}
 function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,ks=Object.keys(I).filter(k=>I[k]>0),pn=propN(),key=on?ks.map(k=>k+I[k]).join(',')+'|'+(BOOST?1:0)+'|p'+pn:'';
   if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!(ks.length||pn));if(!on)return;el.innerHTML='';
