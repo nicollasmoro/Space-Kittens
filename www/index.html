@@ -739,11 +739,231 @@ BIOMES.forEach((b,i)=>b.m=parseMech(ORIG_MECH[i]));
 for(const [name,rule,pal,cel,mid,part,mech] of NEW_WORLDS){const p=pal.split(',');BIOMES.push({name,rule,bg:p[0],bg2:p[1],wall:p[2],edge:p[3],spike:p[4],cel,mid,part,m:parseMech(mech)})}
 const NEWW2=[[TX("Cinturão de Kuiper","Kuiper Belt"), TX("Blocos de gelo vagam devagar e o chão escorrega","Ice blocks drift slowly and the floor is slippery"), "#12303f,#040c0f,#2d5d75,#73cefb,#fa429e", "M:#d8f3ff", "isl", "snow", "fl:ice/.3/50/1;ice:1;dk:1"], [TX("Lua de Algodão","Cotton Moon"), TX("Gravidade fofa: você flutua mais antes de cair","Fluffy gravity: you float longer before falling"), "#3f1230,#0f040c,#752d5d,#fb73ce,#42dbfa", "M:#ffe0f4", "cloud", "petal", "g:.72;fl:jelly/.25/40/1;dk:3"], [TX("Planeta Engrenagem","Gear Planet"), TX("Engrenagens douradas giram presas em trilhos","Golden gears spin along rails"), "#3f3012,#0f0c04,#755d2d,#fbce73,#42bcfa", "S2:#ffd28a:#ff8a5c", "mach", "steam", "fl:gear/.32/70/1.3;dk:0"], [TX("Nebulosa do Novelo","Yarn Nebula"), TX("Novelos de lã rolam soltando fios pelo caminho","Balls of yarn roll, leaving threads along the way"), "#3f123f,#0f040f,#752d75,#fb73fb,#fafa42", "N:#ff9de2:#ffd24d", "wire", "dot", "fl:yarn/.3/60/1.2;dk:3"], [TX("Estação Fantasma","Ghost Station"), TX("Fantasminhas atravessam o corredor na neblina","Little ghosts cross the hallway in the fog"), "#19123f,#06040f,#392d75,#8a73fb,#42fa42", "V", "ruin", "dust", "fl:ghost/.3/70/.9;fog:.35;dk:0"], [TX("Mar de Geleia","Jelly Sea"), TX("Águas-vivas pulsam e correntes empurram para cima","Jellyfish pulse and currents push upward"), "#30123f,#0c040f,#5d2d75,#ce73fb,#42fabc", "P:#ff9de2:#7a3fbf", "wave", "bub", "fl:jelly/.3/60/1;vz:up/800;dk:4"], [TX("Campo Minado Estelar","Stellar Minefield"), TX("Minas magnéticas aparecem desde o início","Magnetic mines show up from the start"), "#3f1212,#0f0404,#752d2d,#fb7373,#42dbfa", "K", "none", "spk", "mn:.16;dk:0"], [TX("Vórtice Menor","Minor Vortex"), TX("Pequenos buracos negros entortam sua trajetória","Small black holes bend your path"), "#28123f,#0a040f,#512d75,#b773fb,#fabc42", "B", "none", "star", "hl:.09;dk:3"], [TX("Planeta Trampolim","Trampoline Planet"), TX("Inversores de gravidade espalhados pelo caminho","Gravity flippers scattered along the way"), "#123f21,#040f08,#2d7545,#73fba0,#fa42fa", "P:#9dff6a:#2a8a4a", "hill", "leaf", "pd:.22;t:1;dk:4"], [TX("Gruta dos Gêiseres","Geyser Grotto"), TX("Cristais disparam do chão e cravam no teto","Crystals shoot from the floor and stick into the ceiling"), "#3f2112,#0f0804,#75452d,#fba073,#42bcfa", "K", "cry", "steam", "gy:.2;t:1;dk:2"], [TX("Chuva de Estalactites","Stalactite Rain"), TX("Cristais despencam do teto em sequência","Crystals drop from the ceiling in sequence"), "#12283f,#040a0f,#2d5175,#73b7fb,#fabc42", "K", "cry", "snow", "dr:.24;dk:1"], [TX("Fábrica de Drones","Drone Factory"), TX("Drones patrulham subindo e descendo","Drones patrol up and down"), "#12373f,#040d0f,#2d6975,#73e4fb,#fa7f42", "G", "mach", "bolt", "fl:drone/.32/80/1.6;ms:.15;dk:0"], [TX("Prisma Infinito","Infinite Prism"), TX("Estilhaços prismáticos giram e refletem a luz","Prismatic shards spin and reflect the light"), "#123f37,#040f0d,#2d7569,#73fbe4,#fa42fa", "X:#6dff8a:#3a7aff", "glass", "spk", "fl:shard/.3/60/1.4;dk:1"], [TX("Olhos do Cosmos","Eyes of the Cosmos"), TX("Olhos flutuantes acompanham o seu movimento","Floating eyes follow your movement"), "#3f1228,#0f040a,#752d51,#fb73b7,#42fa9e", "Y:#ff7ab8:#a03a6a", "none", "dot", "fl:eye/.3/80/.8;fog:.2;dk:3"], [TX("Padaria Orbital","Orbital Bakery"), TX("Rosquinhas gigantes giram no ar","Giant donuts spin in the air"), "#3f2812,#0f0a04,#75512d,#fbb773,#fa42bc", "S2:#ffd28a:#ff8a5c", "shelf", "petal", "fl:donut/.3/60/1.1;dk:4"], [TX("Cubo Quântico","Quantum Cube"), TX("Cubos saltam de posição em pequenos pulsos","Cubes jump position in small pulses"), "#123f28,#040f0a,#2d7551,#73fbb7,#bc42fa", "Q", "pix", "pix", "fl:cube/.3/60/1;pat:1;dk:3"], [TX("Tempestade de Plasma","Plasma Storm"), TX("Bolas de plasma faiscam e a velocidade oscila","Plasma balls spark and the speed wavers"), "#21123f,#08040f,#452d75,#a073fb,#fadb42", "N:#7a5cff:#3df0ff", "none", "bolt", "fl:plasma/.3/70/1.8;sw:.25/4;dk:3"], [TX("Cemitério de Naves","Ship Graveyard"), TX("Caveiras de antigas tripulações vagam no escuro","Skulls of old crews drift in the dark"), "#213f12,#080f04,#45752d,#a0fb73,#fa4242", "D", "ruin", "dust", "fl:skull/.3/60/1;fog:.3;dk:0"], [TX("Jardim de Ouriços","Urchin Garden"), TX("Sementes espinhosas pairam entre as flores","Spiky seeds hover among the flowers"), "#193f12,#060f04,#39752d,#8afb73,#fa429e", "M:#c6ff7a", "tree", "spore", "fl:seed/.3/60/1.2;t:1;dk:4"], [TX("Vale da Purpurina","Glitter Valley"), TX("Ventos brilhantes empurram você para frente","Shining winds push you forward"), "#3f123f,#0f040f,#752d75,#fb73fb,#42fafa", "N:#ff9df5:#b26bff", "hill", "star", "w:1.4/.7;dk:3"], [TX("Planeta Bola de Neve","Snowball Planet"), TX("Gelo escorregadio e minas congeladas","Slippery ice and frozen mines"), "#12343f,#040d0f,#2d6375,#73d9fb,#fa6042", "M:#ffffff", "mtn", "snow", "ice:1;mn:.1;dk:1"], [TX("Corredor de Lava Fria","Cold Lava Corridor"), TX("Lava solidificada sobe e desce lentamente","Solidified lava rises and falls slowly"), "#3f1d12,#0f0704,#753f2d,#fb9573,#42bcfa", "S1:#ff5a1f", "mtn", "emb", "br:24/f;gy:.12;dk:2"], [TX("Torre de Babel Estelar","Stellar Tower of Babel"), TX("Andares alternam passagens altas e baixas","Floors alternate high and low passages"), "#3f3412,#0f0d04,#75632d,#fbd973,#427ffa", "S3:#ffd24d:#ff7a5c:#9ad8ff", "twr", "dust", "t:z;gt:.15;dk:0"], [TX("Labirinto de Fios","Wire Maze"), TX("Fios esticados formam corredores ondulados","Taut wires form wavy corridors"), "#30123f,#0c040f,#5d2d75,#ce73fb,#fafa42", "WIRE", "wire", "dot", "t:3;fl:yarn/.25/50/1;dk:3"], [TX("Lagoa de Mercúrio Doce","Sweet Mercury Lagoon"), TX("Ondas prateadas e bolhas que sobem","Silver waves and rising bubbles"), "#12283f,#040a0f,#2d5175,#73b7fb,#fa9e42", "R:#ffffff:#9ad8ff", "wave", "bub", "br:20/f;fl:bubble/.25/60/1.2;dk:1"], [TX("Sala dos Espelhos Quebrados","Hall of Broken Mirrors"), TX("Estilhaços giram e a gravidade pulsa","Shards spin and gravity pulses"), "#19123f,#06040f,#392d75,#8a73fb,#fa42bc", "MC", "glass", "spk", "fl:shard/.3/70/1.6;gw:.35/3;dk:1"], [TX("Planeta Hamster","Hamster Planet"), TX("Rodas giratórias e serras correndo pelo chão","Spinning wheels and saws running along the floor"), "#3f2c12,#0f0b04,#75572d,#fbc273,#42dbfa", "P:#ffb347:#a0601a", "hill", "dust", "ms:.3;t:1;dk:4"], [TX("Oásis Flutuante","Floating Oasis"), TX("Ilhas de areia flutuam e o vento sopra contra","Sand islands float and the wind blows against you"), "#3f3412,#0f0d04,#75632d,#fbd973,#42fafa", "S2:#ffe08a:#ff8a3d", "isl", "dust", "w:1.35/.7;t:70/.35/180/30-50;dk:5"], [TX("Reino dos Cogumelos Gigantes","Kingdom of Giant Mushrooms"), TX("Esporos sobem e inversores brotam do chão","Spores rise and flippers sprout from the floor"), "#3f1230,#0f040c,#752d5d,#fb73ce,#42fa42", "M:#ff9df5", "mush", "spore", "vz:up/900;pd:.12;dk:4"], [TX("Nave-Colmeia","Hive Ship"), TX("Drones-abelha e portas hexagonais","Bee drones and hexagonal doors"), "#3f3612,#0f0d04,#75672d,#fbe073,#7f42fa", "G2", "comb", "dot", "fl:drone/.3/70/1.4;gt:.15;dk:0"], [TX("Planeta Ímã","Magnet Planet"), TX("Campos magnéticos puxam para cima e para baixo","Magnetic fields pull up and down"), "#3f1212,#0f0404,#752d2d,#fb7373,#42bcfa", "E:#ff4d6d:#4a7aff", "mach", "bolt", "vz:alt/1200;mn:.1;dk:0"], [TX("Abismo Sem Fundo","Bottomless Abyss"), TX("Escuridão total e cristais caindo","Total darkness and falling crystals"), "#19123f,#06040f,#392d75,#8a73fb,#fa9e42", "V", "none", "dust", "fog:.45;dr:.18;dk:0"], [TX("Mundo de Origami","Origami World"), TX("Dobras de papel abrem e fecham passagens","Paper folds open and close passages"), "#3f3712,#0f0d04,#75692d,#fbe473,#fa4260", "D2", "curt", "petal", "gt:.22;t:1;dk:5"], [TX("Pista de Corrida Lunar","Lunar Race Track"), TX("Trechos de turbo alternam com desaceleração","Turbo stretches alternate with slowdowns"), "#12373f,#040d0f,#2d6975,#73e4fb,#fa6042", "M:#ffffff", "none", "dust", "sw:.35/4;dk:0"], [TX("Fortaleza de Gelo Negro","Black Ice Fortress"), TX("Muralhas de gelo escuro respiram","Dark ice walls breathe"), "#12213f,#04080f,#2d4575,#73a0fb,#42dbfa", "K", "cry", "snow", "br:28/b;ice:1;dk:1"], [TX("Floresta de Neon","Neon Forest"), TX("Árvores elétricas e plasma solto","Electric trees and loose plasma"), "#37123f,#0d040f,#692d75,#e473fb,#42fa42", "N:#ff4fd8:#3df0ff", "tree", "bolt", "fl:plasma/.25/60/1.5;t:1;dk:3"], [TX("Deserto de Vidro","Glass Desert"), TX("Dunas cristalinas e estilhaços ao vento","Crystal dunes and shards in the wind"), "#3f3012,#0f0c04,#755d2d,#fbce73,#42dbfa", "S1:#ffd24d", "hill", "spk", "t:2;fl:shard/.25/50/1.2;dk:2"], [TX("Planeta Relâmpago","Lightning Planet"), TX("Raios atingem o túnel e ligam barreiras","Lightning strikes the tunnel and powers barriers"), "#3f3b12,#0f0e04,#756f2d,#fbf073,#7f42fa", "N:#ffe14d:#7a5cff", "none", "bolt", "gt:.25;sw:.2/3;dk:3"], [TX("Ninho de Fênix","Phoenix Nest"), TX("Penas de fogo sobem em correntes quentes","Fire feathers rise on hot currents"), "#3f1d12,#0f0704,#753f2d,#fb9573,#42fafa", "S3:#ffd24d:#ff7a5c:#ff4d6d", "tree", "emb", "vz:up/1100;gy:.12;dk:2"], [TX("Sopa Primordial","Primordial Soup"), TX("Bolhas de vida e águas-vivas antigas","Life bubbles and ancient jellyfish"), "#123f19,#040f06,#2d7539,#73fb8a,#fa42fa", "P:#9dff6a:#2a6a3a", "wave", "bub", "fl:jelly/.3/60/1.2;br:18/f;dk:4"], [TX("Arena dos Gladiadores","Gladiator Arena"), TX("Inversores e minas testam seus reflexos","Flippers and mines test your reflexes"), "#3f2512,#0f0904,#754b2d,#fbac73,#42bcfa", "S2:#ffd28a:#ff5a3d", "ruin", "dust", "pd:.15;mn:.12;dk:0"], [TX("Mundo dos Dados","Dice World"), TX("Cubos rolam e os obstáculos seguem padrões","Cubes roll and obstacles follow patterns"), "#3f1212,#0f0404,#752d2d,#fb7373,#fa4242", "Q", "pix", "pix", "fl:cube/.3/60/1.2;pat:1;dk:3"], [TX("Cachoeira Cósmica","Cosmic Waterfall"), TX("Correntes empurram para baixo com força","Currents push down hard"), "#12303f,#040c0f,#2d5d75,#73cefb,#fabc42", "N:#3dd6ff:#ffffff", "wave", "bub", "vz:up/700;dr:.14;dk:1"], [TX("Colmeia de Cristal","Crystal Hive"), TX("Estalactites e gêiseres de cristal juntos","Stalactites and crystal geysers together"), "#37123f,#0d040f,#692d75,#e473fb,#fafa42", "K", "cry", "spk", "dr:.16;gy:.12;dk:1"], [TX("Planeta Pipoca","Popcorn Planet"), TX("Grãos estouram do chão sem parar","Kernels pop from the floor nonstop"), "#3f3412,#0f0d04,#75632d,#fbd973,#fa4242", "S2:#fff3a0:#ffb347", "hill", "pix", "gy:.24;t:1;dk:4"], [TX("Céu de Pipas","Kite Sky"), TX("Ventos alternados e pipas presas em linhas","Alternating winds and kites tied to lines"), "#12373f,#040d0f,#2d6975,#73e4fb,#fa4260", "C", "cloud", "leaf", "w:1.4/.65;fl:pend/.3/80/1.2;dk:5"], [TX("Rodovia de Asteroides","Asteroid Highway"), TX("Rochas cruzam rápido entre os trilhos","Rocks cross fast between the rails"), "#3f2112,#0f0804,#75452d,#fba073,#42bcfa", "G", "none", "meteor", "fl:rock/.3/70/2;sw:.2/4;dk:0"], [TX("Universo Invertido","Inverted Universe"), TX("A gravidade se inverte em zonas marcadas","Gravity flips in marked zones"), "#28123f,#0a040f,#512d75,#b773fb,#9efa42", "W", "none", "star", "vz:flip/1400;gz:1;dk:3"], [TX("Templo do Gato Dourado","Temple of the Golden Cat"), TX("Sinos balançam e armadilhas guardam o tesouro","Bells swing and traps guard the treasure"), "#3f3412,#0f0d04,#75632d,#fbd973,#bc42fa", "S3:#ffd24d:#ffffff:#ff9df5", "ruin", "star", "fl:bell/.3/70/1.1;gt:.15;dk:2"], [TX("Planeta Aspirador","Vacuum Planet"), TX("Um buraco negro em cada trecho suga tudo","A black hole in each stretch sucks everything in"), "#21123f,#08040f,#452d75,#a073fb,#fa9e42", "B", "none", "dust", "hl:.12;dk:0"], [TX("Mar de Tinta","Ink Sea"), TX("Manchas de tinta e escuridão parcial","Ink splotches and partial darkness"), "#21123f,#08040f,#452d75,#a073fb,#fa429e", "Y:#7a5cff:#1a0a3a", "wave", "dot", "fl:ink/.3/50/1;fog:.3;dk:3"], [TX("Fábrica de Brinquedos Mal-Assombrada","Haunted Toy Factory"), TX("Brinquedos e fantasmas pelo corredor","Toys and ghosts down the hallway"), "#3f1230,#0f040c,#752d5d,#fb73ce,#42fa42", "CLK", "shelf", "dust", "fl:ghost/.25/60/1;fl:spring/.25/60/2;dk:0"], [TX("Cidade Submersa","Sunken City"), TX("Prédios afundados e correntes alternadas","Sunken buildings and alternating currents"), "#12303f,#040c0f,#2d5d75,#73cefb,#fabc42", "P:#3dd6ff:#0a4a6a", "twr", "bub", "vz:alt/1100;fog:.2;dk:1"], [TX("Planeta dos Sorvetes","Ice Cream Planet"), TX("Chão escorregadio e casquinhas gigantes","Slippery floor and giant cones"), "#3f1228,#0f040a,#752d51,#fb73b7,#42fafa", "M:#ffe0f4", "mush", "petal", "ice:1;fl:donut/.25/50/1;dk:4"], [TX("Fenda Temporal","Time Rift"), TX("O tempo acelera e desacelera em ondas","Time speeds up and slows down in waves"), "#123f37,#040f0d,#2d7569,#73fbe4,#db42fa", "CLK", "none", "star", "sw:.4/5;gw:.3/3;dk:3"], [TX("Mina Abandonada","Abandoned Mine"), TX("Trilhos, carrinhos e pedras caindo","Rails, carts and falling rocks"), "#3f2512,#0f0904,#754b2d,#fbac73,#42bcfa", "K", "mach", "dust", "fl:wagon/.3/80/1.1;dr:.15;dk:0"], [TX("Planeta Chiclete","Bubblegum Planet"), TX("Paredes elásticas que esticam e encolhem","Elastic walls that stretch and shrink"), "#3f1230,#0f040c,#752d5d,#fb73ce,#42fadb", "P:#ff9de2:#ff4fd8", "hill", "bub", "br:30/b;dk:4"], [TX("Arquipélago Celeste","Sky Archipelago"), TX("Ilhas no céu e muito vento","Sky islands and lots of wind"), "#12303f,#040c0f,#2d5d75,#73cefb,#facc42", "C", "isl", "leaf", "t:70/.4/180/30-50;w:1.3/.75;dk:5"], [TX("Coração da Nebulosa","Heart of the Nebula"), TX("Plasma, olhos e luz pulsante","Plasma, eyes and pulsing light"), "#3f1230,#0f040c,#752d5d,#fb73ce,#fafa42", "N:#ff4fd8:#ffd24d", "none", "star", "fl:plasma/.2/60/1.4;fl:eye/.2/60/.8;gw:.3/3;dk:3"], [TX("Ferrovia Estelar","Star Railway"), TX("Vagões disparam em trilhos e o vento sopra contra","Wagons dart along rails and the wind blows against you"), "#3f2812,#0f0a04,#75512d,#fbb773,#42bcfa", "S2:#ffd28a:#ff8a5c", "mach", "steam", "fl:wagon/.3/90/1.4;w:1.35/.7;dk:0"], [TX("Planeta Labirinto","Maze Planet"), TX("Corredores apertados mudam de altura","Tight corridors change height"), "#123f21,#040f08,#2d7545,#73fba0,#fa42fa", "Z", "twr", "dust", "t:z;cl:1;dk:0"], [TX("Lago Congelado do Norte","Frozen Northern Lake"), TX("Gelo, minas e neve","Ice, mines and snow"), "#12373f,#040d0f,#2d6975,#73e4fb,#fa4260", "M:#ffffff", "mtn", "snow", "ice:1;mn:.14;dk:1"], [TX("Oficina do Relojoeiro","Clockmaker's Workshop"), TX("Engrenagens e pêndulos em ritmos diferentes","Gears and pendulums in different rhythms"), "#3f3012,#0f0c04,#755d2d,#fbce73,#42bcfa", "CLK", "mach", "steam", "fl:gear/.25/60/1.2;fl:pend/.2/70/1.3;dk:0"], [TX("Planeta Bolha de Sabão","Soap Bubble Planet"), TX("Bolhas carregam você para cima","Bubbles carry you upward"), "#12373f,#040d0f,#2d6975,#73e4fb,#fa42bc", "R:#ffffff:#ff9df5", "cloud", "bub", "fl:bubble/.3/70/1.2;vz:up/800;g:.85;dk:3"], [TX("Galeria de Estátuas","Statue Gallery"), TX("Estátuas despencam do teto quando você passa","Statues fall from the ceiling as you pass"), "#3f3012,#0f0c04,#755d2d,#fbce73,#6042fa", "D2", "ruin", "dust", "dr:.2;gt:.12;dk:2"], [TX("Planeta Cacto","Cactus Planet"), TX("Espinhos por todo lado e gêiseres de areia","Spikes everywhere and sand geysers"), "#213f12,#080f04,#45752d,#a0fb73,#fa9e42", "S1:#ffd24d", "hill", "dust", "gy:.15;t:2;dk:2"], [TX("Usina de Fusão","Fusion Plant"), TX("Plasma instável e campos que puxam","Unstable plasma and pulling fields"), "#3f3712,#0f0d04,#75692d,#fbe473,#42bcfa", "S3:#ffffff:#ffd24d:#3df0ff", "mach", "bolt", "fl:plasma/.3/70/1.8;hl:.06;dk:0"], [TX("Nuvem de Morcegos","Bat Cloud"), TX("Fantasmas em bando e escuridão","Ghosts in packs and darkness"), "#30123f,#0c040f,#5d2d75,#ce73fb,#fa9e42", "V", "none", "dust", "fl:ghost/.3/70/1.3;fog:.4;dk:0"], [TX("Planeta Tabuleiro","Board Game Planet"), TX("Peças pulam entre casas e minas guardam o caminho","Pieces hop between squares and mines guard the path"), "#3f1212,#0f0404,#752d2d,#fb7373,#fa4242", "Q", "pix", "dot", "fl:piece/.3/60/.8;mn:.1;pat:1;dk:3"], [TX("Ruínas Submarinas","Undersea Ruins"), TX("Ouriços-do-mar e correntes fortes","Sea urchins and strong currents"), "#12373f,#040d0f,#2d6975,#73e4fb,#fabc42", "P:#3dd6ff:#0a3a5a", "ruin", "bub", "fl:seed/.3/60/1;vz:alt/1300;dk:1"], [TX("Estrela Anã Vermelha","Red Dwarf Star"), TX("Calor intenso e serras em brasa","Intense heat and red-hot saws"), "#3f1612,#0f0504,#75332d,#fb7f73,#42bcfa", "S1:#ff3d1a", "mtn", "emb", "ms:.3;gy:.1;dk:2"], [TX("Fazenda de Cometas","Comet Farm"), TX("Cometas cruzam o túnel e o vento acelera","Comets cross the tunnel and the wind picks up"), "#12303f,#040c0f,#2d5d75,#73cefb,#fa9e42", "N:#3dd6ff:#ffd24d", "hill", "meteor", "fl:meteor/.3/80/2.4;w:1.4/.7;dk:5"], [TX("Planeta Ventilador","Fan Planet"), TX("Rajadas alternadas para frente e para trás","Gusts alternate forward and backward"), "#123f3f,#040f0f,#2d7575,#73fbfb,#fa42bc", "C", "mach", "leaf", "w:1.5/1;sw:.25/3;dk:0"], [TX("Dimensão dos Doces Azedos","Sour Candy Dimension"), TX("Chão pegajoso e rosquinhas espinhosas","Sticky floor and spiky donuts"), "#193f12,#060f04,#39752d,#8afb73,#fa42bc", "P:#c6ff7a:#ff9df5", "mush", "pix", "fl:donut/.3/60/1.4;br:22/b;dk:4"], [TX("Câmara de Gravidade Zero","Zero-Gravity Chamber"), TX("Gravidade muito baixa e zonas invertidas","Very low gravity and flipped zones"), "#12193f,#04060f,#2d3975,#738afb,#fabc42", "W", "none", "star", "g:.55;gz:1;dk:3"], [TX("Ninho do Kraken","Kraken's Nest"), TX("Tentáculos de tinta e minas no fundo","Ink tentacles and mines in the depths"), "#19123f,#06040f,#392d75,#8a73fb,#42fa9e", "P:#3a5aff:#0a1a5a", "wave", "bub", "fl:ink/.3/60/1.2;mn:.12;dk:1"], [TX("Planeta Holográfico","Holographic Planet"), TX("Só as bordas sólidas machucam: cuidado com os cubos","Only solid edges hurt: watch out for the cubes"), "#123f3f,#040f0f,#2d7575,#73fbfb,#fa42fa", "X:#3df0ff:#ff4fd8", "pix", "pix", "fl:holo/.3/50/1.5;fl:cube/.2/60/1;dk:3"], [TX("Vulcão de Gelo","Ice Volcano"), TX("Gêiseres gelados e chão escorregadio","Icy geysers and slippery floor"), "#12343f,#040d0f,#2d6375,#73d9fb,#fa7042", "M:#d8f3ff", "mtn", "snow", "gy:.18;ice:1;dk:1"], [TX("Corredor das Lâminas","Blade Corridor"), TX("Serras em todo lado, em todas as alturas","Saws everywhere, at every height"), "#3f1212,#0f0404,#752d2d,#fb7373,#42bcfa", "G", "mach", "bolt", "ms:.45;dk:0"], [TX("Planeta Sombra","Shadow Planet"), TX("Quase tudo é escuro: siga as luzes","Almost everything is dark: follow the lights"), "#21123f,#08040f,#452d75,#a073fb,#fafa42", "V", "none", "dust", "fog:.55;dk:0"], [TX("Mercado Intergaláctico","Intergalactic Market"), TX("Caixas, latas e drones de entrega","Boxes, cans and delivery drones"), "#3f2c12,#0f0b04,#75572d,#fbc273,#42bcfa", "G2", "shelf", "dot", "fl:crate/.25/60/1;fl:drone/.25/70/1.5;dk:0"], [TX("Planeta dos Ecos","Echo Planet"), TX("Padrões que se repetem: aprenda o ritmo","Repeating patterns: learn the rhythm"), "#30123f,#0c040f,#5d2d75,#ce73fb,#fabc42", "N:#b26bff:#3dd6ff", "none", "note", "pat:1;gt:.18;dk:3"], [TX("Tempestade de Areia Estelar","Star Sandstorm"), TX("Vento forte contra e pedras voando","Strong headwind and flying rocks"), "#3f3012,#0f0c04,#755d2d,#fbce73,#42bcfa", "S2:#ffd28a:#a0602a", "hill", "dust", "w:1.5/1;fl:rock/.25/60/1.8;fog:.2;dk:2"], [TX("Jardim Zen Espacial","Space Zen Garden"), TX("Gravidade calma, mas buracos negros silenciosos","Calm gravity, but silent black holes"), "#123f12,#040f04,#2d752d,#73fb73,#fa42fa", "M:#ffffff", "tree", "petal", "g:.8;hl:.1;dk:4"], [TX("Planeta Pêndulo","Pendulum Planet"), TX("Pêndulos gigantes atravessam a rota","Giant pendulums cross the route"), "#3f3412,#0f0d04,#75632d,#fbd973,#427ffa", "CLK", "ruin", "dust", "fl:pend/.35/90/1.4;dk:2"], [TX("Biblioteca Proibida","Forbidden Library"), TX("Livros voam e fantasmas guardam as estantes","Books fly and ghosts guard the shelves"), "#3f2812,#0f0a04,#75512d,#fbb773,#7f42fa", "D2", "shelf", "dust", "fl:book/.25/60/1.1;fl:ghost/.2/60/1;fog:.2;dk:0"], [TX("Rio de Estrelas","River of Stars"), TX("Correntes estelares e ondas de gravidade","Stellar currents and gravity waves"), "#12193f,#04060f,#2d3975,#738afb,#fadb42", "N:#ffffff:#3dd6ff", "wave", "star", "gw:.45/3;vz:alt/1100;dk:3"], [TX("Fundição de Meteoros","Meteor Foundry"), TX("Rochas incandescentes e estalactites de metal","Glowing rocks and metal stalactites"), "#3f1d12,#0f0704,#753f2d,#fb9573,#42dbfa", "S1:#ff6a1a", "mach", "emb", "fl:meteor/.3/70/2.2;dr:.15;dk:2"], [TX("Planeta Caleidoscópio","Kaleidoscope Planet"), TX("Prismas giram e inversores mudam tudo","Prisms spin and flippers change everything"), "#3f123f,#0f040f,#752d75,#fb73fb,#42fa42", "X:#ff4fd8:#3df0ff", "glass", "spk", "fl:shard/.3/60/1.6;pd:.14;dk:1"], [TX("Estação do Fim do Mundo","End-of-the-World Station"), TX("Tudo ao mesmo tempo: minas, gêiseres e gelo","Everything at once: mines, geysers and ice"), "#3f1212,#0f0404,#752d2d,#fb7373,#42bcfa", "K", "mach", "bolt", "mn:.1;gy:.1;ice:1;dk:0"], [TX("Nebulosa do Pesadelo","Nightmare Nebula"), TX("Olhos, fantasmas e escuridão profunda","Eyes, ghosts and deep darkness"), "#30123f,#0c040f,#5d2d75,#ce73fb,#fa4242", "V", "none", "dust", "fl:eye/.25/70/1;fl:ghost/.2/70/1.2;fog:.45;dk:0"], [TX("Planeta Furacão","Hurricane Planet"), TX("Ventos giram e invertem a cada trecho","Winds spin and reverse every stretch"), "#12303f,#040c0f,#2d5d75,#73cefb,#fabc42", "C", "cloud", "leaf", "w:1.5/1;vz:alt/1300;dk:5"], [TX("Trono de Cristal","Crystal Throne"), TX("Cristais caem e brotam: o palácio está vivo","Crystals fall and sprout: the palace is alive"), "#28123f,#0a040f,#512d75,#b773fb,#fadb42", "K", "cry", "spk", "dr:.18;gy:.18;dk:1"], [TX("Anel de Saturno Perdido","Lost Ring of Saturn"), TX("Gelo em anéis e rochas em órbita","Ice rings and orbiting rocks"), "#3f3012,#0f0c04,#755d2d,#fbce73,#42bcfa", "R:#ffe08a:#9ad8ff", "isl", "snow", "fl:ice/.3/70/1.4;ice:1;sw:.2/4;dk:1"], [TX("Planeta Ratoeira","Mousetrap Planet"), TX("Armadilhas disparam: inversores, minas e queijos","Traps go off: flippers, mines and cheese"), "#3f3712,#0f0d04,#75692d,#fbe473,#fa4242", "S2:#ffe14d:#ffb347", "shelf", "dot", "pd:.14;mn:.12;fl:can/.2/60/1.2;dk:4"], [TX("Vácuo Estrelado","Starry Vacuum"), TX("Gravidade quase zero e buracos negros","Near-zero gravity and black holes"), "#19123f,#06040f,#392d75,#8a73fb,#fadb42", "B", "none", "star", "g:.6;hl:.12;dk:3"], [TX("Catedral de Vitrais","Stained-Glass Cathedral"), TX("Luzes coloridas, sinos de vidro e prismas","Colored lights, glass bells and prisms"), "#3f123f,#0f040f,#752d75,#fb73fb,#fadb42", "S3:#ff9df5:#3dd6ff:#ffd24d", "glass", "star", "fl:bellg/.3/70/1;fl:shard/.2/60/1.4;dk:1"], [TX("Mar de Mel","Honey Sea"), TX("Tudo gruda: gravidade pesada e bolhas douradas","Everything sticks: heavy gravity and golden bubbles"), "#3f3412,#0f0d04,#75632d,#fbd973,#bc42fa", "S2:#ffd24d:#ffb347", "wave", "bub", "g:1.15;fl:amber/.3/50/.9;dk:4"], [TX("Coroa do Cosmos","Crown of the Cosmos"), TX("Portais dourados e guardas de cristal","Golden portals and crystal guards"), "#3f3712,#0f0d04,#75692d,#fbe473,#9e42fa", "S3:#ffd24d:#ffffff:#b26bff", "ruin", "star", "gt:.25;fl:shard/.25/70/1.6;mn:.1;dk:2"], [TX("Antessala do Vazio","Antechamber of the Void"), TX("A realidade falha: tudo pisca antes de existir","Reality glitches: everything flickers before it exists"), "#3f1212,#0f0404,#752d2d,#fb7373,#fa4242", "V", "none", "dust", "fog:.35;gt:.22;hl:.1;dr:.12;dk:3"]];
 {const OLD=BIOMES.splice(12);for(let j=0;j<NEWW2.length;j++){const [name,rule,pal,cel,mid,part,mech]=NEWW2[j],p=pal.split(',');BIOMES.push({name,rule,bg:p[0],bg2:p[1],wall:p[2],edge:p[3],spike:p[4],cel,mid,part,m:parseMech(mech),nw:1});if(OLD[j])BIOMES.push(OLD[j])}for(let j=NEWW2.length;j<OLD.length;j++)BIOMES.push(OLD[j])}
+// (1.112) tipo de cada mundo, na ordem de BIOMES: 'planeta', 'nave' (nave ou estação) ou 'espaco' (nebulosas, galáxias, dimensões).
+// Classificação revisada pelo Nicollas em 23/12 (planilha mundos-classificacao.csv). Só informação: ainda não muda nada no jogo.
+// Para mudar um mundo de tipo, troque a palavra da linha dele. Use worldType(x) para saber o tipo do mundo numa posição da pista.
+const BIOME_TIPO=[
+ 'nave', // 1 Estação Orbital
+ 'planeta', // 2 Lua Gelada
+ 'planeta', // 3 Planeta Florestal
+ 'espaco', // 4 Tempestade Solar
+ 'planeta', // 5 Planeta Deserto
+ 'planeta', // 6 Gigante Gasoso
+ 'nave', // 7 Nave Espacial
+ 'planeta', // 8 Planeta Futurista
+ 'espaco', // 9 Supernova
+ 'espaco', // 10 Galáxia de Andrômeda
+ 'espaco', // 11 Buraco Negro
+ 'espaco', // 12 Buraco de Minhoca
+ 'espaco', // 13 Cinturão de Kuiper
+ 'planeta', // 14 Oceano Alienígena
+ 'planeta', // 15 Lua de Algodão
+ 'planeta', // 16 Recife Cósmico
+ 'planeta', // 17 Planeta Engrenagem
+ 'planeta', // 18 Abismo Submarino
+ 'espaco', // 19 Nebulosa do Novelo
+ 'planeta', // 20 Planeta Vulcânico
+ 'nave', // 21 Estação Fantasma
+ 'planeta', // 22 Cavernas de Cristal
+ 'planeta', // 23 Mar de Geleia
+ 'planeta', // 24 Pântano Luminoso
+ 'espaco', // 25 Campo Minado Estelar
+ 'planeta', // 26 Planeta de Cogumelos
+ 'espaco', // 27 Vórtice Menor
+ 'planeta', // 28 Montanhas Flutuantes
+ 'planeta', // 29 Planeta Trampolim
+ 'planeta', // 30 Planeta de Vidro
+ 'planeta', // 31 Gruta dos Gêiseres
+ 'planeta', // 32 Mundo de Obsidiana
+ 'planeta', // 33 Chuva de Estalactites
+ 'planeta', // 34 Planeta de Ferro
+ 'nave', // 35 Fábrica de Drones
+ 'planeta', // 36 Mar de Mercúrio
+ 'espaco', // 37 Prisma Infinito
+ 'planeta', // 38 Planeta de Âmbar
+ 'espaco', // 39 Olhos do Cosmos
+ 'planeta', // 40 Campos de Gêiseres
+ 'nave', // 41 Padaria Orbital
+ 'planeta', // 42 Cânion dos Ecos
+ 'espaco', // 43 Cubo Quântico
+ 'planeta', // 44 Planeta de Sal
+ 'espaco', // 45 Tempestade de Plasma
+ 'planeta', // 46 Mar de Nuvens
+ 'nave', // 47 Cemitério de Naves
+ 'planeta', // 48 Mundo de Basalto
+ 'planeta', // 49 Jardim de Ouriços
+ 'planeta', // 50 Planeta de Raízes
+ 'planeta', // 51 Vale da Purpurina
+ 'espaco', // 52 Jardim de Meteoritos
+ 'planeta', // 53 Planeta Bola de Neve
+ 'espaco', // 54 Cauda de Cometa
+ 'planeta', // 55 Corredor de Lava Fria
+ 'espaco', // 56 Berçário de Estrelas
+ 'nave', // 57 Torre de Babel Estelar
+ 'espaco', // 58 Cemitério de Estrelas
+ 'espaco', // 59 Labirinto de Fios
+ 'espaco', // 60 Pulsar
+ 'planeta', // 61 Lagoa de Mercúrio Doce
+ 'espaco', // 62 Magnetar
+ 'nave', // 63 Sala dos Espelhos Quebrados
+ 'espaco', // 64 Sistema Binário
+ 'planeta', // 65 Planeta Hamster
+ 'espaco', // 66 Sistema Triplo
+ 'planeta', // 67 Oásis Flutuante
+ 'espaco', // 68 Anéis Planetários
+ 'planeta', // 69 Reino dos Cogumelos Gigantes
+ 'espaco', // 70 Nuvem de Poeira Cósmica
+ 'nave', // 71 Nave-Colmeia
+ 'espaco', // 72 Campo de Asteroides Ocos
+ 'planeta', // 73 Planeta Ímã
+ 'espaco', // 74 Chuva de Meteoros
+ 'espaco', // 75 Abismo Sem Fundo
+ 'espaco', // 76 Fronteira Intergaláctica
+ 'planeta', // 77 Mundo de Origami
+ 'espaco', // 78 Galáxia em Colisão
+ 'nave', // 79 Pista de Corrida Lunar
+ 'espaco', // 80 Nebulosa Elétrica
+ 'planeta', // 81 Fortaleza de Gelo Negro
+ 'espaco', // 82 Estrela de Diamante
+ 'planeta', // 83 Floresta de Neon
+ 'planeta', // 84 Horizonte Congelado
+ 'planeta', // 85 Deserto de Vidro
+ 'espaco', // 86 Mar Gravitacional
+ 'planeta', // 87 Planeta Relâmpago
+ 'espaco', // 88 Bolha de Vácuo
+ 'espaco', // 89 Ninho de Fênix
+ 'espaco', // 90 Nuvem de Antimatéria
+ 'planeta', // 91 Sopa Primordial
+ 'espaco', // 92 Via das Constelações
+ 'nave', // 93 Arena dos Gladiadores
+ 'nave', // 94 Estaleiro Espacial
+ 'espaco', // 95 Mundo dos Dados
+ 'nave', // 96 Ferro-Velho Orbital
+ 'espaco', // 97 Cachoeira Cósmica
+ 'nave', // 98 Fábrica de Robôs
+ 'planeta', // 99 Colmeia de Cristal
+ 'nave', // 100 Usina de Plasma
+ 'planeta', // 101 Planeta Pipoca
+ 'nave', // 102 Arquivo Galáctico
+ 'planeta', // 103 Céu de Pipas
+ 'nave', // 104 Servidor Central
+ 'espaco', // 105 Rodovia de Asteroides
+ 'nave', // 106 Cidade de Hologramas
+ 'espaco', // 107 Universo Invertido
+ 'nave', // 108 Metrô Orbital
+ 'planeta', // 109 Templo do Gato Dourado
+ 'nave', // 110 Elevador Espacial
+ 'planeta', // 111 Planeta Aspirador
+ 'nave', // 112 Fazenda de Satélites
+ 'planeta', // 113 Mar de Tinta
+ 'nave', // 114 Observatório Gigante
+ 'nave', // 115 Fábrica de Brinquedos Mal-Assombrada
+ 'nave', // 116 Laboratório de Gravidade
+ 'planeta', // 117 Cidade Submersa
+ 'nave', // 118 Acelerador de Partículas
+ 'planeta', // 119 Planeta dos Sorvetes
+ 'nave', // 120 Nave de Carga
+ 'espaco', // 121 Fenda Temporal
+ 'nave', // 122 Nave Jardineira
+ 'planeta', // 123 Mina Abandonada
+ 'nave', // 124 Cozinha de Nave
+ 'planeta', // 125 Planeta Chiclete
+ 'nave', // 126 Lavanderia Cósmica
+ 'planeta', // 127 Arquipélago Celeste
+ 'nave', // 128 Parque de Diversões Orbital
+ 'espaco', // 129 Coração da Nebulosa
+ 'nave', // 130 Museu de Civilizações
+ 'nave', // 131 Ferrovia Estelar
+ 'nave', // 132 Esfera de Dyson
+ 'planeta', // 133 Planeta Labirinto
+ 'planeta', // 134 Planeta de Doces
+ 'planeta', // 135 Lago Congelado do Norte
+ 'planeta', // 136 Mundo de Gelatina
+ 'nave', // 137 Oficina do Relojoeiro
+ 'planeta', // 138 Reino de Papel
+ 'planeta', // 139 Planeta Bolha de Sabão
+ 'espaco', // 140 Universo de Tinta
+ 'nave', // 141 Galeria de Estátuas
+ 'espaco', // 142 Mundo de Pixel
+ 'planeta', // 143 Planeta Cacto
+ 'espaco', // 144 Dimensão de Arame
+ 'nave', // 145 Usina de Fusão
+ 'espaco', // 146 Reino dos Espelhos
+ 'espaco', // 147 Nuvem de Morcegos
+ 'espaco', // 148 Dimensão Musical
+ 'planeta', // 149 Planeta Tabuleiro
+ 'espaco', // 150 Mundo dos Relógios
+ 'planeta', // 151 Ruínas Submarinas
+ 'nave', // 152 Biblioteca Infinita
+ 'espaco', // 153 Estrela Anã Vermelha
+ 'espaco', // 154 Tabuleiro Cósmico
+ 'espaco', // 155 Fazenda de Cometas
+ 'espaco', // 156 Universo de Bolhas
+ 'planeta', // 157 Planeta Ventilador
+ 'planeta', // 158 Céu de Lanternas
+ 'espaco', // 159 Dimensão dos Doces Azedos
+ 'espaco', // 160 Jardim dos Sonhos
+ 'nave', // 161 Câmara de Gravidade Zero
+ 'espaco', // 162 Dimensão dos Pesadelos
+ 'planeta', // 163 Ninho do Kraken
+ 'espaco', // 164 Mundo de Giz
+ 'planeta', // 165 Planeta Holográfico
+ 'espaco', // 166 Universo de Mosaicos
+ 'planeta', // 167 Vulcão de Gelo
+ 'planeta', // 168 Planeta de Brinquedos
+ 'nave', // 169 Corredor das Lâminas
+ 'nave', // 170 Teatro das Estrelas
+ 'planeta', // 171 Planeta Sombra
+ 'espaco', // 172 Carnaval Galáctico
+ 'nave', // 173 Mercado Intergaláctico
+ 'planeta', // 174 Planeta Novelo
+ 'planeta', // 175 Planeta dos Ecos
+ 'planeta', // 176 Império das Caixas
+ 'espaco', // 177 Tempestade de Areia Estelar
+ 'espaco', // 178 Constelação do Peixe
+ 'nave', // 179 Jardim Zen Espacial
+ 'planeta', // 180 Planeta Arranhador
+ 'planeta', // 181 Planeta Pêndulo
+ 'espaco', // 182 Nebulosa de Catnip
+ 'nave', // 183 Biblioteca Proibida
+ 'nave', // 184 Palácio dos Gatos
+ 'espaco', // 185 Rio de Estrelas
+ 'planeta', // 186 Planeta do Atum
+ 'nave', // 187 Fundição de Meteoros
+ 'espaco', // 188 Órbita dos Sinos
+ 'planeta', // 189 Planeta Caleidoscópio
+ 'nave', // 190 Caçada ao Ponto Vermelho
+ 'nave', // 191 Estação do Fim do Mundo
+ 'planeta', // 192 Reino das Almofadas
+ 'espaco', // 193 Nebulosa do Pesadelo
+ 'nave', // 194 Estação de Resgate Animal
+ 'planeta', // 195 Planeta Furacão
+ 'nave', // 196 Aquário Orbital
+ 'planeta', // 197 Trono de Cristal
+ 'planeta', // 198 Floresta de Antenas
+ 'espaco', // 199 Anel de Saturno Perdido
+ 'planeta', // 200 Planeta das Marés
+ 'planeta', // 201 Planeta Ratoeira
+ 'planeta', // 202 Ruínas de um Titã
+ 'espaco', // 203 Vácuo Estrelado
+ 'espaco', // 204 Mundo Dentro do Ovo
+ 'nave', // 205 Catedral de Vitrais
+ 'planeta', // 206 Colmeia Alienígena
+ 'planeta', // 207 Mar de Mel
+ 'planeta', // 208 Jardim de Sinos de Vidro
+ 'espaco', // 209 Coroa do Cosmos
+ 'espaco', // 210 Costura do Universo
+ 'espaco', // 211 Antessala do Vazio
+ 'espaco', // 212 Borda do Universo
+];
+for(let i=0;i<BIOMES.length;i++)BIOMES[i].tipo=BIOME_TIPO[i]||'espaco';
 const NW=BIOMES.length,WH=11,SEC_W=45*M,SEC_D=110*M,CYC=SEC_W+SEC_D;
 // último mundo com conteúdo (mundo 125, o do Ectoplasma). Depois dele o jogo fica nesse mundo para sempre, só ficando mais difícil
 const W_END=124;
 const spanW=i=>i<NW?i:Math.floor(h01(i*3.71+1)*NW);
 const destW=(i,k)=>{const d=Math.floor(h01(i*13.1+k*7.13+3)*(NW-1));return d>=WH?d+1:d};
+// (1.112) tipo do mundo numa posição da pista: 'planeta', 'nave' ou 'espaco'
+function worldType(x){const b=BIOMES[worldAt(x)];return b&&b.tipo||'espaco'}
 function worldAt(x){const i=Math.min(W_END,Math.max(0,Math.floor(x/BIO_LEN))),w=spanW(i);if(w!==WH)return w;const p=x-i*BIO_LEN,k=Math.floor(p/CYC),r=p-k*CYC;return r<SEC_W?WH:destW(i,k)}
 function bounds(x){const i=Math.min(W_END,Math.max(0,Math.floor(x/BIO_LEN))),s0=i*BIO_LEN,s1=i===W_END?s0+BIO_LEN*1e5:s0+BIO_LEN;if(spanW(i)!==WH)return[s0,s1];const p=x-s0,k=Math.floor(p/CYC),r=p-k*CYC,b0=s0+k*CYC;return r<SEC_W?[b0,Math.min(s1,b0+SEC_W)]:[b0+SEC_W,Math.min(s1,b0+CYC)]}
 const isPortal=b=>{const i=Math.floor((b+1)/BIO_LEN);return spanW(i)===WH&&b-i*BIO_LEN>1};
