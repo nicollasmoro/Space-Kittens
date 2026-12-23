@@ -6810,7 +6810,11 @@ function dbgAct(a,v){
   else if(a==='gravlog'){try{localStorage.setItem('sk_gravlog',gravShow()?'0':'1')}catch(e){}if(!gravShow()){const el=$('gravDbg');if(el)el.classList.add('hidden')}}
   else if(a==='bontut'){store.set('bonTut',{})}
   else if(a==='bon'){const k=BON_KINDS[v];if(!k)return;$('dbg').classList.add('hidden');start();
-    setTimeout(()=>{if(state!=='play'||!ball||BON)return;const wl=Math.min(40,linWorld(ball.x));bonusStart({x0:ball.x,x1:ball.x+10,side:'floor',bonus:Math.round(30+4*wl)},k)},400);return}
+    // (1.110) a corrida nova pode começar parada (oferta do propulsor) ou esperando o celular deitar: fecha a oferta e espera a partida rodar
+    let n=0;const go=()=>{if(BON)return;if(boostAsk){boostAsk=false;$('boostAsk').classList.add('hidden');state='play';last=performance.now()}
+      if(state==='play'&&ball){const wl=Math.min(40,linWorld(ball.x));bonusStart({x0:ball.x,x1:ball.x+10,side:'floor',bonus:Math.round(30+4*wl)},k);return}
+      if(++n<100)setTimeout(go,100)};
+    setTimeout(go,50);return}
   else if(a==='fresh')return sbxEnter(true);
   else if(a==='exit')return sbxExit();
   dbgOpen()}
@@ -6949,7 +6953,10 @@ addEventListener('keydown',e=>{
 });
 function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(dbgPause,'teste');safe(dbgPauseObs,'teste')}
 function resume(){if(boostAsk)return;if(isPortrait()){checkRot();return}state='play';showOnly();last=performance.now()}
-$('pauseBtn').addEventListener('click',pause);
+// (1.110) o toque que despausa (na tela de pausa) não pode virar um clique no botão de pausa que aparece embaixo do dedo:
+// o botão só pausa se o toque começou nele mesmo (ou pelo teclado)
+let pauseDownAt=-1e9;$('pauseBtn').addEventListener('pointerdown',()=>{if(state==='play')pauseDownAt=performance.now()});
+$('pauseBtn').addEventListener('click',e=>{if(e.detail!==0&&performance.now()-pauseDownAt>1500)return;pauseDownAt=-1e9;pause()});
 $('endRun').addEventListener('click',()=>{endRun(false)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();if(AC){if(document.hidden)AC.suspend().catch(()=>{});else if(!ADMUTE)AC.resume().catch(()=>{})}});
 
