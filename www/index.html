@@ -3617,9 +3617,9 @@ function bonusTap(){
   if(b.k==='orbita'){b.ring=1-b.ring}else if(b.k==='queda'){b.dir*=-1}else if(b.k==='corredor'){b.col=1-b.col}else if(b.k==='jato'){b.go=b.go||1e-3;b.vy=-430;b.fl=.25;tone(300,.08,'sawtooth',.04,1.8);squash=.12;return}else{b.dir*=-1}
   tone(b.dir===1?520:700,.05,'triangle',.05);squash=.18;
 }
-function bonusFail(why){const b=BON;if(b.ph!=='play')return;b.ph='end';b.pt=0;b.res='fail';b.hit=why;shakeT=.25;shakeM=6;tone(180,.3,'sawtooth',.07,.5);vib([30,40,60])}
-function bonusWin(){const b=BON;if(b.ph!=='play')return;b.ph='end';b.pt=0;b.res='win';b.prize=b.z.bonus*(b.k==='camara'?1:3);[784,988,1175,1568,1976].forEach((f,i)=>bell(f,.4,.07,.08*i));vib([20,30,20,30,60])}
-function bonusGot(x,y){BON.got+=bonSpkV();BON.fx.push({x,y,t:0});tone(1300+Math.random()*200,.05,'sine',.04)}
+function bonusFail(why){const b=BON;if(b.ph!=='play')return;b.ph='end';b.pt=0;b.res='fail';b.hit=why;shakeT=.25;shakeM=6;tone(180,.3,'sawtooth',.07,.5);vib([30,40,60]);if(b.k==='meteoro'||b.k==='corredor')sfxMeowScared()}
+function bonusWin(){const b=BON;if(b.ph!=='play')return;b.ph='end';b.pt=0;b.res='win';b.prize=b.z.bonus*(b.k==='camara'?1:3);[784,988,1175,1568,1976].forEach((f,i)=>bell(f,.4,.07,.08*i));vib([20,30,20,30,60]);if(b.k==='meteoro'||b.k==='corredor')sfxMeowHappy(.25)}
+function bonusGot(x,y){BON.got+=bonSpkV();BON.fx.push({x,y,t:0});if(BON.k==='meteoro'||BON.k==='corredor')sfxSpark(1);else tone(1300+Math.random()*200,.05,'sine',.04)}
 function bonusTick(dt){
   const b=BON;b.t+=dt;b.pt+=dt;
   if(b.ph==='tut')return;
@@ -4019,12 +4019,18 @@ BON_ART.queda=BON_DRAW.queda=quedaDraw;
 
 /* ======== CORREDOR RELÂMPAGO: jogo de cores ======== */
 const CC=['#3df0ff','#ff4fd8'];
-BON_INIT.corredor=function(b){b.spd=400+b.wl*3;b.dur=16;b.col=0;b.y=(BT+BB)/2;b.flash=0;
-  let u=760,last=0;const L=b.spd*1.35*b.dur+800;
-  while(u<L){const sp=b.spd*(1+.35*Math.min(1,u/(b.spd*1.15*b.dur))),c=b.objs.length===0?1:Math.random()<.6?1-last:last;b.objs.push({u,c});last=c;
-    u+=Math.random()<.22?Math.max(170,sp*.42):Math.max(280,sp*.8)+Math.random()*150}};
-BON_TICK.corredor=function(b,h){b.spd=(400+b.wl*3)*(1+.35*Math.min(1,b.pt/b.dur));b.u+=b.spd*h;b.flash=Math.max(0,b.flash-h);
-  for(const o of b.objs){if(o.pass)continue;if(o.u>b.u)break;o.pass=1;if(o.c!==b.col){bonusFail('color');return}b.flash=.25;bonusGot(BX()+24,b.y-34)}
+// (dez/23) mais difícil a pedido do Nicollas: mais rápido, barreiras mais juntas, mais trocas de cor seguidas
+// e, depois dos primeiros segundos, barreiras que trocam de cor de repente quando já estão perto (piscam antes).
+BON_INIT.corredor=function(b){b.spd=480+b.wl*3;b.dur=16;b.col=0;b.y=(BT+BB)/2;b.flash=0;b.streak=0;
+  let u=700,last=0;const L=b.spd*1.5*b.dur+800;
+  while(u<L){const p=Math.min(1,u/(b.spd*1.2*b.dur)),sp=b.spd*(1+.5*p),c=b.objs.length===0?1:Math.random()<.72?1-last:last;
+    b.objs.push({u,c,sw:p>.2&&Math.random()<.18+.22*p?1:0});last=c;
+    u+=Math.random()<.4?Math.max(140,sp*.32):Math.max(230,sp*.6)+Math.random()*110}};
+BON_TICK.corredor=function(b,h){b.spd=(480+b.wl*3)*(1+.5*Math.min(1,b.pt/b.dur));b.u+=b.spd*h;b.flash=Math.max(0,b.flash-h);
+  // barreira traiçoeira: troca de cor uma vez quando chega a ~300 px do gatinho
+  for(const o of b.objs){if(o.pass||!o.sw)continue;const d=o.u-b.u;if(d>420)break;if(o.sw===1&&d<300){o.sw=2;o.c=1-o.c;o.fl=.35;tone(1500,.05,'square',.025);tone(1000,.06,'square',.02,0,.06)}}
+  for(const o of b.objs){if(o.fl)o.fl=Math.max(0,o.fl-h)}
+  for(const o of b.objs){if(o.pass)continue;if(o.u>b.u)break;o.pass=1;if(o.c!==b.col){bonusFail('color');return}b.flash=.25;bonusGot(BX()+24,b.y-34);if(++b.streak%6===0)kitMew(0)}
   if(b.pt>=b.dur)bonusWin()};
 function corredorDraw(b,tm){const art=bonOk('corredor'),x0=BX(),cy=(BT+BB)/2;
   if(art)bonBg('extras-bonus-corredor-relampago');else{ctx.fillStyle='#0a0f2a';ctx.fillRect(-50,-300,W+100,1000)}
@@ -4033,6 +4039,7 @@ function corredorDraw(b,tm){const art=bonOk('corredor'),x0=BX(),cy=(BT+BB)/2;
   else for(const [yy,c] of [[BT,CC[1]],[BB,CC[0]]]){ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-50,yy);ctx.lineTo(W+50,yy);ctx.stroke()}
   // barreiras: uma coluna de espinhos de uma cor, de cima a baixo
   for(const o of b.objs){const x=o.u-b.u+x0;if(x<-60||x>W+60)continue;const c=CC[o.c],ok=o.pass;
+    if(!ok&&(o.sw===1||o.fl)){ctx.save();ctx.globalAlpha=o.fl?1:.35+.35*Math.sin(tm*18);ctx.strokeStyle=o.fl?'#ffffff':CC[1-o.c];ctx.lineWidth=o.fl?6:3;ctx.setLineDash([8,6]);ctx.strokeRect(x-22,BT+2,44,BB-BT-4);ctx.restore()}
     ctx.save();ctx.globalAlpha=ok?.35:1;ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(x-34,0,x+34,0);g.addColorStop(0,rgba(c,0));g.addColorStop(.5,rgba(c,.3));g.addColorStop(1,rgba(c,0));ctx.fillStyle=g;ctx.fillRect(x-34,BT,68,BB-BT);ctx.restore();
     ctx.save();ctx.globalAlpha=ok?.35:1;const im=art?BI(o.c?'bonus-corredor-espinho-rosa':'bonus-corredor-espinho-ciano'):null;
     for(let y=BT+2;y<BB-2;y+=22){ctx.save();ctx.translate(x+17,y+11);ctx.rotate(-Math.PI/2);
@@ -4046,14 +4053,25 @@ function corredorDraw(b,tm){const art=bonOk('corredor'),x0=BX(),cy=(BT+BB)/2;
 BON_ART.corredor=BON_DRAW.corredor=corredorDraw;
 
 /* ======== CHUVA DE METEOROS: o gatinho segue o dedo ======== */
-BON_INIT.meteoro=function(b){b.dur=18;b.x=W/2;b.tx=W/2;b.vx=0;b.y=BB-30;b.met=[];b.mt=.5;b.st=0;b.drag=null};
+// (dez/23) mais difícil a pedido do Nicollas: meteoros mais rápidos e maiores, aviso mais curto, mais mirados no gatinho,
+// vários de uma vez e, a partir de 25% da fase, "cortinas" de meteoros com uma brecha só.
+BON_INIT.meteoro=function(b){b.dur=18;b.x=W/2;b.tx=W/2;b.vx=0;b.y=BB-30;b.met=[];b.mt=.4;b.st=0;b.drag=null;b.wall=4.5;b.near=0};
 BON_TICK.meteoro=function(b,h){const p=Math.min(1,b.pt/b.dur),lo=34,hi=W-34;b.tx=Math.max(lo,Math.min(hi,b.tx));
   const st=Math.max(-1700*h,Math.min(1700*h,(b.tx-b.x)*Math.min(1,h*22)));b.x+=st;b.vx=b.vx*.8+(st/h)*.2;
-  b.mt-=h;if(b.mt<=0){const aim=Math.random()<.35,n=p>.55&&Math.random()<.4?2:1;
-    for(let i=0;i<n;i++){const x=aim&&i===0?b.x+(Math.random()-.5)*60:40+Math.random()*(W-80);b.met.push({x,y:-40,vx:(Math.random()-.5)*70,vy:260+200*p+b.wl*2,w:.55,id:1+Math.random()*97,r:14})}
-    b.mt=.62-.32*p+Math.random()*.15}
+  const mvy=()=>320+260*p+b.wl*2+Math.random()*60;
+  b.mt-=h;if(b.mt<=0){const aim=Math.random()<.5,n=p>.7&&Math.random()<.3?3:p>.3&&Math.random()<.5?2:1;
+    for(let i=0;i<n;i++){const x=aim&&i===0?b.x+(Math.random()-.5)*50:40+Math.random()*(W-80);b.met.push({x,y:-40,vx:(Math.random()-.5)*90,vy:mvy(),w:.42,id:1+Math.random()*97,r:16})}
+    b.mt=Math.max(.2,.5-.3*p)+Math.random()*.1}
+  // cortina: uma fileira de meteoros caindo juntos, com uma brecha de ~120 px longe do gatinho
+  b.wall-=h;if(p>.25&&b.wall<=0){const gw=140,opts=[];for(let x=70;x<=W-70;x+=10)if(Math.abs(x-b.x)>180)opts.push(x);const gx=opts.length?opts[Math.floor(Math.random()*opts.length)]:70+Math.random()*(W-140);
+    // a brecha fica sempre livre: tira os meteoros soltos que ainda não apareceram perto dela e segura os próximos até a cortina passar
+    keepIf(b.met,m=>m.cw||m.y>0&&m.w<=0||Math.abs(m.x-gx)>gw);b.mt=Math.max(b.mt,1.3);
+    const vy=300+180*p;for(let x=30;x<W-10;x+=44){if(Math.abs(x-gx)<gw/2)continue;b.met.push({x,y:-40,vx:0,vy,w:.7,id:1+Math.random()*97,r:16,cw:1})}
+    b.wall=4.2-1.2*p}
   b.st-=h;if(b.st<=0){b.sp.push({x:50+Math.random()*(W-100),y:-20,vy:170});b.st=.75}
-  for(const m of b.met){if(m.w>0){m.w-=h;continue}m.x+=m.vx*h;m.y+=m.vy*h;if(Math.hypot(m.x-b.x,m.y-b.y)<m.r+BR-4){b.boom={x:m.x,y:m.y};bonusFail('meteor');return}}
+  for(const m of b.met){if(m.w>0){m.w-=h;continue}m.x+=m.vx*h;m.y+=m.vy*h;const dd=Math.hypot(m.x-b.x,m.y-b.y);if(dd<m.r+BR-4){b.boom={x:m.x,y:m.y};bonusFail('meteor');return}
+    // por um triz: miadinho (no máximo um a cada 2 s)
+    if(!m.nm&&dd<m.r+BR+22&&m.y>b.y){m.nm=1;if(b.pt-b.near>2){b.near=b.pt;kitChirp(0)}}}
   keepIf(b.met,m=>m.y<460);
   for(const s of b.sp){if(s.got)continue;s.y+=s.vy*h;if(Math.hypot(s.x-b.x,s.y-b.y)<28){s.got=1;bonusGot(s.x,s.y)}}
   keepIf(b.sp,s=>!s.got&&s.y<440);
