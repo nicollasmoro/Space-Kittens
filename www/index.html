@@ -6526,9 +6526,9 @@ function render(){
       ctx.restore()}
     if(state!=='menu'&&SKV.drone){const dx=catX-24*catScale,dy=catY-30*catScale*(ball?ball.dir:1)+Math.sin(tm*5)*3;ctx.fillStyle='#9aa3c7';ctx.beginPath();ctx.ellipse(dx,dy,9,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8ecff';ctx.beginPath();ctx.ellipse(dx-2,dy-2,5,2.5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c9d0ec';ctx.lineWidth=1.5;const pw=Math.abs(Math.sin(tm*40))*9;ctx.beginPath();ctx.moveTo(dx-pw,dy-8);ctx.lineTo(dx+pw,dy-8);ctx.stroke();ctx.fillStyle='#7cf7ff';ctx.beginPath();ctx.arc(dx+5,dy,2,0,Math.PI*2);ctx.fill()}
     if(state!=='menu'){
-      // escudo
-      if(shield){const T=gameT,cs=catScale,R0=31*cs,pu=.5+.5*Math.sin(T*5);
-        ctx.save();ctx.translate(catX,catY);if(PORT)ctx.rotate(Math.PI/2);ctx.scale(PORT?-catFlip:1,PORT?1:catFlip);ctx.translate(0,-9*cs);
+      // escudo (1.110: maior e um pouco para trás, para cobrir cauda, patas e chama em todas as poses, tamanhos e com a gravidade invertida)
+      if(shield){const T=gameT,cs=catScale,R0=35*cs,pu=.5+.5*Math.sin(T*5);
+        ctx.save();ctx.translate(catX,catY);if(PORT)ctx.rotate(Math.PI/2);ctx.scale(PORT?-catFlip:1,PORT?1:catFlip);ctx.translate(-7*cs,-9.5*cs);
         ctx.globalCompositeOperation='lighter';
         const g=ctx.createRadialGradient(0,0,R0*.35,0,0,R0);g.addColorStop(0,'rgba(90,176,255,0)');g.addColorStop(.72,'rgba(90,176,255,.07)');g.addColorStop(1,'rgba(140,215,255,'+(.3+.12*pu).toFixed(3)+')');
         ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,R0,R0*1.04,0,0,Math.PI*2);ctx.fill();
