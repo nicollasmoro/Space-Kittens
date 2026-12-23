@@ -675,8 +675,9 @@ let skills=store.get('skills',{}),SKV={};
 const lv=id=>skills[id]||0;
 const effOf=id=>(lv(id)+lv(id+'2'))/2;
 const computeSKV=()=>{SKV={};for(const p of P2)SKV[p[0]]=effOf(p[0])};
-// aumentos de preço aplicados em sequência, cada um arredondado para cima: +10%, +15%, +20%, ×2,5 e ×1,5. Para mudar, edite COST_STEPS.
-const COST_STEPS=[1.10,1.15,1.20,2.5,1.5];
+// aumentos de preço aplicados em sequência, cada um arredondado para cima: +10%, +15%, +20%, ×2,5, ×1,5 e ×5. Para mudar, edite COST_STEPS.
+// (1.110) ×5 no fim: progressão mais lenta, árvore inteira (sem as infinitas) de ~102 mil para ~510 mil faíscas. Quem já comprou fica com os níveis.
+const COST_STEPS=[1.10,1.15,1.20,2.5,1.5,5];
 const costOf=(k,L)=>COST_STEPS.reduce((v,m)=>Math.ceil(v*m-1e-9),k.inf?Math.round(k.cbase*Math.pow(k.g,L)):k.cost[L]);
 const chanceInt=v=>Math.floor(v)+(Math.random()<v%1?1:0);
 const shieldCap=()=>1+(Math.random()<(SKV.dshield||0)?1:0);
@@ -4584,6 +4585,8 @@ function trailPreview(id,cid,tm){
 }
 
 CAT_SETS.t=TRAILS;CAT_SETS.c=TCOLORS;
+// (1.110) visuais (raças, roupas, capacetes, rastros e cores) 3 vezes mais caros: de ~18 mil para ~54 mil faíscas no total. Para mudar, edite COS_MUL.
+const COS_MUL=3;for(const k in CAT_SETS)for(const it of CAT_SETS[k])if(it.price)it.price=Math.round(it.price*COS_MUL);
 /* ---------- fundos espaciais ---------- */
 function moonD(x,y,r,c1,c2){const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 /* (1.102) peças desenhadas dos 12 mundos originais (pacote Mundos originais, kits/originais). Cada fundo tenta a versão
