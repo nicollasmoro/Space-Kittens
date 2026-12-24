@@ -7102,7 +7102,7 @@ function drawEntrances(tm){
    Desenhos: se existirem os arquivos www/kits/eventos/evento-<filhote|rato>-<animação>-<quadro>.webp (nomes do manual),
      o jogo usa eles; enquanto não existirem, desenha uma versão provisória por código, com os mesmos quadros e tempos. */
 // tamanho na tela: o rato fica do tamanho do gatinho; o filhote, um pouco mais da metade
-const EVT_K={filhote:1.15,rato:1.5};
+const EVT_K={filhote:1.2,rato:1.8};
 const EVT={kitP:.22,ratP:.16,minW:1,kitRew:100,ratMin:20,ratCut:.35,ratBack:1.5,catchD:40,kitR:22};
 // [quadros, fps, loop]
 const EVT_ANIM={filhote:{aparecer:[6,12,0],flutuar:[8,8,1],ajuda:[6,10,1],pego:[8,14,0],perdeu:[6,8,0],comemorar:[8,10,1],icone:[1,1,1]},
@@ -7115,7 +7115,22 @@ function evtArtLoad(){if(evtArtLoad.done)return;evtArtLoad.done=1;
     const first=new Image();first.onload=()=>{L.f[0]=first;let left=n-1;if(!left){L.ok=true;return}
       for(let i=1;i<n;i++){const im=new Image();im.onload=()=>{L.f[i]=im;if(--left===0)L.ok=true};im.src=nm(i)}};
     first.src=nm(0)}}
-setTimeout(()=>{try{evtArtLoad()}catch(e){}},1500);
+// efeitos: poeira dos pés do rato (4 quadros, 16 fps) e coração (1 quadro)
+const EVT_FXI={poeira:[],coracao:[]};
+function evtFxLoad(){if(evtFxLoad.done)return;evtFxLoad.done=1;
+  for(let i=0;i<4;i++){const im=new Image();im.onload=()=>{EVT_FXI.poeira[i]=im};im.src='kits/eventos/evento-poeira-'+i+'.webp'}
+  const hc=new Image();hc.onload=()=>{EVT_FXI.coracao[0]=hc};hc.src='kits/eventos/evento-coracao.webp'}
+setTimeout(()=>{try{evtArtLoad();evtFxLoad()}catch(e){}},1500);
+let EVT_FX=[];
+function evtFxDraw(){for(let i=EVT_FX.length-1;i>=0;i--){const q=EVT_FX[i],e=gameT-q.t0;
+    if(q.k==='poeira'){const f=Math.floor(e*16);if(f>3||e<0){EVT_FX.splice(i,1);continue}const im=EVT_FXI.poeira[f];
+      ctx.save();ctx.translate(q.x,q.y);if(q.fy)ctx.scale(1,-1);
+      if(im)ctx.drawImage(im,-24,-22,48,24);else{ctx.globalAlpha*=f===3?.5:.85;ctx.fillStyle='#B9B2D6';for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(-10+k*10,-4-(k%2)*3,(3+f*1.6)*(f===3?.7:1),0,7);ctx.fill()}}
+      ctx.restore()}
+    else if(q.k==='coracao'){if(e>.7||e<0){EVT_FX.splice(i,1);continue}const im=EVT_FXI.coracao[0];ctx.save();ctx.globalAlpha*=1-e/.7;ctx.translate(q.x,q.y-e*50);
+      if(im)ctx.drawImage(im,-9,-9,18,18);else{ctx.fillStyle='#FF8AB8';ctx.beginPath();ctx.arc(-3,0,4,0,7);ctx.arc(3,0,4,0,7);ctx.moveTo(-7,1.5);ctx.lineTo(0,9);ctx.lineTo(7,1.5);ctx.fill()}
+      ctx.restore()}}}
+function ratDust(R){const y=ratSurf(R.x,R.side);EVT_FX.push({k:'poeira',x:R.x-6,y,fy:R.side===-1,t0:gameT})}
 function evtFr(ch,an,t){const A=EVT_ANIM[ch][an],f=Math.floor(t*A[1]);return A[2]?f%A[0]:Math.min(f,A[0]-1)}
 const EVT_OL='#1E1530';
 // um quadro: filhote centrado no meio da bolha; rato com a sola dos pés em (0,0), olhando para a direita
@@ -7278,7 +7293,7 @@ function ratProc(an,f){
 
 /* --- estado --- */
 let RAT=null,KIT=null,evtSaved=0,evtW=-1,evtPlan=null,KITFLY=[],evtHudK='',evtLastX=0;
-function evtReset(){RAT=null;KIT=null;evtSaved=0;evtW=-1;evtPlan=null;KITFLY=[];evtHudK='';evtArtLoad();try{evtHud()}catch(e){}}
+function evtReset(){RAT=null;KIT=null;evtSaved=0;evtW=-1;evtPlan=null;KITFLY=[];EVT_FX=[];evtHudK='';evtArtLoad();evtFxLoad();try{evtHud()}catch(e){}}
 const evtBossW=w=>w<=W_END&&(w+1)%5===0;
 // trechos em que o evento fica congelado (não anda, não aparece)
 function evtFrozen(){return !!(BON||secIn||PITF||SUCK||BOOST)}
@@ -7343,27 +7358,27 @@ function evtTick(h){
       else if(K.ph==='idle'&&K.x-ball.x<W*.45){K.ph='help';K.t=0}}
     else if(K.ph==='got'){if(K.t>=8/14){KITFLY.push({x:K.x-18,y:K.y-18,t0:gameT});KIT=null}}
     else if(K.ph==='lost'){if(K.t>=6/8)KIT=null}}
-  for(let i=KITFLY.length-1;i>=0;i--){const q=KITFLY[i];if(gameT-q.t0>=.45){KITFLY.splice(i,1);evtSaved++;ring(ball.x,ball.y,'#FF8AB8',50,3,.4);tone(1047,.1,'triangle',.05,1.2);tone(1568,.14,'triangle',.05,1,.09);evtHud()}}
+  for(let i=KITFLY.length-1;i>=0;i--){const q=KITFLY[i];if(gameT-q.t0>=.45){KITFLY.splice(i,1);evtSaved++;for(let k=0;k<3;k++)EVT_FX.push({k:'coracao',x:ball.x-12+k*12,y:ball.y-20,t0:gameT+k*.08});ring(ball.x,ball.y,'#FF8AB8',50,3,.4);tone(1047,.1,'triangle',.05,1.2);tone(1568,.14,'triangle',.05,1,.09);evtHud()}}
   // rato
   const R=RAT;if(!R)return;R.t+=h;R.at+=h;
   const prog=clamp01((ball.x-R.x0)/Math.max(1,R.x1-R.x0)),G0=W*.55,gap=EVT.catchD+(G0-EVT.catchD)*(1-prog);
   if(R.ph==='steal'){const e=clamp01(R.t/.9),ee=e*e*(3-2*e);R.x=ball.x-140+(140+gap)*ee;R.side=ball.dir;R.y=ratSurf(R.x,R.side);
     if(R.t<.55&&Math.random()<h*40)particles.push({k:'ember',x:ball.x,y:ball.y,vx:240+Math.random()*120,vy:(Math.random()-.5)*160-R.side*90,life:.4,max:.4,c:Math.random()<.5?'#ffd84d':'#fff4b0',s:2.5+Math.random()*2,g:0});
-    if(e>=1){R.ph='run';R.at=0;evtHud()}return}
+    if(e>=1){R.ph='run';R.at=0;ratDust(R);evtHud()}return}
   if(R.ph==='run'){R.x=ball.x+gap;
-    if(R.flip>0){R.flip-=h}else if(R.jump>0){R.jump-=h}
+    if(R.flip>0){R.flip-=h;if(R.flip<=0)ratDust(R)}else if(R.jump>0){R.jump-=h;if(R.jump<=0)ratDust(R)}
     else{if(ratBlocked(R.x,R.side)){if(!ratBlocked(R.x,-R.side)){R.side=-R.side;R.flip=.32}else R.jump=.5}
       else if(BLK&&BLK.lv===LV&&R.x+60>BLK.x0-40&&R.x<BLK.x1+10)R.jump=.5}
     R.teaseT-=h;if(R.teaseT<=0){R.tz=1.3;R.teaseT=4+Math.random()*3}if(R.tz>0)R.tz-=h;
     if(gap<140&&Math.random()<h*3)particles.push({k:'ember',x:R.x-8,y:ratSurf(R.x,R.side)-R.side*26,vx:-60,vy:-R.side*40,life:.3,max:.3,c:'#8fd8ff',s:2,g:0});
-    if(prog>=1){R.ph='caught';R.at=0;R.cx=R.x;const v=Math.round(R.n*EVT.ratBack);sparksRun+=v;
+    if(prog>=1){R.ph='caught';R.at=0;R.x=ball.x+70;const v=Math.round(R.n*EVT.ratBack);sparksRun+=v;
       pops.push({t:'+'+v+'✦',x:R.x-120,y:ball.y<200?ball.y+60:ball.y-60,life:1.2,max:1.2,c:'#ffd84d',f:24});
       for(let i=0;i<24;i++)particles.push({k:'ember',x:R.x,y:ratSurf(R.x,R.side)-R.side*20,vx:-120-Math.random()*320,vy:(Math.random()-.5)*300,life:.6,max:.6,c:Math.random()<.6?'#ffd84d':'#fff4b0',s:2.5+Math.random()*2.5,g:0});
       tone(523,.1,'square',.06);tone(659,.1,'square',.06,0,.09);tone(784,.1,'square',.06,0,.18);tone(1047,.3,'square',.06,0,.27);vib([20,20,40]);evtHud()}
     return}
-  if(R.ph==='caught'){R.x=R.cx;if(R.at>=8/12){R.ph='shame';R.at=0}return}
+  if(R.ph==='caught'){R.x+=curSpeed*.75*h;if(R.at>=8/12){R.ph='shame';R.at=0}return}
   if(R.ph==='shame'){R.x-=(curSpeed*.3+120)*h;if(R.x<camX-90)RAT=null;return}
-  if(R.ph==='escape'){if(R.at>4/14)R.x+=(curSpeed*1.25+160)*h;else R.x=ball.x+gap;if(R.at>1.4||R.x>camX+W+120){RAT=null;evtHud()}return}}
+  if(R.ph==='escape'){R.x=ball.x+gap;if(R.at>=6/14+.12){RAT=null;evtHud()}return}}
 // desenho no mundo (chamado depois do gatinho da Ninhada, antes do gatinho)
 function evtDraw(tm){
   const K=KIT;if(K&&K.ph!=='wait'&&K.lv===LV&&!evtFrozen()){
@@ -7375,9 +7390,10 @@ function evtDraw(tm){
     evtSpr('filhote','icone',0,ex,K.y,{s:.42});ctx.fillStyle='rgba(207,239,255,'+p+')';ctx.beginPath();ctx.moveTo(ex+17,K.y-5);ctx.lineTo(ex+23,K.y);ctx.lineTo(ex+17,K.y+5);ctx.closePath();ctx.fill();ctx.restore()}
   for(const q of KITFLY){const e=clamp01((gameT-q.t0)/.45),x=q.x+(ball.x-q.x)*e,y=q.y+(ball.y-q.y)*e-30*Math.sin(Math.PI*e);
     ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,240,200,.8)';ctx.beginPath();ctx.arc(x,y,6*(1-e*.5),0,7);ctx.fill();ctx.restore()}
+  if(!evtFrozen())evtFxDraw();
   const R=RAT;if(!R||evtFrozen())return;
   const side=R.side;let an='correr',f=0,y=ratSurf(R.x,side),o={fy:side===-1};
-  if(R.ph==='steal'){an='roubar';f=evtFr('rato',an,R.t);const e=clamp01(R.t/.9);y=y-side*70*Math.sin(Math.PI*Math.min(1,e*1.15))}
+  if(R.ph==='steal'){an='roubar';f=evtFr('rato',an,R.t);const e=clamp01(R.t/.9);y=y-side*45*Math.sin(Math.PI*Math.min(1,e*1.15))}
   else if(R.ph==='run'){
     if(R.flip>0){const e=1-R.flip/.32,ee=e*e*(3-2*e),sOld=-side,q=12*EVT_K.rato,c=(ratSurf(R.x,sOld)-sOld*q)+((ratSurf(R.x,side)-side*q)-(ratSurf(R.x,sOld)-sOld*q))*ee;
       if(e<.25){an='correr';f=evtFr('rato','correr',R.t);o.fy=sOld===-1;y=c+sOld*q}
@@ -7388,7 +7404,7 @@ function evtDraw(tm){
     else{const gap=R.x-ball.x;an=gap<140?'susto':R.tz>0?'provocar':'correr';f=evtFr('rato',an,R.t)}}
   else if(R.ph==='caught'){an='pego';f=evtFr('rato','pego',R.at)}
   else if(R.ph==='shame'){an='vergonha';f=evtFr('rato','vergonha',R.at)}
-  else if(R.ph==='escape'){an='escapar';f=evtFr('rato','escapar',Math.max(0,R.at-2/14));if(R.at>4/14)y=y-side*Math.min(90,(R.at-4/14)*160)}
+  else if(R.ph==='escape'){an='escapar';f=evtFr('rato','escapar',R.at)}
   // halo do saco: ajuda a ver o rato de longe
   if(R.ph==='run'||R.ph==='steal'){ctx.save();ctx.globalCompositeOperation='lighter';const hy=y-side*30,g=ctx.createRadialGradient(R.x-8,hy,1,R.x-8,hy,28);g.addColorStop(0,'rgba(255,216,77,'+(.28+.1*Math.sin(gameT*7))+')');g.addColorStop(1,'rgba(255,216,77,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(R.x-8,hy,28,0,7);ctx.fill();ctx.restore()}
   evtSpr('rato',an,f,R.x,y,o)}
