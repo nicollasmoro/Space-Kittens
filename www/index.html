@@ -7990,7 +7990,7 @@ function renderColl(){
 }
 function renderCInfo(){
   const set=CAT_SETS[cTab],it=set.find(q=>q.id===cSel);
-  if(!it){$('cInfo').innerHTML=TX('<span class="muted">Toque num item para experimentar. Itens bloqueados são liberados por conquistas.</span>',"<span class=\"muted\">Tap an item to try it on. Locked items are unlocked by achievements.</span>");return}
+  if(!it){$('cInfo').innerHTML=TX('<span class="muted">Toque num item para ver a prévia e aperte Equipar para usar. Itens bloqueados são liberados por conquistas.</span>',"<span class=\"muted\">Tap an item to preview it, then press Equip to use it. Locked items are unlocked by achievements.</span>");return}
   const st=itemState(cTab,it);let btn;
   if(st==='eq')btn=TX('<button class="buy" disabled>Equipado</button>',"<button class=\"buy\" disabled>Equipped</button>");
   else if(st==='own'||st==='claim')btn='<button class="buy" id="cAct">'+(st==='claim'?TX('Liberar e equipar',"Unlock and equip"):TX('Equipar',"Equip"))+'</button>';
@@ -8006,7 +8006,8 @@ function openColl(){audio();cSel=null;ui.coll.classList.remove('hidden');renderC
 function closeColl(){ui.coll.classList.add('hidden');cancelAnimationFrame(cAnim);updSpk()}
 $('cClose').addEventListener('click',closeColl);
 document.querySelector('.ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cTab=b.dataset.tab;cSel=null;renderColl()});
-$('cGrid').addEventListener('click',e=>{const b=e.target.closest('.citem');if(!b)return;cSel=b.dataset.id;const st=itemState(cTab,CAT_SETS[cTab].find(q=>q.id===cSel));if(st==='own'){look[cTab]=cSel;store.set('look',look);LOOK=mkLook(look)}tone(700,.05,'triangle',.05);renderColl()});
+// (1.121) tocar num item só seleciona e mostra a prévia; o visual só muda quando o jogador aperta Equipar (antes, item próprio já equipava no toque)
+$('cGrid').addEventListener('click',e=>{const b=e.target.closest('.citem');if(!b)return;cSel=b.dataset.id;tone(700,.05,'triangle',.05);renderColl()});
 $('cInfo').addEventListener('click',e=>{
   if(e.target.closest('#cRed')){openShop();return}
   if(!e.target.closest('#cAct'))return;const it=CAT_SETS[cTab].find(q=>q.id===cSel),st=itemState(cTab,it);
