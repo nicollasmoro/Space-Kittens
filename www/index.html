@@ -202,6 +202,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .citem.eq{border-color:var(--cyan)}.citem.eq .ct{color:var(--cyan)}.citem.own .ct{color:var(--ink)}
 .citem.lock{opacity:.55}.citem.lock .ct,.citem.poor .ct{color:var(--muted)}.citem.claim .ct{color:#6dffb0}
 .citem.sel{outline:3px solid #fff;outline-offset:1px}
+.cgrid .csec,.cgrid .cback{grid-column:1/-1}.csec{font:800 14px Rubik,sans-serif;color:var(--gold);padding:8px 4px 0;text-align:left}
+.cback{display:flex;align-items:center;gap:10px;min-height:40px;border:0;border-radius:12px;padding:6px 12px;color:var(--ink);font:700 13px Rubik,sans-serif;cursor:pointer;text-align:left;background:#151a36}.cback span{color:var(--cyan)}.cback b{font-size:15px}.cback small{color:var(--muted);font-weight:600}
+.citem.needface{opacity:.62}.citem.needface .ct{color:var(--muted)}
 .panel{width:min(440px,100%);background:var(--panel);border-radius:20px;padding:20px;text-align:left;box-shadow:0 20px 60px #000a;max-height:90vh;overflow:auto}
 .panel h2{margin-bottom:6px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #ffffff14}
@@ -4898,6 +4901,35 @@ const BREEDS=[
  {id:'robo',head:'robo',rp:240,tailw:3.4,name:TX('Gato-Robô',"Robot Cat"),price:0,base:'#9aa6b8',lt:'#dfe6f0',p:'#4a5466',mz:'#dfe6f0',ie:'#4a5466',nose:'#ff8a3d',eye:'#3df0ff',ear:'n',pat:'none'},
  {id:'cervo',head:'cervo',rp:280,tailw:4.2,name:TX('Gato Cervo Celeste',"Celestial Stag Cat"),price:0,base:'#22305e',lt:'#4a63a8',p:'#fff1a8',mz:'#b9c8f0',ie:'#4a63a8',nose:'#fff1a8',eye:'#9af0ff',ear:'n',pat:'stars'}
 ];
+// (1.121) raças por rosto, com cores dentro (pedido do Nicollas, 24/12). Na aba Raças cada rosto vira um card; abrindo o card,
+// o jogador escolhe a cor. Os ids das raças de antes não mudam (o save continua valendo): cada raça antiga virou a cor de um rosto.
+// - rosto clássico: as raças sem cabeça desenhada (mesmo rosto do atlas, pintado por código) são as cores dele; o Laranja Rajado é grátis.
+// - rostos desenhados (faíscas): a raça de antes é a cor original; as cores novas são feitas por código a partir do desenho:
+//   uma máscara do pelo (kits/racas/mascara/<rosto>-<quadro>.png, feita por scripts/racas-cores) diz onde pintar, e a cor sai
+//   de um degradê pela claridade do pelo (as listras e sombras continuam). Olhos, orelhas por dentro, nariz e partes brancas ficam.
+// - raças de faíscas vermelhas ficam fora: aparecem embaixo, em "Gatinhos especiais", como antes.
+// Preços (decisão dele): rosto 2.000 faíscas (já vem com a cor original), cada cor extra 1.000. Cor extra só depois de ter o rosto.
+const FACE_PRICE=2000,COR_PRICE=1000;
+const FUR_SUFS=['cabeca-0','cabeca-1','cabeca-2','cabeca-3','cabeca-4','giro-1','giro-2'],FUR_MASK={},TINTED=new Map();
+// degradê de cada cor: sombra, meio, luz
+const FUR_PAL={preto:['#141118','#2c2733','#575062'],cinza:['#3e4456','#7d879c','#c3cbdb'],laranja:['#8e4314','#ee8a38','#ffd29c'],
+  creme:['#b08458','#ecd2aa','#fff6e8'],chocolate:['#2e1a12','#69412d','#a97b5e'],branco:['#a9adbd','#e4e7f0','#ffffff'],lilas:['#6e5f80','#ac9cc0','#e6ddf0']};
+const FUR_NOME={preto:TX('Preto','Black'),cinza:TX('Cinza','Gray'),laranja:TX('Laranja','Orange'),creme:TX('Creme','Cream'),chocolate:TX('Chocolate','Chocolate'),branco:TX('Branco','White'),lilas:TX('Lilás','Lilac')};
+// claridade do pelo de cada rosto desenhado (sombra, meio, luz), medida pelo script na expressão 0
+const FUR_Q={'phoebe':[.023,.193,.323],'tita':[.026,.196,.326],'sphynx':[.644,.868,.998],'maine-coon':[.193,.59,.885],'oriental':[.209,.379,.886],'exotico':[.396,.566,.834],
+  'filhote':[.668,.895,1.025],'curl':[.378,.776,.906],'rex':[.396,.666,.908],'manul':[.43,.68,.895],'lobinho':[.291,.461,.757],'caracal':[.287,.709,.839]};
+const FUR_ALL=['preto','cinza','laranja','creme','chocolate','branco','lilas'];
+// cores que não entram em cada rosto (as parecidas com a cor original dele)
+const FUR_SKIP={'phoebe':['preto','branco'],'tita':['preto','branco'],'sphynx':['creme'],'maine-coon':['chocolate'],'oriental':['chocolate'],'exotico':['cinza'],
+  'filhote':['creme'],'curl':['cinza'],'rex':['lilas'],'manul':['creme'],'lobinho':['cinza'],'caracal':['laranja']};
+const FACES=[{id:'classico',name:TX('Gatinho Clássico','Classic Kitten'),orig:'orange'}];
+for(const F of BREEDS.slice()){
+  if(F.rp)continue;
+  if(!F.head){F.face='classico';F.cname=F.name;continue}
+  F.face=F.id;F.cname=TX('Original','Original');FACES.push({id:F.id,name:F.name,orig:F.id});
+  for(const c of FUR_ALL){if((FUR_SKIP[F.head]||[]).includes(c))continue;const P=FUR_PAL[c],st=F.pat==='stripes'||F.pat==='spots';
+    BREEDS.push(Object.assign({},F,{id:F.id+'_'+c,tint:c,face:F.id,cname:FUR_NOME[c],name:F.name+' · '+FUR_NOME[c],base:P[1],lt:P[2],p:st?P[0]:F.p,p2:F.p2?P[0]:F.p2,mz:F.mz,price:COR_PRICE}))}}
+const faceOf=id=>{const B=BREEDS.find(q=>q.id===id);return B&&B.face};
 const SUITS=[
  {id:'classic',name:TX('Branco Clássico',"Classic White"),price:0,body:'#f4f6ff',sh:'#aeb6d6',acc:'#ff8a3d',pack:'#8f98c2',boot:'#c9d0ec',pat:'plain'},
  {id:'rescue',name:TX('Laranja de Resgate',"Rescue Orange"),price:120,body:'#ff8a3d',sh:'#c95a1a',acc:'#ffffff',pack:'#7a8aa0',boot:'#4a5266',pat:'band'},
@@ -4920,17 +4952,18 @@ const SUITS=[
  {id:'granulado',tex:'granulado',still:1,name:TX('Granulado Doce',"Sprinkles"),price:400,body:'#ff9dc8',sh:'#a8346a',acc:'#ffffff',pack:'#d97aa8',boot:'#a8346a',pat:'plain'},
  {id:'rainbow',name:TX('Arco-íris',"Rainbow"),price:0,cond:['world',12],body:'#ffffff',sh:'#c0c0d0',acc:'#ff4d6d',pack:'#9a9ab0',boot:'#7a7a90',pat:'rainbow'},
  // trajes animados: exclusivos das faíscas vermelhas. O tecido é a textura tex (kits/vermelhas/traje-<tex>-textura.webp), que corre devagar.
- {id:'xaurora',tex:'aurora',rp:100,name:TX('Aurora Boreal',"Aurora"),price:0,body:'#3a8a8a',sh:'#0e1a30',acc:'#6dffc9',pack:'#1a2a48',boot:'#0e1a30',pat:'plain'},
- {id:'xcircuito',tex:'circuito',rp:100,name:TX('Circuito Neon',"Neon Circuit"),price:0,body:'#1a2a3a',sh:'#0a0c14',acc:'#3df0ff',pack:'#1a1c28',boot:'#0a0c14',pat:'plain'},
- {id:'xoceano',tex:'oceano',rp:100,name:TX('Oceano Cósmico',"Cosmic Ocean"),price:0,body:'#1a5a9a',sh:'#0a3a6a',acc:'#7cf7ff',pack:'#0a3a6a',boot:'#0a2a4a',pat:'plain'},
- {id:'xlava',tex:'lava',rp:120,name:TX('Lava Viva',"Living Lava"),price:0,body:'#6a2a14',sh:'#2a1410',acc:'#ffb347',pack:'#4a2418',boot:'#2a1410',pat:'plain'},
- {id:'xnebulosa',tex:'nebulosa',rp:120,name:TX('Nebulosa Fluida',"Flowing Nebula"),price:0,body:'#5a3aa8',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'plain'},
- {id:'xouro',tex:'ouro',rp:150,name:TX('Ouro Derretido',"Molten Gold"),price:0,body:'#ffd24d',sh:'#8a6a10',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'plain'},
+ // (1.121) fx: o "tchan" de cada um (brilho, cor pulsando, luzes piscando...), feito por código em SUIT_FX, só no tecido.
+ {id:'xaurora',fx:'aurora',tex:'aurora',rp:100,name:TX('Aurora Boreal',"Aurora"),price:0,body:'#3a8a8a',sh:'#0e1a30',acc:'#6dffc9',pack:'#1a2a48',boot:'#0e1a30',pat:'plain'},
+ {id:'xcircuito',fx:'circuito',tex:'circuito',rp:100,name:TX('Circuito Neon',"Neon Circuit"),price:0,body:'#1a2a3a',sh:'#0a0c14',acc:'#3df0ff',pack:'#1a1c28',boot:'#0a0c14',pat:'plain'},
+ {id:'xoceano',fx:'oceano',tex:'oceano',rp:100,name:TX('Oceano Cósmico',"Cosmic Ocean"),price:0,body:'#1a5a9a',sh:'#0a3a6a',acc:'#7cf7ff',pack:'#0a3a6a',boot:'#0a2a4a',pat:'plain'},
+ {id:'xlava',fx:'lava',tex:'lava',rp:120,name:TX('Lava Viva',"Living Lava"),price:0,body:'#6a2a14',sh:'#2a1410',acc:'#ffb347',pack:'#4a2418',boot:'#2a1410',pat:'plain'},
+ {id:'xnebulosa',fx:'nebulosa',tex:'nebulosa',rp:120,name:TX('Nebulosa Fluida',"Flowing Nebula"),price:0,body:'#5a3aa8',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'plain'},
+ {id:'xouro',fx:'ouro',tex:'ouro',rp:150,name:TX('Ouro Derretido',"Molten Gold"),price:0,body:'#ffd24d',sh:'#8a6a10',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'plain'},
  // (1.120) 4 trajes animados novos
- {id:'xvagalumes',tex:'vagalumes',rp:110,name:TX('Noite de Vaga-lumes',"Firefly Night"),price:0,body:'#0e2a20',sh:'#0e1a20',acc:'#fff27a',pack:'#12203a',boot:'#0e1a20',pat:'plain'},
- {id:'xvitral',tex:'vitral',rp:120,name:TX('Vitral Cósmico',"Cosmic Stained Glass"),price:0,body:'#9a6bff',sh:'#1a1030',acc:'#ffd24d',pack:'#2a1a48',boot:'#1a1030',pat:'plain'},
- {id:'xametista',tex:'ametista',rp:140,name:TX('Cristal de Ametista',"Amethyst Crystal"),price:0,body:'#7a3ad9',sh:'#2a0e4a',acc:'#e6c8ff',pack:'#4a1a7a',boot:'#2a0e4a',pat:'plain'},
- {id:'xtempestade',tex:'tempestade',rp:160,name:TX('Tempestade Elétrica',"Electric Storm"),price:0,body:'#3a2470',sh:'#140a24',acc:'#7cf7ff',pack:'#1e1238',boot:'#140a24',pat:'plain'}
+ {id:'xvagalumes',fx:'vagalumes',tex:'vagalumes',rp:110,name:TX('Noite de Vaga-lumes',"Firefly Night"),price:0,body:'#0e2a20',sh:'#0e1a20',acc:'#fff27a',pack:'#12203a',boot:'#0e1a20',pat:'plain'},
+ {id:'xvitral',fx:'vitral',tex:'vitral',rp:120,name:TX('Vitral Cósmico',"Cosmic Stained Glass"),price:0,body:'#9a6bff',sh:'#1a1030',acc:'#ffd24d',pack:'#2a1a48',boot:'#1a1030',pat:'plain'},
+ {id:'xametista',fx:'ametista',tex:'ametista',rp:140,name:TX('Cristal de Ametista',"Amethyst Crystal"),price:0,body:'#7a3ad9',sh:'#2a0e4a',acc:'#e6c8ff',pack:'#4a1a7a',boot:'#2a0e4a',pat:'plain'},
+ {id:'xtempestade',fx:'tempestade',tex:'tempestade',rp:160,name:TX('Tempestade Elétrica',"Electric Storm"),price:0,body:'#3a2470',sh:'#140a24',acc:'#7cf7ff',pack:'#1e1238',boot:'#140a24',pat:'plain'}
 ];
 // texturas dos trajes (animados nos vermelhos; parados nos de faíscas, com still): dados dos pixels, para pintar o tecido do traje
 const SUIT_TEX={};
@@ -4961,7 +4994,7 @@ const HORN_DY={'aureola-solar':3.5};
 function hornDraw(HT,hx,hy,hr,t){const L=HORN[HT];if(!L)return;const q=Math.floor((t||0)*8)%4,im=L[q]||L[0];if(!im)return;const S=hr*1.55;drawSm(im,0,0,256,256,hx-S/2,hy-hr+3.2+(HORN_DY[HT]||0)-S,S,S,'HO')}
 const CAT_SETS={b:BREEDS,s:SUITS,h:HELMS,t:null,c:null};
 let owned=Object.assign({b:['orange'],s:['classic'],h:['bubble'],t:['jet','none'],c:['cyan']},store.get('owned',{})),look=Object.assign({b:'orange',s:'classic',h:'bubble',t:'jet',c:'cyan'},store.get('look',{}));
-const mkLook=l=>({b:BREEDS.find(q=>q.id===l.b)||BREEDS[0],s:SUITS.find(q=>q.id===l.s)||SUITS[0],h:(HELMS.find(q=>q.id===l.h)||HELMS[0]).id,t:l.t||'jet',c:l.c||'cyan'});
+const mkLook=l=>({b:(B=>(preTint(B),B))(BREEDS.find(q=>q.id===l.b)||BREEDS[0]),s:SUITS.find(q=>q.id===l.s)||SUITS[0],h:(HELMS.find(q=>q.id===l.h)||HELMS[0]).id,t:l.t||'jet',c:l.c||'cyan'});
 // 1.103: Eclipse e Frajola saíram da coleção (Cometa e Nebulosa no lugar). Só o Laranja Rajado vem liberado no início.
 // Quem tinha uma delas volta para o Laranja Rajado; quem comprou a Frajola recebe as 250 faíscas de volta (uma vez).
 safe(()=>{const ok=new Set(BREEDS.map(q=>q.id));let ch=false;
@@ -5159,7 +5192,28 @@ const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,
   'filhote':[127.5,121.5,.105],'curl':[127.5,114,.105],'rex':[128,121.5,.105],'manul':[127.5,101,.112],'lobinho':[128,122,.105],'caracal':[128,122,.105],
   'coruja':[128,122,.105],'axolote':[128,98,.112],'robo':[128,122.5,.105],'cervo':[128,122.5,.105]},HEADIMG={};
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
-function headDraw(B,hd,x,y){const im=B.head&&HEADIMG[B.head+hd];if(!im)return false;const f=HEAD_FIT[B.head],u=f[2];drawSm(im,0,0,256,256,x-f[0]*u,y-f[1]*u,256*u,256*u,'H');return true}
+// (1.121) cores novas dos rostos desenhados: pinta o pelo da imagem desenhada usando a máscara do pelo (feita uma vez e guardada).
+// A cor de cada pixel do pelo sai da claridade dele (suavizada 3x3, para não realçar a compressão), num degradê sombra → meio → luz.
+function furMask(h,suf){const k=h+'-'+suf;let m=FUR_MASK[k];if(!m){m=FUR_MASK[k]=new Image();m.src='kits/racas/mascara/'+k+'.png'}return m.complete&&m.naturalWidth?m:null}
+function preTint(B){if(B&&B.tint)for(const s of FUR_SUFS)furMask(B.head,s)}
+function tintImg(im,B,suf){
+  if(!B.tint)return im;if(!im)return null;const k=B.head+'|'+B.tint+'|'+suf;let c=TINTED.get(k);if(c)return c;
+  const mk=furMask(B.head,suf);if(!mk)return null;
+  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(mk,0,0,w,h);const M=x.getImageData(0,0,w,h).data;
+  x.clearRect(0,0,w,h);x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h),a=d.data,n=w*h,L=new Float32Array(n),S=new Float32Array(n);
+  for(let i=0;i<n;i++){const j=i*4;L[i]=(.3*a[j]+.59*a[j+1]+.11*a[j+2])/255}
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){let s=0,t=0;for(let dy=-1;dy<=1;dy++){const y2=yy+dy;if(y2<0||y2>=h)continue;for(let dx=-1;dx<=1;dx++){const x2=xx+dx;if(x2<0||x2>=w)continue;const g=(dx?1:2)*(dy?1:2);s+=L[y2*w+x2]*g;t+=g}}S[yy*w+xx]=s/t}
+  const P=FUR_PAL[B.tint].map(parseC),q=FUR_Q[B.head];
+  for(let i=0;i<n;i++){const m=M[i*4]/255;if(m<.004)continue;const j=i*4,v=S[i];let r,g,b;
+    if(v<q[0]){const k2=.55+.45*Math.max(0,v/Math.max(q[0],1e-3));r=P[0][0]*k2;g=P[0][1]*k2;b=P[0][2]*k2}
+    else if(v<q[1]){const t=(v-q[0])/(q[1]-q[0]);r=P[0][0]+(P[1][0]-P[0][0])*t;g=P[0][1]+(P[1][1]-P[0][1])*t;b=P[0][2]+(P[1][2]-P[0][2])*t}
+    else if(v<q[2]){const t=(v-q[1])/(q[2]-q[1]);r=P[1][0]+(P[2][0]-P[1][0])*t;g=P[1][1]+(P[2][1]-P[1][1])*t;b=P[1][2]+(P[2][2]-P[1][2])*t}
+    else{const u=Math.min(1,(v-q[2])/Math.max(1-q[2],1e-3))*.6;r=P[2][0]+(255-P[2][0])*u;g=P[2][1]+(255-P[2][1])*u;b=P[2][2]+(255-P[2][2])*u}
+    a[j]=cl8(a[j]*(1-m)+r*m);a[j+1]=cl8(a[j+1]*(1-m)+g*m);a[j+2]=cl8(a[j+2]*(1-m)+b*m)}
+  x.putImageData(d,0,0);TINTED.set(k,c);if(TINTED.size>120)TINTED.delete(TINTED.keys().next().value);return c}
+const tintReady=B=>!B.tint||(!!HEADIMG[B.head+'0']&&!!furMask(B.head,'cabeca-0'));
+function headDraw(B,hd,x,y){let im=B.head&&HEADIMG[B.head+hd];if(!im)return false;if(B.tint)im=tintImg(im,B,'cabeca-'+hd)||im;const f=HEAD_FIT[B.head],u=f[2];drawSm(im,0,0,256,256,x-f[0]*u,y-f[1]*u,256*u,256*u,'H');return true}
 // (1.106) desenho reduzido sem serrilhado: o atlas do gatinho tem 8 px por unidade e na tela o gatinho normal sai 4 a 6 vezes menor.
 // O drawImage reduz pegando só alguns pixels (bilinear), então linhas finas como a borda do capacete viravam serrilhado.
 // Agora cada sprite ganha versões já reduzidas pela metade, 1/4, 1/8 (cada uma feita da anterior), e o jogo desenha
@@ -5246,6 +5300,79 @@ function giroLayer(L,img,n){let c=L.c[n];if(c)return c;c=document.createElement(
   for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}
     if(o&&o.length>3){const p=i>>2;texPix(L,a,i,o,p%c.width-c.width/2,(p/c.width|0)-c.height/2);continue}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
   x.putImageData(d,0,0);L.c[n]=c;return c}
+// (1.121) "tchan" dos trajes de faíscas vermelhas: cada traje com fx ganha um efeito animado só no tecido.
+// A máscara do tecido de cada quadro (s0..s12 e a virada g1, g2) é feita uma vez, em 1/4 do tamanho, e guardada.
+// A cada quadro o efeito é pintado numa tela pequena (no máximo 128x128), recortado pela máscara e colado por cima do traje.
+// Custo por quadro: uma tela pequena limpa, 1 a 10 formas simples e 2 cópias de imagem. Na partida, no máximo 1 máscara nova por quadro.
+// Nada pisca rápido: os efeitos mais rápidos levam 2 a 3 segundos por ciclo e o clarão da tempestade é fraco e suave.
+const FX_Q=4,FXM=new Map(),FXC=document.createElement('canvas');FXC.width=FXC.height=130;const FXX=FXC.getContext('2d');let FX_BUDGET=1e9;
+function fabricMask(U,L,n,src,sx,sy,sw,sh,ax,ay){
+  const k=U.id+':'+n;let m=FXM.get(k);if(m)return m;if(!src||!L.tex||FX_BUDGET<=0)return null;FX_BUDGET--;
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,sx,sy,sw,sh,0,0,sw,sh);
+  const d=x.getImageData(0,0,sw,sh),a=d.data,M=L.memo,fn=L.fn;
+  for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const q=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(q);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(q,o)}
+    if(o&&o.length>3)a[i]=a[i+1]=a[i+2]=255;else a[i+3]=0}
+  x.putImageData(d,0,0);
+  const w=Math.ceil(sw/FX_Q),h=Math.ceil(sh/FX_Q),mc=document.createElement('canvas');mc.width=w;mc.height=h;
+  const mx=mc.getContext('2d');mx.imageSmoothingEnabled=true;mx.imageSmoothingQuality='high';mx.drawImage(c,0,0,sw,sh,0,0,sw/FX_Q,sh/FX_Q);
+  m={c:mc,w,h,ax:ax/FX_Q,ay:ay/FX_Q};FXM.set(k,m);return m}
+// pinta o efeito do traje U por cima do quadro: (dx, dy) = canto do quadro na tela, em unidades do gatinho (1 unidade = 8 px do atlas)
+function suitFx(U,m,dx,dy,t){
+  const F=SUIT_FX[U.fx];if(!F||!m)return;const x=FXX,u=8/FX_Q;
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,m.w+1,m.h+1);
+  x.setTransform(u,0,0,u,m.ax,m.ay);let mode;try{mode=F(x,t||0)}catch(e){}
+  // recorta pelo tecido: só fica o efeito onde a máscara tem tecido
+  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(m.c,0,0);x.globalCompositeOperation='source-over';
+  const g=ctx.globalCompositeOperation;ctx.globalCompositeOperation=mode||'lighter';ctx.drawImage(FXC,0,0,m.w,m.h,dx,dy,m.w/u,m.h/u);ctx.globalCompositeOperation=g}
+function suitFxSpr(U,L,n,x,y,t){if(!U.fx)return;const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px,m=fabricMask(U,L,n,catAtlas,r[0],r[1],r[2],r[3],r[4],r[5]);if(m)suitFx(U,m,x-r[4]*k,y-r[5]*k,t)}
+// efeitos: coordenadas em unidades do gatinho a partir do ponto de apoio do quadro (o corpo fica mais ou menos entre x -20..12 e y -8..20)
+const fxGlow=(x,px,py,r,c,a)=>{if(a<=.01)return;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,c(a));g.addColorStop(1,c(0));x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)};
+// bolinha de luz pronta por cor (feita uma vez): mais barata que um degradê novo a cada quadro
+const FXDOT={};function fxDot(x,rgb,px,py,r,a){if(a<=.01)return;let d=FXDOT[rgb];if(!d){d=FXDOT[rgb]=document.createElement('canvas');d.width=d.height=24;const q=d.getContext('2d'),g=q.createRadialGradient(12,12,0,12,12,12);g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(.45,'rgba('+rgb+',.5)');g.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=g;q.fillRect(0,0,24,24)}
+  x.globalAlpha=a>1?1:a;x.drawImage(d,px-r,py-r,r*2,r*2);x.globalAlpha=1}
+const fxBand=(x,cx,cy,ax,ay,w,stops)=>{const g=x.createLinearGradient(cx-ax*w,cy-ay*w,cx+ax*w,cy+ay*w);for(const s of stops)g.addColorStop(s[0],s[1]);x.fillStyle=g;x.fillRect(-40,-40,80,80)};
+const fxStar=(x,px,py,s,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(px,py-s);x.lineTo(px+s*.22,py-s*.22);x.lineTo(px+s,py);x.lineTo(px+s*.22,py+s*.22);x.lineTo(px,py+s);x.lineTo(px-s*.22,py+s*.22);x.lineTo(px-s,py);x.lineTo(px-s*.22,py-s*.22);x.closePath();x.fill()};
+const FX_PTS=[[-14,2],[-9,9],[-5,-1],[-2,13],[1,5],[4,-3],[6,10],[-8,16],[-17,8],[9,3],[-12,-4],[-3,6]];
+const SUIT_FX={
+  // cores que mudam devagar (verde → roxo → ciano) e uma faixa de luz subindo
+  aurora(x,t){const h=200+60*Math.sin(t*.8),hs=a=>'hsla('+h.toFixed(0)+',95%,62%,'+a.toFixed(3)+')';
+    x.fillStyle=hs(.16+.06*Math.sin(t*1.6));x.fillRect(-40,-40,80,80);
+    const y=22-((t*9)%46),h2=(h+60)%360;fxBand(x,0,y,0,1,7,[[0,'hsla('+h2.toFixed(0)+',95%,65%,0)'],[.5,'hsla('+h2.toFixed(0)+',95%,70%,.42)'],[1,'hsla('+h2.toFixed(0)+',95%,65%,0)']])},
+  // luzinhas rosa e ciano piscando devagar nos circuitos, e um pulso de energia que atravessa
+  circuito(x,t){for(let i=0;i<FX_PTS.length;i++){const p=FX_PTS[i],s=Math.sin(t*2.1+i*1.73),a=Math.max(0,(s-.35)/.65);
+      fxDot(x,i%2?'61,240,255':'255,79,216',p[0],p[1],3.4,a)}
+    const q=(t%2.6)/2.6,cx=-28+56*q;fxBand(x,cx,0,1,0,3,[[0,'rgba(61,240,255,0)'],[.5,'rgba(160,250,255,.35)'],[1,'rgba(61,240,255,0)']])},
+  // reflexo de água ondulando
+  oceano(x,t){x.strokeStyle='rgba(170,245,255,.36)';x.lineWidth=1.3;x.lineCap='round';
+    for(let k=0;k<4;k++){const y0=-10+k*8+((t*2.2)%8);x.beginPath();for(let px=-30;px<=22;px+=2){const py=y0+1.4*Math.sin(px*.38+t*2.6+k*1.9);px===-30?x.moveTo(px,py):x.lineTo(px,py)}x.stroke()}
+    x.fillStyle='rgba(124,247,255,'+(.07+.05*Math.sin(t*1.3)).toFixed(3)+')';x.fillRect(-40,-40,80,80)},
+  // brasa respirando: o laranja pulsa forte e fraco
+  lava(x,t){const b=.5+.5*Math.sin(t*2.4);x.fillStyle='rgba(255,110,30,'+(.1+.26*b).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    fxGlow(x,-5+3*Math.sin(t*.7),6,16,a=>'rgba(255,200,80,'+a.toFixed(3)+')',.22*b)},
+  // nebulosa girando entre rosa e azul, com estrelinhas cintilando
+  nebulosa(x,t){const h=270+45*Math.sin(t*1.05);
+    fxGlow(x,-5+9*Math.cos(t*1.2),5+7*Math.sin(t*1.2),15,a=>'hsla('+h.toFixed(0)+',95%,65%,'+a.toFixed(3)+')',.38);
+    fxGlow(x,-5-9*Math.cos(t*1.2),5-7*Math.sin(t*1.2),12,a=>'hsla('+((h+90)%360).toFixed(0)+',95%,65%,'+a.toFixed(3)+')',.28);
+    for(let i=0;i<5;i++){const p=FX_PTS[i*2+1],a=Math.max(0,Math.sin(t*1.7+i*2.1))**6;if(a>.05)fxStar(x,p[0],p[1],2.2*a+.4,'rgba(255,255,255,'+(a*.9).toFixed(3)+')')}},
+  // brilho de ouro que passa na diagonal a cada 2,4 s
+  ouro(x,t){const q=(t%2.4)/1.2;x.fillStyle='rgba(255,230,140,'+(.06+.04*Math.sin(t*2)).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    if(q<1){const cx=-30+58*q;fxBand(x,cx,4,.85,.53,5,[[0,'rgba(255,250,220,0)'],[.5,'rgba(255,252,230,.8)'],[1,'rgba(255,250,220,0)']]);
+      if(q>.75){const a=Math.sin(Math.PI*(q-.75)/.25);fxStar(x,6,-2,3.2*a,'rgba(255,255,255,'+(.9*a).toFixed(3)+')')}}},
+  // vaga-lumes acendendo e apagando devagar
+  vagalumes(x,t){for(let i=0;i<FX_PTS.length;i++){const p=FX_PTS[i],a=Math.max(0,Math.sin(t*1.15+i*2.35))**3;
+    fxDot(x,'255,242,122',p[0]+1.4*Math.sin(t*.6+i),p[1]+1.1*Math.cos(t*.5+i*1.3),3,a)}},
+  // luz colorida atravessando o vitral
+  vitral(x,t){const q=(t%3.2)/3.2,cx=30-60*q;fxBand(x,cx,4,-.7,.71,10,[[0,'rgba(255,120,200,0)'],[.25,'rgba(255,120,200,.32)'],[.5,'rgba(255,245,160,.45)'],[.75,'rgba(120,220,255,.32)'],[1,'rgba(120,220,255,0)']]);
+    x.fillStyle='rgba(255,255,255,'+(.04+.04*Math.sin(t*1.4)).toFixed(3)+')';x.fillRect(-40,-40,80,80)},
+  // faíscas de cristal nas facetas
+  ametista(x,t){x.fillStyle='rgba(230,200,255,'+(.08+.06*Math.sin(t*1.5)).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    for(let i=0;i<7;i++){const p=FX_PTS[(i*5)%FX_PTS.length],s=(t*.62+i*.37)%1;if(s<.28){const a=Math.sin(Math.PI*s/.28);
+      fxDot(x,'210,170,255',p[0],p[1],3.4,.5*a);fxStar(x,p[0],p[1],3*a,'rgba(255,255,255,'+(.95*a).toFixed(3)+')')}}},
+  // clarão suave de relâmpago a cada 3,4 s (sobe em 0,1 s e some em 0,5 s; fraco, sem flash forte) e brilho elétrico fraco
+  tempestade(x,t){const q=t%3.4,f=q<.1?q/.1:q<.6?1-(q-.1)/.5:0;
+    x.fillStyle='rgba(124,247,255,'+(.07+.05*Math.sin(t*3)+.3*f).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    if(f>0)fxGlow(x,-6,0,14,a=>'rgba(230,250,255,'+a.toFixed(3)+')',.3*f)}
+};
 function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   const k=o.giro,bi=GIRO['corpo'+k],hi=GIRO['cabeca'+k];if(!bi||!hi)return false;
   {const r=CAT_ATLAS.r['s6'],foot=4.4+(r[3]-r[5])/CAT_ATLAS.px,K=.72;ctx.translate(0,9.3-K*foot);ctx.scale(K,K)}
@@ -5255,7 +5382,8 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
     if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}}
   if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill()}
   drawSm(giroLayer(sl,bi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
-  const bh=B.head&&GIRO[B.head+k];
+  if(U.fx){const m=fabricMask(U,sl,'g'+k,bi,0,0,bi.width,bi.height,bi.width/2,bi.height/2);if(m)suitFx(U,m,-bi.width/16,-bi.height/16,t)}
+  let bh=B.head&&GIRO[B.head+k];if(bh&&B.tint)bh=tintImg(bh,B,'giro-'+k)||bh;
   if(bh){const f=HEAD_FIT[B.head],u=f[2];drawSm(bh,0,0,256,256,1.5+D[0]-f[0]*u,-4.7+D[1]-f[1]*u,256*u,256*u,'GH')}
   else drawSm(giroLayer(hl,hi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
   if(isBubble(HT)){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}hornDraw(HT,hx,hy,hr,t)}
@@ -5288,6 +5416,7 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-9,11.6);ctx.bezierCurveTo(-14,12.6,-19.6-up,8+w*.4,-20-up,1+w+up*1.5);ctx.stroke()}
   if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy+hbob-bob);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy+hbob-bob,hr,0,Math.PI*2);ctx.fill()}
   catSpr(sl,'s'+f,1,4.4+(f===12?1.5:0));
+  suitFxSpr(U,sl,'s'+f,1,4.4+(f===12?1.5:0),t);
   ctx.save();ctx.translate(hx,hy+hbob-bob);ctx.rotate(hrot);ctx.translate(-hx,-hy);
   if(!headDraw(B,hd,hx+.5,hy+.3))catSpr(hl,'h'+hd,hx+.5,hy+.3);
   if(isBubble(HT)){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}hornDraw(HT,hx,hy,hr,t)}
@@ -5435,6 +5564,8 @@ function trailPreview(id,cid,tm){
 CAT_SETS.t=TRAILS;CAT_SETS.c=TCOLORS;
 // (1.110) visuais (raças, roupas, capacetes, rastros e cores) 3 vezes mais caros: de ~18 mil para ~54 mil faíscas no total. Para mudar, edite COS_MUL.
 const COS_MUL=3;for(const k in CAT_SETS)for(const it of CAT_SETS[k])if(it.price)it.price=Math.round(it.price*COS_MUL);
+// (1.121) raças: preço por rosto e por cor (decisão dele), no lugar do preço x3 de antes
+for(const B of BREEDS){if(B.rp||B.cond||!B.face)continue;B.price=B.id==='orange'?0:B.face==='classico'||B.tint?COR_PRICE:FACE_PRICE}
 /* ---------- fundos espaciais ---------- */
 function moonD(x,y,r,c1,c2){const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 /* (1.102) peças desenhadas dos 12 mundos originais (pacote Mundos originais, kits/originais). Cada fundo tenta a versão
@@ -7745,7 +7876,7 @@ function frame(now){
   if(window.SK_INTRO===2){last=now;requestAnimationFrame(frame);return}
   if(S.quality!=='high'){if(now<nextF-4){requestAnimationFrame(frame);return}nextF=now-nextF>FRAME_MS?now+FRAME_MS:nextF+FRAME_MS}
   if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
-  FIT_BUDGET=state==='play'?2:1e9;BG_FIT=state==='play'?3:1e9;
+  FIT_BUDGET=state==='play'?2:1e9;FX_BUDGET=state==='play'?1:1e9;BG_FIT=state==='play'?3:1e9;
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
   // app Android: tela deitada só durante a partida (e depois de girar o celular ao pedir para começar); nos menus segue o sensor
   {const ow=(state!=='menu'&&state!=='dead')||sideOK()||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
@@ -7956,57 +8087,82 @@ $('tClose').addEventListener('click',closeTree);
 document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>b.addEventListener('click',openTree));
 safe(updSpk,'faíscas');
 /* ---------- tela de coleção ---------- */
-let cTab='b',cSel=null,cAnim=0;
+let cTab='b',cSel=null,cAnim=0,cFace=null;
 const powerLv=()=>SK.reduce((a,k)=>a+lv(k.id),0);
 function condMet(it){if(!it.cond)return true;const [k,n]=it.cond;if(k==='world')return store.get('bestWorld',0)>=n-1;if(k==='power')return powerLv()>=n;return false}
 const condText=it=>it.cond[0]==='world'?TX('Chegue ao mundo ',"Reach world ")+it.cond[1]+' ('+BIOMES[it.cond[1]-1].name+')':TX('Alcance nível de poder ',"Reach power level ")+it.cond[1];
-function drawOn(canvas,lk,t,sc,bgc,wt){
+function drawOn(canvas,lk,t,sc,bgc,wt,por){
   const main=ctx;ctx=canvas.getContext('2d');const w=canvas.width,h=canvas.height;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
   if(bgc){const g=ctx.createRadialGradient(w/2,h*.45,0,w/2,h*.5,w*.7);g.addColorStop(0,'#2a3170');g.addColorStop(1,'#0b0d1a');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<30;i++)ctx.fillRect(h01(i+3)*w,h01(i+9)*h*.8,1.5,1.5);ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(wt?w*.72:w/2+sc*2,h*.56+14*sc,19*sc,4*sc,0,0,Math.PI*2);ctx.fill()}
-  ctx.setTransform(sc,0,0,sc,wt?w*.72:w/2+sc*2,h*.56);
+  // por: retrato (cabeça no centro do quadro), usado nas miniaturas das raças
+  if(por)ctx.setTransform(sc,0,0,sc,w/2-.72*sc,h*.44+12.7*sc);else ctx.setTransform(sc,0,0,sc,wt?w*.72:w/2+sc*2,h*.56);
   if(wt)try{trailPreview(lk.t,lk.c,t)}catch(e){}
   try{drawCat(0,0,{sy:1,t,grounded:true,idle:wt?0:1,mood:Math.sin(t*.7)>.93?'blink':'normal',flame:0,look:lk})}catch(e){}
   ctx=main;
 }
-function itemState(set,it){if(owned[set].includes(it.id))return look[set]===it.id?'eq':'own';if(it.cond)return condMet(it)?'claim':'lock';if(it.rp)return redBal()>=it.rp?'canr':'poorr';return totalSparks>=it.price?'can':'poor'}
+// (1.121) cor extra de um rosto só depois de ter o rosto (qualquer cor dele); o rosto clássico já vem com o Laranja Rajado
+const faceOwned=f=>f==='classico'||owned.b.some(id=>faceOf(id)===f);
+function itemState(set,it){if(owned[set].includes(it.id))return look[set]===it.id?'eq':'own';if(it.cond)return condMet(it)?'claim':'lock';if(it.rp)return redBal()>=it.rp?'canr':'poorr';if(set==='b'&&it.face&&!faceOwned(it.face)&&it.id!==it.face)return 'needface';return totalSparks>=it.price?'can':'poor'}
 // itens exclusivos (faíscas vermelhas) só aparecem onde dá para comprar, ou para quem já tem / tem vermelhas
 const collVis=(set,it)=>!it.rp||shopView()||owned[set].includes(it.id)||redBal()>0;
 const collSet=()=>CAT_SETS[cTab].filter(it=>collVis(cTab,it));
 // (1.103) miniaturas da Coleção guardadas prontas: cada combinação é desenhada uma vez só, depois é só copiada.
 const THUMB=new Map();
-function thumbOn(cv,l){const wt=cTab==='t'||cTab==='c',L=mkLook(l),k=cTab+'|'+L.b.id+'|'+L.s.id+'|'+L.h+'|'+L.t+'|'+L.c;let th=THUMB.get(k);
-  if(!th){th=document.createElement('canvas');th.width=cv.width;th.height=cv.height;drawOn(th,L,.4,wt?.95:1.45,false,wt);
-    if(catAtlas&&(!L.b.head||HEADIMG[L.b.head+'0'])){THUMB.set(k,th);if(THUMB.size>240)THUMB.delete(THUMB.keys().next().value)}}
+function thumbOn(cv,l){const wt=cTab==='t'||cTab==='c',por=cTab==='b',L=mkLook(l),k=cTab+'|'+L.b.id+'|'+L.s.id+'|'+L.h+'|'+L.t+'|'+L.c;let th=THUMB.get(k);
+  if(!th){th=document.createElement('canvas');th.width=cv.width;th.height=cv.height;drawOn(th,L,.4,por?2.9:wt?.95:1.45,false,wt,por);
+    // (1.121) raças em retrato; cor nova só entra no cache depois que a máscara carregou (até lá, redesenha a Coleção logo depois)
+    if(catAtlas&&(!L.b.head||HEADIMG[L.b.head+'0'])&&tintReady(L.b)){THUMB.set(k,th);if(THUMB.size>240)THUMB.delete(THUMB.keys().next().value)}
+    else if(!thumbOn.t)thumbOn.t=setTimeout(()=>{thumbOn.t=0;if(!ui.coll.classList.contains('hidden'))renderColl()},300)}
   cv.getContext('2d').drawImage(th,0,0)}
+// (1.121) aba Raças: cards por rosto + "Gatinhos especiais" (faíscas vermelhas); abrindo um rosto, as cores dele
+function citemHtml(it,label){const st=itemState(cTab,it);const tag=st==='eq'?TX('Equipado',"Equipped"):st==='own'?TX('Seu',"Your"):st==='claim'?TX('Liberado!',"Unlocked!"):st==='lock'?TX('Bloqueado',"Locked"):st==='needface'?'🔒 ✦ '+it.price:it.rp?'<span class="rd"><i class="rdi"></i> '+it.rp+'</span>':'✦ '+it.price;return'<button class="citem '+st+(it.rp?' ex':'')+(cSel===it.id?' sel':'')+'" data-id="'+it.id+'">'+(it.rp?'<i class="exb">'+TX('EXCLUSIVO','EXCLUSIVE')+'</i>':'')+'<canvas width="88" height="88"></canvas><span class="cn">'+label+'</span><span class="ct">'+tag+'</span></button>'}
+function breedGridHtml(){
+  if(cFace){const F=FACES.find(q=>q.id===cFace),cs=BREEDS.filter(B=>B.face===cFace&&collVis('b',B));
+    return '<button class="cback"><span>← '+TX('Rostos','Faces')+'</span><b>'+F.name+'</b><small>'+TX('escolha a cor','pick a color')+'</small></button>'+cs.map(it=>citemHtml(it,it.cname)).join('')}
+  const fc=FACES.map(F=>{const cs=BREEDS.filter(B=>B.face===F.id&&collVis('b',B)),own=cs.filter(B=>owned.b.includes(B.id)),eq=cs.find(B=>B.id===look.b),
+      o=cs.find(B=>B.id===F.orig),show=eq||own[0]||o,st=eq?'eq':own.length?'own':o.cond?'lock':totalSparks>=o.price?'can':'poor';
+    const tag=eq?TX('Equipado','Equipped'):own.length?own.length+'/'+cs.length+TX(' cores',' colors'):'✦ '+o.price;
+    return '<button class="citem cface '+st+(cSel===F.id?' sel':'')+'" data-face="'+F.id+'" data-id="'+show.id+'"><canvas width="88" height="88"></canvas><span class="cn">'+F.name+'</span><span class="ct">'+tag+'</span></button>'}).join('');
+  const sp=BREEDS.filter(B=>B.rp&&collVis('b',B));
+  return fc+(sp.length?'<div class="csec">'+TX('Gatinhos especiais','Special kittens')+'</div>'+sp.map(it=>citemHtml(it,it.name)).join(''):'')}
 function renderColl(){
   $('cBal').textContent=totalSparks;updRed();
   const vis=k=>CAT_SETS[k].filter(it=>collVis(k,it)),tot=vis('b').length+vis('s').length+vis('h').length,ow=owned.b.length+owned.s.length+owned.h.length;$('cCount').textContent=ow+'/'+tot+TX(' itens'," items");
   document.querySelectorAll('.ctabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===cTab));
   const set=collSet();
-  $('cGrid').innerHTML=set.map(it=>{const st=itemState(cTab,it);const tag=st==='eq'?TX('Equipado',"Equipped"):st==='own'?TX('Seu',"Your"):st==='claim'?TX('Liberado!',"Unlocked!"):st==='lock'?TX('Bloqueado',"Locked"):it.rp?'<span class="rd"><i class="rdi"></i> '+it.rp+'</span>':'✦ '+it.price;return'<button class="citem '+st+(it.rp?' ex':'')+(cSel===it.id?' sel':'')+'" data-id="'+it.id+'">'+(it.rp?'<i class="exb">'+TX('EXCLUSIVO','EXCLUSIVE')+'</i>':'')+'<canvas width="88" height="88"></canvas><span class="cn">'+it.name+'</span><span class="ct">'+tag+'</span></button>'}).join('');
+  $('cGrid').innerHTML=cTab==='b'?breedGridHtml():set.map(it=>citemHtml(it,it.name)).join('');
   $('cGrid').querySelectorAll('.citem').forEach(b=>{const lk=Object.assign({},look,{[cTab]:b.dataset.id});if(cTab==='c'&&(lk.t==='none'||MULTI_TRAIL.has(lk.t)))lk.t='ribbon';thumbOn(b.querySelector('canvas'),lk)});
   renderCInfo();
 }
 function renderCInfo(){
   const set=CAT_SETS[cTab],it=set.find(q=>q.id===cSel);
-  if(!it){$('cInfo').innerHTML=TX('<span class="muted">Toque num item para experimentar. Itens bloqueados são liberados por conquistas.</span>',"<span class=\"muted\">Tap an item to try it on. Locked items are unlocked by achievements.</span>");return}
+  if(!it){$('cInfo').innerHTML=TX('<span class="muted">Toque num item para ver a prévia e aperte Equipar para usar. Itens bloqueados são liberados por conquistas.</span>',"<span class=\"muted\">Tap an item to preview it, then press Equip to use it. Locked items are unlocked by achievements.</span>");return}
   const st=itemState(cTab,it);let btn;
   if(st==='eq')btn=TX('<button class="buy" disabled>Equipado</button>',"<button class=\"buy\" disabled>Equipped</button>");
   else if(st==='own'||st==='claim')btn='<button class="buy" id="cAct">'+(st==='claim'?TX('Liberar e equipar',"Unlock and equip"):TX('Equipar',"Equip"))+'</button>';
   else if(st==='lock')btn=TX('<button class="buy" disabled>Bloqueado</button>',"<button class=\"buy\" disabled>Locked</button>");
+  else if(st==='needface')btn=TX('<button class="buy" disabled>Compre o rosto primeiro</button>',"<button class=\"buy\" disabled>Buy the face first</button>");
+  else if(cTab==='b'&&it.face&&it.id===it.face)btn='<button class="buy" id="cAct"'+(st==='poor'?' disabled':'')+TX('>Comprar rosto · ✦ ',">Buy face · ✦ ")+it.price+'</button>';
   else if(st==='canr')btn='<button class="buy redbuy" id="cAct">'+TX('Comprar · ✦ ',"Buy · ✦ ")+it.rp+TX(' vermelhas',' red')+'</button>';
   else if(st==='poorr')btn=shopOn()?'<button class="buy redbuy" id="cRed">'+TX('Ver faíscas vermelhas',"Get red sparks")+'</button>':'<button class="buy redbuy" disabled>✦ '+it.rp+TX(' vermelhas',' red')+'</button>';
   else btn='<button class="buy" id="cAct"'+(st==='poor'?' disabled':'')+TX('>Comprar · ✦ ',">Buy · ✦ ")+it.price+'</button>';
-  $('cInfo').innerHTML='<div class="ti-text"><b>'+it.name+'</b> <small>'+({b:TX('raça',"breed"),s:'traje',h:'capacete',t:'rastro',c:TX('cor do rastro',"trail color")})[cTab]+(cTab==='t'&&MULTI_TRAIL.has(it.id)?TX(' · cores próprias'," · own colors"):'')+'</small><div class="muted">'+(it.cond?(st==='lock'?TX('Como liberar: ',"How to unlock: ")+condText(it):TX('Prêmio de conquista: ',"Achievement reward: ")+condText(it)):it.rp&&(st==='canr'||st==='poorr')?TX('Exclusivo das faíscas vermelhas: só muda o visual. ',"Red-spark exclusive: it only changes the look. ")+(st==='poorr'?TX('Faltam ✦ ',"Need ✦ ")+(it.rp-redBal())+TX(' vermelhas.',' red.'):''):st==='poor'?TX('Faltam ✦ ',"Need ✦ ")+(it.price-totalSparks)+'.':TX('Toque em equipar para usar nas corridas.',"Tap equip to use it in your runs."))+'</div></div>'+btn;
+  $('cInfo').innerHTML='<div class="ti-text"><b>'+it.name+'</b> <small>'+({b:TX('raça',"breed"),s:'traje',h:'capacete',t:'rastro',c:TX('cor do rastro',"trail color")})[cTab]+(cTab==='t'&&MULTI_TRAIL.has(it.id)?TX(' · cores próprias'," · own colors"):'')+'</small><div class="muted">'+(it.cond?(st==='lock'?TX('Como liberar: ',"How to unlock: ")+condText(it):TX('Prêmio de conquista: ',"Achievement reward: ")+condText(it)):it.rp&&(st==='canr'||st==='poorr')?TX('Exclusivo das faíscas vermelhas: só muda o visual. ',"Red-spark exclusive: it only changes the look. ")+(st==='poorr'?TX('Faltam ✦ ',"Need ✦ ")+(it.rp-redBal())+TX(' vermelhas.',' red.'):''):st==='needface'?TX('Compre o rosto ',"Buy the ")+(FACES.find(q=>q.id===it.face)||{}).name+TX(' (cor original) para liberar as outras cores. Cada cor custa ✦ '," face (original color) to unlock its other colors. Each color costs ✦ ")+it.price+'.':cTab==='b'&&it.face&&it.id===it.face&&(st==='can'||st==='poor')?TX('Comprar o rosto dá esta cor e libera as outras cores dele.',"Buying the face gives this color and unlocks its other colors.")+(st==='poor'?TX(' Faltam ✦ '," Need ✦ ")+(it.price-totalSparks)+'.':''):st==='poor'?TX('Faltam ✦ ',"Need ✦ ")+(it.price-totalSparks)+'.':TX('Toque em equipar para usar nas corridas.',"Tap equip to use it in your runs."))+'</div></div>'+btn;
 }
 function prevLook(){const set=CAT_SETS[cTab],l=Object.assign({},look,cSel&&set.find(q=>q.id===cSel)?{[cTab]:cSel}:{});if(cTab==='c'&&(l.t==='none'||MULTI_TRAIL.has(l.t)))l.t='ribbon';return mkLook(l)}
 function collLoop(){if(ui.coll.classList.contains('hidden'))return;const t=performance.now()/1000;const pl=prevLook();drawOn($('cPrev'),pl,t,2.5,true,true);const nm=pl.b.name+' · '+pl.s.name+' · '+HELMS.find(q=>q.id===pl.h).name+' · '+TRAILS.find(q=>q.id===pl.t).name+' '+TCOLORS.find(q=>q.id===pl.c).name.toLowerCase();if(collLoop.nm!==nm){collLoop.nm=nm;$('cName').textContent=nm}cAnim=requestAnimationFrame(collLoop)}
-function openColl(){audio();cSel=null;ui.coll.classList.remove('hidden');renderColl();cancelAnimationFrame(cAnim);collLoop()}
+function openColl(){audio();cSel=null;cFace=null;ui.coll.classList.remove('hidden');renderColl();cancelAnimationFrame(cAnim);collLoop()}
 function closeColl(){ui.coll.classList.add('hidden');cancelAnimationFrame(cAnim);updSpk()}
 $('cClose').addEventListener('click',closeColl);
-document.querySelector('.ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cTab=b.dataset.tab;cSel=null;renderColl()});
-$('cGrid').addEventListener('click',e=>{const b=e.target.closest('.citem');if(!b)return;cSel=b.dataset.id;const st=itemState(cTab,CAT_SETS[cTab].find(q=>q.id===cSel));if(st==='own'){look[cTab]=cSel;store.set('look',look);LOOK=mkLook(look)}tone(700,.05,'triangle',.05);renderColl()});
+document.querySelector('.ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cTab=b.dataset.tab;cSel=null;cFace=null;renderColl()});
+// (1.121) tocar num item só seleciona e mostra a prévia; o visual só muda quando o jogador aperta Equipar (antes, item próprio já equipava no toque)
+$('cGrid').addEventListener('click',e=>{
+  if(e.target.closest('.cback')){const f=cFace;cFace=null;cSel=null;tone(500,.05,'triangle',.05);renderColl();const c=$('cGrid').querySelector('[data-face="'+f+'"]');if(c)c.scrollIntoView({block:'nearest'});return}
+  const b=e.target.closest('.citem');if(!b)return;
+  // (1.121) card de rosto: abre as cores dele, já mostrando a cor equipada (ou a original)
+  if(b.dataset.face){const F=FACES.find(q=>q.id===b.dataset.face);cFace=F.id;const eq=BREEDS.find(B=>B.id===look.b&&B.face===F.id);cSel=eq?eq.id:F.orig;
+    for(const B of BREEDS)if(B.face===F.id)preTint(B);tone(700,.05,'triangle',.05);renderColl();$('cGrid').scrollTop=0;return}
+  cSel=b.dataset.id;tone(700,.05,'triangle',.05);renderColl()});
 $('cInfo').addEventListener('click',e=>{
   if(e.target.closest('#cRed')){openShop();return}
   if(!e.target.closest('#cAct'))return;const it=CAT_SETS[cTab].find(q=>q.id===cSel),st=itemState(cTab,it);
