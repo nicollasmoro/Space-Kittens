@@ -5402,15 +5402,40 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   if(k===1){const w=Math.sin(t*5-1)*2.5,tl=()=>{ctx.beginPath();ctx.moveTo(-6,10);ctx.bezierCurveTo(-13,12,-24,7+w*.4,-24,-2+w+4.5)};
     const tc=B.pat==='points'?B.p:B.base,tw=B.tailw?B.tailw*.85:4.4;ctx.lineCap='round';ctx.strokeStyle='#1c0f22';ctx.lineWidth=tw+2.2;tl();ctx.stroke();ctx.strokeStyle=tc;ctx.lineWidth=tw;tl();ctx.stroke();
     if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}}
-  if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill()}
+  helmBack(HT,GOLA_GIRO[k],hr);
   drawSm(giroLayer(sl,bi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
   if(U.fx){const m=fabricMask(U,sl,'g'+k,bi,0,0,bi.width,bi.height,bi.width/2,bi.height/2);if(m)suitFx(U,m,-bi.width/16,-bi.height/16,t)}
   let bh=B.head&&GIRO[B.head+k];if(bh&&B.tint)bh=tintImg(bh,B,'giro-'+k)||bh;
   if(bh){const f=HEAD_FIT[B.head],u=f[2];drawSm(bh,0,0,256,256,1.5+D[0]-f[0]*u,-4.7+D[1]-f[1]*u,256*u,256*u,'GH')}
   else drawSm(giroLayer(hl,hi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
-  if(isBubble(HT)){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}hornDraw(HT,hx,hy,hr,t)}
-  else helmFront(hx,hy,hr,HT,U,OL,o,t);
+  helmFrontAt(HT,GOLA_GIRO[k],hr,U,OL,o,t);
   return true}
+// (capacete preso) a base do capacete encaixa na gola da roupa espacial e anda junto com o corpo.
+// Antes o vidro ia até uns 4 pontos abaixo da gola (a base laranja ficava solta em cima do peito) e balançava com a cabeça.
+// Agora o capacete é posto a partir da gola: a gola de cada pose tem centro (x, y), inclinação (r) e meia largura/altura da boca (a, b).
+// O capacete fica 8% menor (HELM_S) e o centro dele fica longe da gola o bastante para a largura do vidro na gola ser a largura da gola;
+// tudo que passaria da gola para fora do corpo é cortado (golaClip). O capacete segue o corpo, não a cabeça
+// (a cabeça continua balançando por dentro do vidro). Na virada da gravidade a gola está inclinada e o capacete gira junto.
+// Os capacetes desenhados por código (retrô, visor, orelhudo...) fazem o mesmo, medindo pelo aro de fora (HELM_OUT = raio do aro).
+const HELM_S=.92,HELM_SP=.92,HELM_OUT={retro:15,ears:13.5,visor:14.4,diving:14.4,cyber:14.1,wizard:13.5,crown:13.6},
+  GOLA={x:1,y:4.4,r:0,a:7.7,b:3},GOLA12={x:1,y:5.9,r:0,a:5.8,b:2.6},
+  // virada: quadro 1 (45°) e quadro 2 (90°), medidas nas imagens kits/giro/giro-N-corpo.webp
+  GOLA_GIRO=[null,{x:1.2,y:5,r:.26,a:7.4,b:3},{x:-.7,y:6.8,r:Math.PI/2,a:8.4,b:1.6,hr:.5}];
+// hr = quanto giram os enfeites e os capacetes desenhados por código (se não tiver, giram o mesmo que a gola). No quadro de 90° a
+// cabeça desenhada continua quase em pé, então eles giram só ~30° (o enfeite de cima não fica deitado de lado). A bolha desenhada
+// gira com a gola, porque a base dela fica embaixo da imagem e precisa ficar escondida dentro da gola.
+function golaClip(g){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);ctx.beginPath();ctx.rect(-60,-80,120,80);ctx.ellipse(0,0,g.a,g.b,0,0,Math.PI*2);ctx.restore();ctx.clip()}
+// leva o desenho para o centro do capacete encaixado na gola g; depois disso o capacete é desenhado em (0, 0)
+function helmAt(HT,g){const B=isBubble(HT),S=B?HELM_S:HELM_SP,R=(B?15.9:HELM_OUT[HT]||13.5)*S,d=Math.sqrt(Math.max(0,R*R-g.a*g.a));
+  ctx.translate(g.x+Math.sin(g.r)*d,g.y-Math.cos(g.r)*d);ctx.rotate(B||g.hr==null?g.r:g.hr);ctx.scale(S,S)}
+// capacete atrás (vidro de trás) e na frente, presos na gola g
+function helmBack(HT,g,hr){ctx.save();golaClip(g);helmAt(HT,g);
+  if(isBubble(HT))catSpr(catAtlas,'hb',0,0);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(0,0,hr,0,Math.PI*2);ctx.fill()}
+  ctx.restore()}
+function helmFrontAt(HT,g,hr,U,OL,o,t){ctx.save();golaClip(g);helmAt(HT,g);
+  if(isBubble(HT)){catSpr(catAtlas,'hf',0,0);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,hr+.9,0,Math.PI*2);ctx.stroke()}if(g.hr!=null)ctx.rotate(g.hr-g.r);hornDraw(HT,0,0,hr,t)}
+  else helmFront(0,0,hr,HT,U,OL,o,t);
+  ctx.restore()}
 function drawCatImg(o,B,U,HT,t,gnd,OL){
   const sl=suitLayer(U,t),hl=headLayer(B),m=o.mood;
   if(o.giro&&drawGiro(o,B,U,HT,t,gnd,OL,sl,hl))return;
@@ -5436,14 +5461,15 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
    const tc=B.pat==='points'?B.p:B.base;const tw=B.tailw?B.tailw*.85:4.4;ctx.lineCap='round';ctx.strokeStyle='#1c0f22';ctx.lineWidth=tw+2.2;tl();ctx.stroke();ctx.strokeStyle=tc;ctx.lineWidth=tw;tl();ctx.stroke();
    if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.lineWidth=tw;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}
    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-9,11.6);ctx.bezierCurveTo(-14,12.6,-19.6-up,8+w*.4,-20-up,1+w+up*1.5);ctx.stroke()}
-  if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy+hbob-bob);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy+hbob-bob,hr,0,Math.PI*2);ctx.fill()}
+  const G=f===12?GOLA12:GOLA;helmBack(HT,G,hr);
   catSpr(sl,'s'+f,1,4.4+(f===12?1.5:0));
   suitFxSpr(U,sl,'s'+f,1,4.4+(f===12?1.5:0),t);
   ctx.save();ctx.translate(hx,hy+hbob-bob);ctx.rotate(hrot);ctx.translate(-hx,-hy);
   if(!headDraw(B,hd,hx+.5,hy+.3))catSpr(hl,'h'+hd,hx+.5,hy+.3);
-  if(isBubble(HT)){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}hornDraw(HT,hx,hy,hr,t)}
-  else helmFront(hx,hy,hr,HT,U,OL,o,t);
-  ctx.restore();ctx.restore();
+  ctx.restore();
+  // capacete (frente): preso ao corpo, cortado na gola
+  helmFrontAt(HT,G,hr,U,OL,o,t);
+  ctx.restore();
 }
 function helmFront(hx,hy,hr,HT,U,OL,o,t){
   // capacete (frente)
