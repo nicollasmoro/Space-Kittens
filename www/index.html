@@ -5405,6 +5405,8 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   helmBack(HT,GOLA_GIRO[k],hr);
   drawSm(giroLayer(sl,bi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
   if(U.fx){const m=fabricMask(U,sl,'g'+k,bi,0,0,bi.width,bi.height,bi.width/2,bi.height/2);if(m)suitFx(U,m,-bi.width/16,-bi.height/16,t)}
+  helmBase(GOLA_GIRO[k],U,OL);
+  helmRimAt(HT,GOLA_GIRO[k],hr,U,OL,o,t);
   let bh=B.head&&GIRO[B.head+k];if(bh&&B.tint)bh=tintImg(bh,B,'giro-'+k)||bh;
   if(bh){const f=HEAD_FIT[B.head],u=f[2];drawSm(bh,0,0,256,256,1.5+D[0]-f[0]*u,-4.7+D[1]-f[1]*u,256*u,256*u,'GH')}
   else drawSm(giroLayer(hl,hi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
@@ -5413,28 +5415,45 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
 // (capacete preso) a base do capacete encaixa na gola da roupa espacial e anda junto com o corpo.
 // Antes o vidro ia até uns 4 pontos abaixo da gola (a base laranja ficava solta em cima do peito) e balançava com a cabeça.
 // Agora o capacete é posto a partir da gola: a gola de cada pose tem centro (x, y), inclinação (r) e meia largura/altura da boca (a, b).
-// O capacete fica 8% menor (HELM_S) e o centro dele fica longe da gola o bastante para a largura do vidro na gola ser a largura da gola;
-// tudo que passaria da gola para fora do corpo é cortado (golaClip). O capacete segue o corpo, não a cabeça
-// (a cabeça continua balançando por dentro do vidro). Na virada da gravidade a gola está inclinada e o capacete gira junto.
-// Os capacetes desenhados por código (retrô, visor, orelhudo...) fazem o mesmo, medindo pelo aro de fora (HELM_OUT = raio do aro).
-const HELM_S=.92,HELM_SP=.92,HELM_OUT={retro:15,ears:13.5,visor:14.4,diving:14.4,cyber:14.1,wizard:13.5,crown:13.6},
+// Em cima da gola do traje vai o anel da base do capacete (helmBase), mais largo que a gola (HB.k vezes; HB.kb na altura), para o rosto
+// inteiro caber dentro do vidro. O vidro desce até o anel com a largura do anel e o que passaria do anel para baixo é cortado (golaClip).
+// O capacete segue o corpo, não a cabeça (a cabeça continua balançando por dentro do vidro). Na virada a gola está inclinada e o capacete gira junto.
+// HELM: tamanho de cada capacete (s) e raios de dentro do vidro/aro (rin) e de fora (out), nas unidades do desenho do capacete.
+// Medido em todas as raças, expressões, corrida, susto, virada e gigante: com o anel HB.k = 1,7 nenhum rosto passa da borda de dentro da bolha
+// (sobra pelo menos 0,3 ponto). Os capacetes de aro ficam com o mesmo tamanho de fora da bolha, então nenhum rosto sai do capacete,
+// e o aro deles vai atrás da cabeça (helmGlass), então o aro também não cobre o rosto.
+const HELM={spr:{s:1,rin:14.8,out:15.9},retro:{rin:11.6,out:15},ears:{rin:11.1,out:13.5},visor:{rin:10.2,out:14.4},
+    diving:{rin:10.2,out:14.4},cyber:{rin:11.4,out:14.1},wizard:{rin:11.1,out:13.5},crown:{rin:11,out:13.6}},HB={k:1.7,kb:1.15},
   GOLA={x:1,y:4.4,r:0,a:7.7,b:3},GOLA12={x:1,y:5.9,r:0,a:5.8,b:2.6},
   // virada: quadro 1 (45°) e quadro 2 (90°), medidas nas imagens kits/giro/giro-N-corpo.webp
   GOLA_GIRO=[null,{x:1.2,y:5,r:.26,a:7.4,b:3},{x:-.7,y:6.8,r:Math.PI/2,a:8.4,b:1.6,hr:.5}];
 // hr = quanto giram os enfeites e os capacetes desenhados por código (se não tiver, giram o mesmo que a gola). No quadro de 90° a
 // cabeça desenhada continua quase em pé, então eles giram só ~30° (o enfeite de cima não fica deitado de lado). A bolha desenhada
-// gira com a gola, porque a base dela fica embaixo da imagem e precisa ficar escondida dentro da gola.
+// gira com a gola, porque a base dela fica embaixo da imagem e precisa ficar escondida dentro do anel.
+for(const k in HELM)if(HELM[k].s==null)HELM[k].s=HELM.spr.out/HELM[k].out; // capacetes de aro: mesmo tamanho de fora que a bolha
+const helmGeo=HT=>isBubble(HT)?HELM.spr:HELM[HT]||HELM.ears,baseOf=g=>({x:g.x,y:g.y,r:g.r,hr:g.hr,a:g.a*HB.k,b:g.b*HB.kb});
 function golaClip(g){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);ctx.beginPath();ctx.rect(-60,-80,120,80);ctx.ellipse(0,0,g.a,g.b,0,0,Math.PI*2);ctx.restore();ctx.clip()}
-// leva o desenho para o centro do capacete encaixado na gola g; depois disso o capacete é desenhado em (0, 0)
-function helmAt(HT,g){const B=isBubble(HT),S=B?HELM_S:HELM_SP,R=(B?15.9:HELM_OUT[HT]||13.5)*S,d=Math.sqrt(Math.max(0,R*R-g.a*g.a));
-  ctx.translate(g.x+Math.sin(g.r)*d,g.y-Math.cos(g.r)*d);ctx.rotate(B||g.hr==null?g.r:g.hr);ctx.scale(S,S)}
-// capacete atrás (vidro de trás) e na frente, presos na gola g
-function helmBack(HT,g,hr){ctx.save();golaClip(g);helmAt(HT,g);
+// leva o desenho para o centro do capacete encaixado no anel g; depois disso o capacete é desenhado em (0, 0)
+function helmAt(HT,g){const G=helmGeo(HT),S=G.s,R=G.out*S,d=Math.sqrt(Math.max(0,R*R-g.a*g.a));
+  ctx.translate(g.x+Math.sin(g.r)*d,g.y-Math.cos(g.r)*d);ctx.rotate(isBubble(HT)||g.hr==null?g.r:g.hr);ctx.scale(S,S)}
+// capacete atrás (vidro de trás) e na frente, presos no anel da gola g
+function helmBack(HT,g,hr){g=baseOf(g);ctx.save();golaClip(g);helmAt(HT,g);
   if(isBubble(HT))catSpr(catAtlas,'hb',0,0);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(0,0,hr,0,Math.PI*2);ctx.fill()}
   ctx.restore()}
-function helmFrontAt(HT,g,hr,U,OL,o,t){ctx.save();golaClip(g);helmAt(HT,g);
+// helmRimAt vai antes da cabeça (aro e enfeites dos capacetes de aro); helmFrontAt vai depois (vidro da bolha ou só o vidro dos de aro)
+function helmRimAt(HT,g,hr,U,OL,o,t){if(isBubble(HT))return;g=baseOf(g);ctx.save();golaClip(g);helmAt(HT,g);HELM_RIM=true;try{helmFront(0,0,hr,HT,U,OL,o,t)}finally{HELM_RIM=false}ctx.restore()}
+function helmFrontAt(HT,g,hr,U,OL,o,t){g=baseOf(g);ctx.save();golaClip(g);helmAt(HT,g);
   if(isBubble(HT)){catSpr(catAtlas,'hf',0,0);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,hr+.9,0,Math.PI*2);ctx.stroke()}if(g.hr!=null)ctx.rotate(g.hr-g.r);hornDraw(HT,0,0,hr,t)}
-  else helmFront(0,0,hr,HT,U,OL,o,t);
+  else helmGlass(0,0,hr,HT,t);
+  ctx.restore()}
+// anel da base do capacete, por cima da gola do traje e atrás da cabeça (o rosto fica todo à mostra): aro na cor de destaque do traje,
+// faixa clara e a boca (na sombra do traje) por onde passa o pescoço
+function helmBase(g,U,OL){g=baseOf(g);ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);
+  const el=(a,b)=>{ctx.beginPath();ctx.ellipse(0,0,Math.max(.1,a),Math.max(.1,b),0,0,Math.PI*2)};
+  el(g.a+.8,g.b+.6);ctx.fillStyle=U.acc;ctx.fill();ctx.strokeStyle=OL;ctx.lineWidth=.9;ctx.stroke();
+  el(g.a-.3,g.b-.25);ctx.fillStyle=shade(U.body,.12);ctx.fill();
+  el(g.a-1.5,g.b-1);ctx.fillStyle=shade(U.sh,-.25);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(0,0,g.a+.2,g.b+.15,0,Math.PI*1.12,Math.PI*1.45);ctx.stroke();
   ctx.restore()}
 function drawCatImg(o,B,U,HT,t,gnd,OL){
   const sl=suitLayer(U,t),hl=headLayer(B),m=o.mood;
@@ -5464,6 +5483,8 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
   const G=f===12?GOLA12:GOLA;helmBack(HT,G,hr);
   catSpr(sl,'s'+f,1,4.4+(f===12?1.5:0));
   suitFxSpr(U,sl,'s'+f,1,4.4+(f===12?1.5:0),t);
+  helmBase(G,U,OL);
+  helmRimAt(HT,G,hr,U,OL,o,t);
   ctx.save();ctx.translate(hx,hy+hbob-bob);ctx.rotate(hrot);ctx.translate(-hx,-hy);
   if(!headDraw(B,hd,hx+.5,hy+.3))catSpr(hl,'h'+hd,hx+.5,hy+.3);
   ctx.restore();
@@ -5473,23 +5494,33 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
 }
 function helmFront(hx,hy,hr,HT,U,OL,o,t){
   // capacete (frente)
-  const sheen=()=>{const s=ctx.createRadialGradient(hx-5,hy-6,0,hx-3,hy-3,hr);s.addColorStop(0,'rgba(255,255,255,.35)');s.addColorStop(.5,'rgba(255,255,255,.04)');s.addColorStop(1,'rgba(124,247,255,.12)');ctx.fillStyle=s;ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(hx,hy,hr-2.4,Math.PI*1.08,Math.PI*1.42);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(hx+hr*.5,hy-hr*.52,1,0,Math.PI*2);ctx.fill()};
+  const sheen=()=>{if(HELM_RIM)return;const s=ctx.createRadialGradient(hx-5,hy-6,0,hx-3,hy-3,hr);s.addColorStop(0,'rgba(255,255,255,.35)');s.addColorStop(.5,'rgba(255,255,255,.04)');s.addColorStop(1,'rgba(124,247,255,.12)');ctx.fillStyle=s;ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(hx,hy,hr-2.4,Math.PI*1.08,Math.PI*1.42);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(hx+hr*.5,hy-hr*.52,1,0,Math.PI*2);ctx.fill()};
   const rim=(c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=OL;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(hx,hy,hr+w/2+.2,0,Math.PI*2);ctx.stroke()};
   let antenna=true;
   if(HT==='bubble'){sheen();rim('#eef1ff',2.1)}
   else if(HT==='retro'){sheen();rim('#c9d0ec',3.2);ctx.fillStyle='#6a7488';for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ctx.beginPath();ctx.arc(hx+Math.cos(a)*hr,hy+Math.sin(a)*hr,.75,0,Math.PI*2);ctx.fill()}}
   else if(HT==='ears'){sheen();rim('#eef1ff',2.1);antenna=false;for(const a of [-2.2,-.95]){const cx=hx+Math.cos(a)*hr,cy=hy+Math.sin(a)*hr;ctx.save();ctx.translate(cx,cy);ctx.rotate(a+Math.PI/2);ctx.fillStyle=shade(U.body,.1);ctx.beginPath();ctx.moveTo(-4,1);ctx.lineTo(0,-6);ctx.lineTo(4,1);ctx.closePath();ctx.fill();ctx.strokeStyle=OL;ctx.lineWidth=.8;ctx.stroke();ctx.fillStyle=U.acc;ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(0,-3.8);ctx.lineTo(2,0);ctx.closePath();ctx.fill();ctx.restore()}}
-  else if(HT==='visor'){const vg=ctx.createLinearGradient(hx,hy-hr,hx,hy+hr);vg.addColorStop(0,'rgba(255,190,80,.35)');vg.addColorStop(.6,'rgba(255,140,60,.15)');vg.addColorStop(1,'rgba(255,190,80,.3)');ctx.fillStyle=vg;ctx.beginPath();ctx.arc(hx,hy,hr-1,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx-7,hy-6);ctx.lineTo(hx+2,hy-9.5);ctx.stroke();rim(U.body,4);ctx.strokeStyle=U.body;ctx.lineWidth=5;ctx.beginPath();ctx.arc(hx,hy,hr-1,Math.PI*1.18,Math.PI*1.82);ctx.stroke();ctx.fillStyle=U.acc;ctx.fillRect(hx+hr-1,hy-2,2.4,4)}
+  else if(HT==='visor'){if(!HELM_RIM){const vg=ctx.createLinearGradient(hx,hy-hr,hx,hy+hr);vg.addColorStop(0,'rgba(255,190,80,.35)');vg.addColorStop(.6,'rgba(255,140,60,.15)');vg.addColorStop(1,'rgba(255,190,80,.3)');ctx.fillStyle=vg;ctx.beginPath();ctx.arc(hx,hy,hr-1,0,Math.PI*2);ctx.fill()}ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx-7,hy-6);ctx.lineTo(hx+2,hy-9.5);ctx.stroke();rim(U.body,4);ctx.strokeStyle=U.body;ctx.lineWidth=5;ctx.beginPath();ctx.arc(hx,hy,hr-1,Math.PI*1.18,Math.PI*1.82);ctx.stroke();ctx.fillStyle=U.acc;ctx.fillRect(hx+hr-1,hy-2,2.4,4)}
   else if(HT==='diving'){antenna=false;sheen();rim('#c98a4a',4);ctx.fillStyle='#5a3a1a';for(let i=0;i<10;i++){const a=i/10*Math.PI*2;ctx.beginPath();ctx.arc(hx+Math.cos(a)*hr,hy+Math.sin(a)*hr,.8,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#c98a4a';rr(hx-2.5,hy-hr-4.5,5,3.5,1);ctx.fill();ctx.fillStyle='#8a5a2a';ctx.fillRect(hx-1,hy-hr-6,2,2)}
-  else if(HT==='cyber'){antenna=false;ctx.fillStyle='rgba(61,240,255,.08)';ctx.beginPath();for(let i=0;i<6;i++){const a=i/6*Math.PI*2+Math.PI/6;ctx.lineTo(hx+Math.cos(a)*(hr+1),hy+Math.sin(a)*(hr+1))}ctx.closePath();ctx.fill();ctx.strokeStyle='#3df0ff';ctx.lineWidth=1.8;ctx.stroke();ctx.fillStyle='rgba(61,240,255,.28)';ctx.fillRect(hx-9,hy-1.6,18,2.6);ctx.strokeStyle='#ff3df0';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(hx-hr,hy+3);ctx.lineTo(hx-hr+3,hy+3);ctx.moveTo(hx+hr,hy+3);ctx.lineTo(hx+hr-3,hy+3);ctx.stroke()}
+  else if(HT==='cyber'){antenna=false;ctx.fillStyle='rgba(61,240,255,.08)';ctx.beginPath();for(let i=0;i<6;i++){const a=i/6*Math.PI*2+Math.PI/6;ctx.lineTo(hx+Math.cos(a)*(hr+1),hy+Math.sin(a)*(hr+1))}ctx.closePath();if(!HELM_RIM)ctx.fill();ctx.strokeStyle='#3df0ff';ctx.lineWidth=1.8;ctx.stroke();if(!HELM_RIM){ctx.fillStyle='rgba(61,240,255,.28)';ctx.fillRect(hx-9,hy-1.6,18,2.6)}ctx.strokeStyle='#ff3df0';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(hx-hr,hy+3);ctx.lineTo(hx-hr+3,hy+3);ctx.moveTo(hx+hr,hy+3);ctx.lineTo(hx+hr-3,hy+3);ctx.stroke()}
   else if(HT==='wizard'){antenna=false;sheen();rim('#eef1ff',2.1);ctx.save();ctx.translate(hx+1,hy-hr+1);ctx.rotate(.22);ctx.fillStyle='#5a3aa8';ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(3,-15);ctx.lineTo(7,0);ctx.closePath();ctx.fill();ctx.strokeStyle=OL;ctx.lineWidth=.8;ctx.stroke();ctx.fillStyle='#ffe14d';for(const [a,b] of [[-1,-4],[2,-9],[3,-3]]){ctx.beginPath();ctx.arc(a,b,.8,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#7a5ad9';ctx.beginPath();ctx.ellipse(0,0,9,2,0,0,Math.PI*2);ctx.fill();ctx.restore()}
   else if(HT==='crown'){antenna=false;sheen();rim('#ffe08a',2.4);ctx.fillStyle='#ffd24d';ctx.beginPath();const cy=hy-hr-1;ctx.moveTo(hx-6,cy+1);ctx.lineTo(hx-6,cy-4);ctx.lineTo(hx-3,cy-1.5);ctx.lineTo(hx,cy-6);ctx.lineTo(hx+3,cy-1.5);ctx.lineTo(hx+6,cy-4);ctx.lineTo(hx+6,cy+1);ctx.closePath();ctx.fill();ctx.strokeStyle=OL;ctx.lineWidth=.8;ctx.stroke();ctx.fillStyle='#ff4d6d';ctx.beginPath();ctx.arc(hx,cy-1,1,0,Math.PI*2);ctx.fill();ctx.fillStyle='#3df0ff';ctx.beginPath();ctx.arc(hx-4,cy-.5,.7,0,Math.PI*2);ctx.arc(hx+4,cy-.5,.7,0,Math.PI*2);ctx.fill()}
-  if(HT!=='cyber'){ctx.strokeStyle='rgba(160,240,255,.32)';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(hx,hy,hr-1.9,Math.PI*.12,Math.PI*.62);ctx.stroke();
+  if(HT!=='cyber'&&!HELM_RIM){ctx.strokeStyle='rgba(160,240,255,.32)';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(hx,hy,hr-1.9,Math.PI*.12,Math.PI*.62);ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(hx,hy,hr-2.4,Math.PI*1.49,Math.PI*1.56);ctx.stroke();
     const tw=Math.max(0,Math.sin(t*2.3))**10;if(tw>.05){ctx.fillStyle='rgba(255,255,255,'+tw.toFixed(2)+')';const sx=hx+hr*.5,sy=hy-hr*.6,ss=2.6*tw;ctx.beginPath();ctx.moveTo(sx,sy-ss);ctx.lineTo(sx+ss*.25,sy-ss*.25);ctx.lineTo(sx+ss,sy);ctx.lineTo(sx+ss*.25,sy+ss*.25);ctx.lineTo(sx,sy+ss);ctx.lineTo(sx-ss*.25,sy+ss*.25);ctx.lineTo(sx-ss,sy);ctx.lineTo(sx-ss*.25,sy-ss*.25);ctx.closePath();ctx.fill()}}
   if(o.big&&HT!=='cyber'){ctx.strokeStyle='rgba(10,8,20,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(hx,hy,hr+1.9,0,Math.PI*2);ctx.stroke()}
   if(antenna){const ab=Math.sin(t*9)*1.2;ctx.strokeStyle='#c9d0ec';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx+2.5,hy-hr+.5);ctx.quadraticCurveTo(hx+3.2,hy-hr-3,hx+4.5+ab,hy-hr-5);ctx.stroke();ctx.fillStyle=o.glow||'#7cf7ff';ctx.beginPath();ctx.arc(hx+4.5+ab,hy-hr-5.3,2,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(hx+4+ab,hy-hr-5.9,.6,0,Math.PI*2);ctx.fill()}
 }
+// (capacete preso) capacetes de aro: o aro e os enfeites vão atrás da cabeça (HELM_RIM liga só essa parte em helmFront)
+// e só o vidro (brilho, tinta do visor, faixa do cyber, reflexos) vai na frente, para o rosto inteiro ficar à mostra.
+let HELM_RIM=false;
+function helmGlass(hx,hy,hr,HT,t){
+  if(HT==='visor'){const vg=ctx.createLinearGradient(hx,hy-hr,hx,hy+hr);vg.addColorStop(0,'rgba(255,190,80,.35)');vg.addColorStop(.6,'rgba(255,140,60,.15)');vg.addColorStop(1,'rgba(255,190,80,.3)');ctx.fillStyle=vg;ctx.beginPath();ctx.arc(hx,hy,hr-1,0,Math.PI*2);ctx.fill();return}
+  if(HT==='cyber'){ctx.fillStyle='rgba(61,240,255,.08)';ctx.beginPath();for(let i=0;i<6;i++){const a=i/6*Math.PI*2+Math.PI/6;ctx.lineTo(hx+Math.cos(a)*(hr+1),hy+Math.sin(a)*(hr+1))}ctx.closePath();ctx.fill();ctx.fillStyle='rgba(61,240,255,.28)';ctx.fillRect(hx-9,hy-1.6,18,2.6);return}
+  const s=ctx.createRadialGradient(hx-5,hy-6,0,hx-3,hy-3,hr);s.addColorStop(0,'rgba(255,255,255,.35)');s.addColorStop(.5,'rgba(255,255,255,.04)');s.addColorStop(1,'rgba(124,247,255,.12)');ctx.fillStyle=s;ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(hx,hy,hr-2.4,Math.PI*1.08,Math.PI*1.42);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(hx+hr*.5,hy-hr*.52,1,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(160,240,255,.32)';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(hx,hy,hr-1.9,Math.PI*.12,Math.PI*.62);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(hx,hy,hr-2.4,Math.PI*1.49,Math.PI*1.56);ctx.stroke();
+  const tw=Math.max(0,Math.sin(t*2.3))**10;if(tw>.05){ctx.fillStyle='rgba(255,255,255,'+tw.toFixed(2)+')';const sx=hx+hr*.5,sy=hy-hr*.6,ss=2.6*tw;ctx.beginPath();ctx.moveTo(sx,sy-ss);ctx.lineTo(sx+ss*.25,sy-ss*.25);ctx.lineTo(sx+ss,sy);ctx.lineTo(sx+ss*.25,sy+ss*.25);ctx.lineTo(sx,sy+ss);ctx.lineTo(sx-ss*.25,sy+ss*.25);ctx.lineTo(sx-ss,sy);ctx.lineTo(sx-ss*.25,sy-ss*.25);ctx.closePath();ctx.fill()}}
 
 /* ---------- rastros ---------- */
 const TRAILS=[
