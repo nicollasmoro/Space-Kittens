@@ -1215,6 +1215,8 @@ function terrBase(x){
   return{f:s.f,c:s.c};
 }
 let LV=0,curLv=null,CEN=null,stretches=[],lvSlide=0,lvDir=0,lvMiss=new Set();
+// (1.123) bloqueio de faixa (BLK) e contas da faixa: onde entrou na faixa atual (lnX), trocas e metros no céu/subsolo nesta corrida
+let BLK=null,lnX=0,lnChg=0,lnSky=0,lnSub=0;
 function lvTerr(lv,x){const q=0;if(lv===1)return{f:30+42*Math.sin(x*.0021+q)**2,c:14+26*Math.sin(x*.0015+1+q)**2};return{f:16+30*Math.sin(x*.0029+2+q)**2,c:22+36*Math.sin(x*.0036+q)**2}}
 function terrAt(x){const r=terrAt0(x);if(ARENA&&x>ARENA.a0-320&&x<ARENA.a1+320){const a=Math.max(0,Math.min(1,(x-(ARENA.a0-320))/300,(ARENA.a1+320-x)/300)),k=a*a*(3-2*a);return{f:r.f*(1-k),c:r.c*(1-k)}}return r}
 function terrAt0(x){let t=LV?lvTerr(LV,x):terrC(x);{const k=connFlat(x);if(k>0)t={f:t.f*(1-k),c:t.c*(1-k)}}if(SECRETS.length)t=secTerr(x,t);for(const b of branches){if(x<b.x0-280||x>b.x1+280)continue;const a=Math.max(0,Math.min(1,(x-(b.x0-280))/230,(b.x1+280-x)/230)),k=a*a*(3-2*a);return{f:t.f*(1-k),c:t.c*(1-k)}}return t}
@@ -1356,7 +1358,7 @@ function recMax(){let m=0;try{for(let i=0;i<localStorage.length;i++){const k=loc
 const puUnlocked=t=>{const u=PU_UNL.find(q=>q[0]===t);return !u||recMax()>=u[1]};
 // no Desafio Diário o sorteio fica o mesmo para todo mundo (só os poderes de sempre)
 function puPool(){if(HARD)return PU_POOL;const r=recMax();return PU_POOL.concat(PU_UNL.filter(u=>u[0]!=='nine'&&r>=u[1]).map(u=>u[0]))}
-function resetWorld(){PORTOUT=null;SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];pits=[];PITF=null;CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
+function resetWorld(){BLK=null;PORTOUT=null;SECRETS=[];secIn=null;shockW=[];quakeCd=0;if(BON)document.body.classList.remove('bonus');BON=null;CONN=new Map();mines=[];holes=[];pits=[];PITF=null;CENA=null;LV=0;curLv=null;CEN=null;stretches=[];lvSlide=0;lvMiss=new Set();pads=[];drops=[];branches=[];stars=[];brDone=new Set();brFr={};brFail=new Set();starPl=new Set();R=Rmain=rng(seed);patK=null;RW=rng(seed^0x9e3779b9);RP=rng(seed^0x51ed270b);RT=rng(seed^0x2545f491);terrZig=0;obs=[];sparks=[];winds=[];pus=[];terr=[];terrCur=0;lastEnd=runStart+1000;lastReq=null;windCur=300*M;nextPU=runStart+100*M;LAYS={1:mkLay(runStart+1400),'-1':mkLay(runStart+1400)}}
 function genWinds(limit){
   while(windCur<limit){
     const x0=windCur+(50+RW()*65)*M,len=(28+RW()*28)*M;
@@ -1864,7 +1866,7 @@ function start(){
   gameT=0;rec=[];recAcc=0;combo=0;perfects=0;grzReset();sparksRun=0;flipsRun=0;curBiome=0;maxBiome=0;invuln=0;hits=0;slowT=0;
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
-  shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
+  shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;lnX=ball.x;lnChg=0;lnSky=0;lnSub=0;BLK=null;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
   secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=CATK;starT=0;warpT=0;
   ARENA=null;VOFF=0;dOff=0;bossIntro=null;curBiome=worldAt(ball.x);maxBiome=linWorld(ball.x);nextMile=Math.floor((HARD?ball.x-runStart:ball.x)/M/100)*100+100;if(ball.x>0)ghost=null;
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
@@ -2000,6 +2002,7 @@ const GUIDE=[
  ['mine','p',TX('Mina magnética',"Magnetic mine"),TX('Copia a sua altura. Inverta bem perto.',"Copies your height. Flip when you're close."),TX('A mina segue a sua altura: inverta bem perto dela para ela não conseguir acompanhar.',"The mine follows your height: flip right next to it so it can't keep up.")],
  ['hole','p',TX('Buraco negro',"Black hole"),TX('Puxa você. No ar, puxa bem mais.',"Pulls you in. Much stronger in mid-air."),TX('Perto do buraco negro, evite inverter: colado no chão ou no teto a força é bem menor.',"Near a black hole, avoid flipping: hugging the floor or ceiling makes the pull much weaker.")],
  ['pit','p',TX('Buraco no teto ou no chão',"Hole in the ceiling or floor"),TX('No céu fica no teto, no subsolo no chão. Caiu, só volta com o propulsor.',"In the sky it's in the ceiling, underground in the floor. Fall in and only the thruster brings you back."),TX('Passe pelo outro lado da pista quando chegar no buraco. Pegue o propulsor de retorno na pista (guarda até 2): com ele você volta.',"Pass on the other side of the track when you reach the hole. Grab the return thruster on the track (you can hold 2): it brings you back.")],
+ ['blk','p',TX('Bloqueio de faixa',"Lane block"),TX('Aparece quando você fica 2 mundos na mesma faixa.',"Shows up when you stay 2 worlds in the same lane."),TX('Antes dele sempre há uma entrada larga: suba ou desça por ela para trocar de faixa.',"There is always a wide entrance before it: go up or down through it to switch lanes.")],
  ['meteor','p',TX('Meteoro',"Meteor"),TX('Vem rente ao chão ou ao teto.',"Flies along the floor or the ceiling."),TX('Um aviso pisca na borda da tela antes: fique do lado oposto ao do meteoro.',"A warning blinks at the edge of the screen first: stay on the opposite side.")],
  ['boss','p',TX('Chefes',"Bosses"),TX('A cada 5 mundos.',"Every 5 worlds."),TX('Desvie dos ataques e pegue as cápsulas para atirar de volta.',"Dodge the attacks and grab the capsules to shoot back.")],
  ['spark','m',TX('Faísca',"Spark"),TX('Junte para comprar habilidades e skins.',"Collect them to buy skills and skins."),''],
@@ -2030,6 +2033,7 @@ function gdCands(){const C=[],L=camX+W*.42,Rr=camX+W-30,inV=x=>x>L&&x<Rr;
     C.push([d.up?'geyser':'drop',()=>d.dead?null:d.up?[cx,floorY(cx)-26,24,'v',0]:[cx,d.ty!=null?d.ty-17:ceilY(cx)+24,24,'v',0]])}
   for(const m of mines)if(!m.dead&&inV(m.cx))C.push(['mine',()=>m.dead?null:[m.cx,m.y,20,'v',0]]);
   for(const q of pits)if(!q.dead&&inV(q.x+q.w/2))C.push(['pit',()=>{if(q.dead)return null;const cx=q.x+q.w/2;return[cx,q.side==='ceil'?ceilY(cx)+6:floorY(cx)-6,q.w/2,'v',0]}]);
+  if(BLK&&BLK.lv===LV&&inV(BLK.x0)){const B=BLK;C.push(['blk',()=>BLK!==B?null:[B.x0,(floorY(B.x0)+ceilY(B.x0))/2,24,'s',0]])}
   for(const q of holes)if(inV(q.cx))C.push(['hole',()=>holes.includes(q)?[q.cx,q.cy,48,'s',0]:null]);
   for(const ms of missiles)if(!ms.dead&&ms.ph==='fly'&&inV(ms.x))C.push(['meteor',()=>ms.dead?null:[ms.x,ms.y,14,'v',0]]);
   for(const p of pus)if(!p.got&&inV(p.x))C.push(['pu_'+p.type,()=>p.got?null:[p.x,p.y,22,'v',0]]);
@@ -2117,6 +2121,7 @@ function gdIcon(cv2,id,dark){const g=cv2.getContext('2d'),Wc=cv2.width,Hc=cv2.he
   else if(id==='mine'){g.scale(.95,.95);withCtx(()=>drawMine({cx:0,y:0,act:true,ph:0},tm))}
   else if(id==='hole'){g.scale(.23,.23);withCtx(()=>drawHole({cx:0,cy:0,ph:0},tm))}
   else if(id==='pit'){g.scale(.42,.42);withCtx(()=>drawPit({x:-50,w:100,ph:0},tm,-10))}
+  else if(id==='blk'){g.fillStyle='rgba(255,122,45,.85)';g.fillRect(-9,-20,18,40);g.fillStyle='#ffd24d';g.fillRect(-9,-20,4,40);g.strokeStyle='#ffd24d';g.lineWidth=2;g.strokeRect(-9,-20,18,40);g.fillStyle='#ffffff';g.beginPath();g.moveTo(-16,-14);g.lineTo(-11,-20);g.lineTo(-6,-14);g.fill();g.beginPath();g.moveTo(-16,14);g.lineTo(-11,20);g.lineTo(-6,14);g.fill()}
   else if(id==='meteor'){g.scale(.42,.42);withCtx(()=>drawMeteor({x:-30,y:0,id:5},tm))}
   else if(id==='meteor_old'){const gr=g.createLinearGradient(-4,0,22,0);gr.addColorStop(0,'rgba(255,200,80,.9)');gr.addColorStop(1,'rgba(255,80,30,0)');g.fillStyle=gr;g.beginPath();g.moveTo(-4,-8);g.lineTo(22,-3);g.lineTo(22,3);g.lineTo(-4,8);g.fill();const mg=g.createRadialGradient(-9,-3,1,-6,0,10);mg.addColorStop(0,'#ffe0a0');mg.addColorStop(.5,'#c9622a');mg.addColorStop(1,'#5a2410');g.fillStyle=mg;g.beginPath();g.arc(-6,0,10,0,7);g.fill()}
   else if(id==='gate'){g.fillStyle='#3a4066';g.fillRect(-14,-18,28,5);g.fillRect(-14,13,28,5);const gr=g.createLinearGradient(-10,0,10,0);gr.addColorStop(0,'rgba(255,77,109,.2)');gr.addColorStop(.5,'#ff4d6d');gr.addColorStop(1,'rgba(255,77,109,.2)');g.fillStyle=gr;g.fillRect(-10,-13,20,14);g.strokeStyle='#ffd0d8';g.lineWidth=2;for(const y of [-10,-5]){g.beginPath();g.moveTo(-9,y);g.lineTo(9,y);g.stroke()}}
@@ -2293,7 +2298,7 @@ function secondAd(){if(state!=='second'||adBusy||!adContOk())return;adBusy=true;
 // (1.101) quando o vídeo não dá o prêmio, diz o porquê (antes o botão só sumia)
 function adWhyTxt(){const w=window.SKAdsWhy||'';return w==='early'?TX('O vídeo foi fechado antes do fim, então não deu o prêmio.','The video was closed before the end, so there was no reward.'):w==='fail'?TX('O vídeo não abriu agora. Tente de novo daqui a pouco.','The video did not open. Try again in a moment.'):w==='notready'?TX('Ainda não há vídeo pronto. Tente de novo daqui a pouco.','No video is ready yet. Try again in a moment.'):''}
 function scRevive(sub){
-  $('second').classList.add('hidden');state='play';pitClearAt(ball.x);
+  $('second').classList.add('hidden');state='play';pitClearAt(ball.x);if(BLK&&BLK.lv===LV&&BLK.x0<ball.x+W)blkBreak();
   const x0=ball.x-60,x1=ball.x+W*.55;for(const o of obs)if(o.x+o.w>x0&&o.x<x1)o.dead=true;
   bshots=[];missiles=[];{const d0=ball.dir;ball.dir=1;if(d0!==1)gravLog(TX('mais uma chance','one more chance'))}ball.vy=0;ball.y=laneF(ball.x,ball.lane)-BR;invuln=2.5;combo=0;$('combo').textContent='';
   ring(ball.x,ball.y,'#ffd24d',160,6,.6);burst(ball.x,ball.y,18,'#ffd24d',260);sfxPU();
@@ -3418,6 +3423,7 @@ function drawBossHUD(cw){
 
 function spawnMissile(dl,hz){const HP=hzP(hz||0),MV=520+18*HP.msp;
   if(LV){missileT=3;return}
+  if(BLK&&ball.x>BLK.cx-3500){missileT=.6;return} // (1.123) nada de meteoro perto do bloqueio de faixa
   const side=ball.dir===1?'floor':'ceil',warn=1.3*(1+(SKV.pk_mwarn||0)),travel=(W*.75)/(curSpeed+MV),xm=ball.x+curSpeed*(warn+travel),xe=xm+(hz>=6?curSpeed*.8:0);
   for(const o of obs){if(o.dead)continue;if(o.x>xe+170)break;if(o.x+o.w>xm-170){missileT=.5;return}}
   for(const b of branches)if(b.x1>ball.x-200&&b.x0<xe+300){missileT=.5;return}
@@ -4619,7 +4625,7 @@ function update(h){
     if(e>=1){SUCK=null;holes=holes.filter(z=>z!==q);ring(q.cx,q.cy,'#b26bff',140,6,.6);explode(q.cx,q.cy,'#b26bff',1.4);killBy='hole';die();
       if(state==='play'){ball.x=Math.max(SUCK0x,q.cx+90);ball.y=(laneF(ball.x,ball.lane)+laneC(ball.x,ball.lane))/2;ball.vy=0;invuln=Math.max(invuln,1.2)}}
     return}
-  const sp=speedAt(ball.x)*(1-(SKV.pk_speed||0))*(cometT>0?1.5:starT>0?1.15:1);curSpeed=sp;ball.x+=sp*h;
+  const sp=speedAt(ball.x)*(1-(SKV.pk_speed||0))*(cometT>0?1.5:starT>0?1.15:1);curSpeed=sp;ball.x+=sp*h;if(LV===1)lnSky+=sp*h;else if(LV===-1)lnSub+=sp*h;
   {const b=brAt(ball.x);if(b){if(!ball.lane){ball.lane=ball.y<divMid(ball.x)?1:2;const rk=ball.lane===b.risky;if(rk)riskyRun++;pops.push({t:rk?TX('ROTA ARRISCADA',"RISKY ROUTE"):TX('ROTA SEGURA',"SAFE ROUTE"),sub:rk?TX('mais faíscas e uma estrela escondida',"more sparks and a hidden star"):TX('menos obstáculos',"fewer obstacles"),x:ball.x+60,y:ball.lane===1?110:290,life:1.3,max:1.3,c:rk?'#ff8a3d':'#6dff8a',f:20});tone(rk?660:440,.15,'triangle',.07,1.5)}}else ball.lane=0}
   secTick(miniT>0?7:BR);
   const ice=iceAt(ball.x),tr=terrAt(ball.x),fl=secIn?secF():laneF(ball.x,ball.lane),cl=secIn?secC():laneC(ball.x,ball.lane),br=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,hb=br*(1-.12*(SKV.diamond||0));
@@ -4702,11 +4708,13 @@ function update(h){
   if(HARD&&!dailyWin&&!boss&&runX()>=dailyGoal){dailyWin=true;for(let i=0;i<5;i++)explode(ball.x+40+i*30,(ball.y+200)/2+(Math.random()-.5)*120,['#ffd24d','#6dff8a','#7cf7ff','#ff7ac8','#ffffff'][i],1.4);tone(523,.15,'square',.08);tone(659,.15,'square',.08,0,.12);tone(784,.15,'square',.08,0,.24);tone(1047,.5,'square',.08,0,.36);if(!S.reduce){flashA=.6;flashC='#ffffff'}endRun(false);return}
   // níveis superior / inferior
   if(lvSlide>0)lvSlide-=h;
-  {const wI=Math.floor(ball.x/BIO_LEN);for(let w=wI-1;w<=wI;w++)for(const cx of connsFor(w)){if(boss||ball.x<cx-10||ball.x>cx+620)continue;
+  // (1.123) com bloqueio armado nesta passagem, as entradas ficam largas (ENT_W)
+  {const wI=Math.floor(ball.x/BIO_LEN);for(let w=wI-1;w<=wI;w++)for(const cx of connsFor(w)){const E=entOf(cx);if(boss||ball.x<cx+E.g0||ball.x>cx+E.g1)continue;
     const onC=ball.dir===-1&&ball.y-ceilY(ball.x)<BR+46,onF=ball.dir===1&&floorY(ball.x)-ball.y<BR+46;
-    if(LV===0){if(onC&&ball.x<=cx+105){goLayer(1);break}if(onF&&ball.x>=cx+325&&ball.x<=cx+445){goLayer(-1);break}}
-    else if(LV===1){if(onF&&ball.x>=cx+505&&ball.x<=cx+625){goLayer(0,1);break}}
-    else{if(onC&&ball.x>=cx+505&&ball.x<=cx+625){goLayer(0,-1);break}}}}
+    if(LV===0){if(onC&&ball.x<=cx+E.u1){goLayer(1);break}if(onF&&ball.x>=cx+E.d0&&ball.x<=cx+E.d1){goLayer(-1);break}}
+    else if(LV===1){if(onF&&ball.x>=cx+E.e0&&ball.x<=cx+E.e1){goLayer(0,1);break}}
+    else{if(onC&&ball.x>=cx+E.e0&&ball.x<=cx+E.e1){goLayer(0,-1);break}}}}
+  blkTick(hb);if(state!=='play')return;
   // estrelas escondidas
   {const w=Math.floor(ball.x/BIO_LEN);if(w!==ball.sw){ball.sw=w;updStars();markSeen(w)}}
   for(const st of stars){
@@ -4814,7 +4822,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
     if(ms.x<camX-120)ms.dead=true;
   }
   if(missiles.length)missiles=missiles.filter(ms=>!ms.dead);
-  if(hz>=4&&!boss){if(blackOn>0){blackOn-=h}else{blackT-=h;if(blackT<=0){blackT=26+Math.random()*14;blackOn=5+.35*hzP(hz).blk;pops.push({t:TX('APAGÃO!',"BLACKOUT!"),x:ball.x,y:130,life:1.2,max:1.2,c:'#c9d0ec',f:26});tone(140,.5,'sine',.08,.5)}}}
+  if(hz>=4&&!boss){if(blackOn>0){blackOn-=h}else if(!(BLK&&ball.x>BLK.cx-4000)){blackT-=h;if(blackT<=0){blackT=26+Math.random()*14;blackOn=5+.35*hzP(hz).blk;pops.push({t:TX('APAGÃO!',"BLACKOUT!"),x:ball.x,y:130,life:1.2,max:1.2,c:'#c9d0ec',f:26});tone(140,.5,'sine',.08,.5)}}}
   // chefe a cada 5 mundos
   {const wIdx=Math.floor(ball.x/BIO_LEN);if(!boss&&wIdx<=W_END&&(wIdx+1)%5===0&&!bossDone.has(wIdx)&&ball.x-wIdx*BIO_LEN>40*M&&!connNear(ball.x)){bossDone.add(wIdx);startBoss(wIdx)}}
   if(ARENA&&ARENA.live&&ball.x-W*.28>=ARENA.a0+ARENA.P)shiftWorld(ARENA.P);
@@ -6951,6 +6959,7 @@ function drawStar(st,tm){const y=starY(st)+Math.sin(tm*3+st.x)*3,old=starGot.has
 // zona segura na chegada: nada mortal logo à frente e mísseis teleguiados só depois de um instante
 function arrivalSafe(){
   missileT=Math.max(missileT,2.5);
+  if(BLK&&BLK.lv===LV&&ball.x>BLK.cx-1500&&ball.x<BLK.x1+80)BLK=null; // (1.123) chegou em cima do bloqueio (ex.: Dobra espacial): ele sai
   const x0=ball.x-40,x1=ball.x+Math.max(420,curSpeed*1.1);
   for(const o of obs)if(!o.dead&&o.x<x1&&o.x+o.w>x0)o.dead=true;
   for(const d of drops)if(!d.dead&&d.x<x1&&d.x+d.w>x0)d.dead=true;
@@ -6959,6 +6968,7 @@ function arrivalSafe(){
   for(const q of pits)if(q.x<x1&&q.x+q.w>x0)q.dead=true;
 }
 function goLayer(lv,from){
+  BLK=null;lnX=ball.x;lnChg++; // (1.123) trocou de faixa: o bloqueio some e a conta dos 2 mundos recomeça
   // (1.092) a passagem (ou o chão rachado) ficou na camada de antes: ela é trocada por uma nova nesta camada
   const left=SECRETS.filter(z=>!z.done&&(z.lv||0)!==lv&&z.x1>ball.x);for(const z of left)z.done=true;
   switchLayer(lv);arrivalSafe();if(left.length)keepIf(pops,q=>!q.sec);
@@ -6979,30 +6989,132 @@ function enterLv(st,lv){
   burst(ball.x,ball.y,16,up?'#ffffff':'#ff8a3d',240);
 }
 // (1.103) arco desenhado (pacote Comuns) na entrada: em pé no teto para subir, de ponta-cabeça no chão para descer (as setas apontam o caminho)
-function ventArt(a,up,tm){
+function ventArt(a,up,tm,wd){
   const sub=up?LV===-1:LV===0,A=window.SKKIT&&SKKIT.art(sub?'comum-entrada-subsolo':'comum-entrada-ceu');if(!A)return false;
-  const w=104,h=w*A.height/A.width,cx=a+45,bob=Math.sin(tm*3)*2;
+  const w=wd>90?136:104,h=w*A.height/A.width,cx=a+(wd||90)/2,bob=Math.sin(tm*3)*2;
   ctx.save();if(up){ctx.translate(cx,ceilY(cx)+h-2+bob)}else{ctx.translate(cx,floorY(cx)-h+2-bob);ctx.scale(1,-1)}
   ctx.drawImage(A,-w/2,-h,w,h);ctx.restore();return true;
 }
-function drawVent(a,up,label,c1,c2,tm){
-  // up: abertura no teto (sobe); senão buraco no chão (desce)
-  const yS=up?ceilY(a+45):floorY(a+45),s=up?-1:1,g=ctx.createLinearGradient(0,yS,0,yS+s*60);g.addColorStop(0,c1);g.addColorStop(1,c2);
-  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a,yS-s*2);ctx.lineTo(a+90,yS-s*2);ctx.lineTo(a+90+(up?10:-8),yS+s*70);ctx.lineTo(a-(up?10:-8),yS+s*70);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=c2;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(a,yS);ctx.lineTo(a+90,yS);ctx.stroke();
-  ctx.fillStyle=rgba(c2,.14);ctx.fillRect(a,up?yS:yS-70,90,70);
-  if(!ventArt(a,up,tm))for(let i=0;i<3;i++){const ph=(tm*1.2+i/3)%1,y=up?yS+60-ph*70:yS-60+ph*70;ctx.globalAlpha=1-ph;ctx.strokeStyle=up?'#ffffff':c2;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(a+33,y-s*6);ctx.lineTo(a+45,y+s*4);ctx.lineTo(a+57,y-s*6);ctx.stroke()}ctx.globalAlpha=1;
-  ctx.fillStyle=up?'#dff4ff':c2;ctx.font='900 12px Rubik,sans-serif';ctx.textAlign='center';wtxt(label,a+45,up?yS+92:yS-84);
+function drawVent(a,up,label,c1,c2,tm,wd){
+  // up: abertura no teto (sobe); senão buraco no chão (desce). wd: largura (90; 300 quando a faixa está bloqueada à frente)
+  const V=wd||90,mx=a+V/2,wide=V>90;
+  const yS=up?ceilY(mx):floorY(mx),s=up?-1:1,g=ctx.createLinearGradient(0,yS,0,yS+s*60);g.addColorStop(0,c1);g.addColorStop(1,c2);
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a,yS-s*2);ctx.lineTo(a+V,yS-s*2);ctx.lineTo(a+V+(up?10:-8),yS+s*70);ctx.lineTo(a-(up?10:-8),yS+s*70);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=c2;ctx.lineWidth=wide?4:2.5;ctx.beginPath();ctx.moveTo(a,yS);ctx.lineTo(a+V,yS);ctx.stroke();
+  ctx.fillStyle=rgba(c2,wide?.22:.14);ctx.fillRect(a,up?yS:yS-70,V,70);
+  const chev=cx=>{for(let i=0;i<3;i++){const ph=(tm*1.2+i/3)%1,y=up?yS+60-ph*70:yS-60+ph*70;ctx.globalAlpha=1-ph;ctx.strokeStyle=up?'#ffffff':c2;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx-12,y-s*6);ctx.lineTo(cx,y+s*4);ctx.lineTo(cx+12,y-s*6);ctx.stroke()}ctx.globalAlpha=1};
+  if(!ventArt(a,up,tm,V))chev(mx);
+  if(wide){chev(a+V*.15);chev(a+V*.85)} // (1.123) entrada larga: setas também nas pontas
+  ctx.fillStyle=up?'#dff4ff':c2;ctx.font='900 '+(wide?15:12)+'px Rubik,sans-serif';ctx.textAlign='center';wtxt(label,mx,up?yS+(wide?104:92):yS-(wide?96:84));
 }
 function drawEntrances(tm){
   if(boss||(ARENA&&ARENA.live))return;
   const w0=Math.floor(camX/BIO_LEN);
-  for(let w=w0-1;w<=w0+1;w++)for(const cx of connsFor(w)){if(cx>camX+W+120||cx+620<camX-120)continue;
-    if(LV===0){drawVent(cx,true,TX('↑ CÉU',"↑ SKY"),'rgba(190,232,255,.85)','#bfe8ff',tm);drawVent(cx+340,false,TX('↓ SUBSOLO',"↓ UNDERGROUND"),'rgba(30,8,0,.95)','#ff8a3d',tm)}
-    else if(LV===1)drawVent(cx+520,false,TX('↓ CENTRO',"↓ CENTER"),'rgba(20,30,60,.9)','#9ad8ff',tm);
-    else drawVent(cx+520,true,TX('↑ CENTRO',"↑ CENTER"),'rgba(255,200,140,.7)','#ffd9a0',tm);
+  for(let w=w0-1;w<=w0+1;w++)for(const cx of connsFor(w)){if(cx>camX+W+180||cx+780<camX-120)continue;
+    const wd=entOf(cx)===ENT_W; // (1.123) faixa bloqueada à frente: entradas largas
+    if(LV===0){drawVent(wd?cx-60:cx,true,TX('↑ CÉU',"↑ SKY"),'rgba(190,232,255,.85)','#bfe8ff',tm,wd?300:90);drawVent(wd?cx+290:cx+340,false,TX('↓ SUBSOLO',"↓ UNDERGROUND"),'rgba(30,8,0,.95)','#ff8a3d',tm,wd?300:90)}
+    else if(LV===1)drawVent(wd?cx+460:cx+520,false,TX('↓ CENTRO',"↓ CENTER"),'rgba(20,30,60,.9)','#9ad8ff',tm,wd?300:90);
+    else drawVent(wd?cx+460:cx+520,true,TX('↑ CENTRO',"↑ CENTER"),'rgba(255,200,140,.7)','#ffd9a0',tm,wd?300:90);
   }
 }
+/* ---------- (1.123) bloqueio de faixa ----------
+   Ficou 2 mundos inteiros na mesma faixa (céu, centro ou subsolo)? Na próxima passagem entre as faixas aparece um
+   bloqueio (gás, incêndio, campo elétrico, radiação ou parede) logo depois das entradas, que ficam bem mais largas.
+   Do centro dá para subir ou descer; do céu, descer; do subsolo, subir. Trocou de faixa: o bloqueio some e a conta recomeça.
+   Chefes: mundo de chefe não conta, não recebe bloqueio, e nenhum bloqueio é armado com um mundo de chefe no caminho.
+   O trecho da passagem (de cx-350 até connEnd, pelo menos cx+1150) já nasce sem obstáculos, buracos, portais e bifurcações,
+   então nada fica entre o gatinho e as entradas. Poderes que destroem obstáculos (cometa, estrela, gigante, escudo) quebram o
+   bloqueio; o Fantasma atravessa. Sem trocar de faixa, a próxima passagem traz outro. */
+const BLK_N=2,                 // mundos inteiros na mesma faixa até aparecer o bloqueio
+  BLK_X0=800,BLK_X1=915,       // onde fica o bloqueio, contado do começo da passagem (as entradas largas acabam em +760)
+  BLK_KINDS=['gas','fogo','eletrico','radiacao','parede'],
+  BLK_C={gas:['#7dff6a','#d6ffb0'],fogo:['#ff7a2d','#ffd24d'],eletrico:['#6df0ff','#ffffff'],radiacao:['#d8ff3d','#fff27a'],parede:['#9aa3c7','#ffd24d']};
+// entradas: g0..g1 = trecho olhado; u = subir (centro, teto); d = descer (centro, chão); e = sair do céu/subsolo para o centro
+const ENT_N={g0:-10,g1:620,u1:105,d0:325,d1:445,e0:505,e1:625},
+  ENT_W={g0:-60,g1:760,u1:240,d0:290,d1:590,e0:460,e1:760};
+function entOf(cx){return BLK&&BLK.cx===cx&&BLK.lv===LV?ENT_W:ENT_N}
+const blkBossW=w=>w<=W_END&&(w+1)%5===0;
+// modo teste: "bloqueio rápido" arma na próxima passagem, sem esperar os 2 mundos
+function blkFast(){try{return !!SBX&&localStorage.getItem('sk_blkfast')==='1'}catch(e){return false}}
+function blkTick(hb){
+  if(TUT.on||BON||secIn||PITF||SUCK||BOOST||boss||bossIntro||bossDeath||(ARENA&&ARENA.live))return;
+  if(BLK){const B=BLK;
+    if(B.lv!==LV||ball.x>B.x1+60){BLK=null;return}
+    if(!B.warn&&ball.x>B.cx-Math.max(1500,curSpeed*3)){B.warn=1;blackOn=0;for(const q of pus)if(!q.got&&q.x>B.x0-40&&q.x<B.x1+40)q.got=true; // power-up dentro do bloqueio sai
+     
+      const sub=LV===1?TX('2 mundos no céu: desça pela entrada','2 worlds in the sky: go down through the entrance'):LV===-1?TX('2 mundos no subsolo: suba pela entrada','2 worlds underground: go up through the entrance'):TX('2 mundos no centro: suba ou desça pela entrada','2 worlds in the center: go up or down through an entrance');
+      pops.push({t:TX('⚠ FAIXA BLOQUEADA À FRENTE','⚠ LANE BLOCKED AHEAD'),sub,x:ball.x,y:235,life:2.8,max:2.8,c:'#ffb020',f:26,al:1});
+      tone(330,.18,'square',.06);tone(247,.3,'square',.06,0,.2);vib(25)}
+    if(ball.x+hb>B.x0+6&&ball.x-hb<B.x1-6)blkHit();
+    return}
+  // a primeira passagem à frente em que o gatinho terá passado 2 mundos inteiros (fora os de chefe) nesta faixa,
+  // longe o bastante para dar tempo de ver o aviso e decidir; nenhum mundo de chefe no caminho
+  const need=blkFast()?0:BLK_N,a=Math.ceil(lnX/BIO_LEN),b=Math.floor(ball.x/BIO_LEN),lead=Math.max(1800,curSpeed*3.4);
+  for(let w=b;w<=b+2;w++){if(blkBossW(w))return;
+    for(const cx of connsFor(w)){if(cx-ball.x<lead||cx-ball.x>BIO_LEN*1.2)continue;
+      let n=0;for(let v=a,e=Math.floor(cx/BIO_LEN);v<e&&n<need;v++)if(!blkBossW(v))n++;
+      if(n<need)continue;
+      if(SECRETS.some(z=>!z.done&&(z.lv||0)===LV&&z.x1>cx-500&&z.x0<cx+BLK_X1+300))continue;
+      BLK={lv:LV,cx,x0:cx+BLK_X0,x1:cx+BLK_X1,k:BLK_KINDS[Math.floor(h01(cx*.0137+LV*3.1+7)*BLK_KINDS.length)],warn:0,sd:h01(cx*.071)*50};return}}
+}
+function blkHit(){
+  if(ghostT>0)return; // o Fantasma atravessa; o bloqueio sai quando ficar para trás
+  if(!(cometT>0||starT>0||giantT>0)){
+    if(shield>0){shield--;regenT=0;invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);grzHit()}
+    else if(!(invuln>0&&!S.zen)){killBy='blk';die();if(state!=='play')return}
+  }
+  blkBreak();
+}
+// o bloqueio se desfaz (poder, escudo, Nove Vidas, mais uma chance)
+function blkBreak(){const B=BLK;if(!B)return;BLK=null;if(B.lv!==LV)return;
+  const xm=(B.x0+B.x1)/2,fy=floorY(xm),cy=ceilY(xm),c=BLK_C[B.k];
+  for(let i=0;i<4;i++)burst(xm,cy+(fy-cy)*(i+.5)/4,fxLite()?6:10,i%2?c[1]:c[0],260);
+  ring(xm,(fy+cy)/2,c[0],150,5,.5);if(!S.reduce){shakeT=.2;shakeM=5}tone(180,.25,'sawtooth',.06,.5)}
+// placa de aviso (triângulo com "!")
+function blkSign(x,y,s){ctx.fillStyle='#ffd24d';ctx.strokeStyle='#1a1408';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s*1.08,y+s*.82);ctx.lineTo(x-s*1.08,y+s*.82);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#1a1408';ctx.fillRect(x-s*.1,y-s*.45,s*.2,s*.72);ctx.beginPath();ctx.arc(x,y+s*.5,s*.13,0,7);ctx.fill()}
+function drawBlk(tm,L,Rr){const B=BLK;if(!B||B.lv!==LV||B.x1<L-60||B.x0>Rr+60)return;
+  const x0=B.x0,x1=B.x1,w=x1-x0,xm=(x0+x1)/2,N=5,FY=[],CY=[];for(let i=0;i<=N;i++){const x=x0+w*i/N;FY.push(floorY(x));CY.push(ceilY(x))}
+  const cy=Math.min(...CY),fy=Math.max(...FY),hg=fy-cy,my=(cy+fy)/2,lite=fxLite(),c=BLK_C[B.k];
+  ctx.save();ctx.beginPath();for(let i=0;i<=N;i++)ctx.lineTo(x0+w*i/N,CY[i]);for(let i=N;i>=0;i--)ctx.lineTo(x0+w*i/N,FY[i]);ctx.closePath();ctx.clip();
+  if(B.k==='parede'){
+    const g=ctx.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'#41476a');g.addColorStop(.45,'#9aa3c7');g.addColorStop(1,'#2a2e48');ctx.fillStyle=g;ctx.fillRect(x0,cy,w,hg);
+    ctx.strokeStyle='rgba(20,22,40,.55)';ctx.lineWidth=2;ctx.beginPath();for(let y=cy+46;y<fy-10;y+=72){ctx.moveTo(x0,y);ctx.lineTo(x1,y)}ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.4)';for(let y=cy+22;y<fy-10;y+=36){ctx.fillRect(x0+24,y,4,4);ctx.fillRect(x1-12,y,4,4)}
+    ctx.fillStyle='#ffd24d';ctx.fillRect(x0,cy,16,hg);ctx.fillStyle='#1a1a24';ctx.beginPath();for(let y=cy-16;y<fy;y+=24){ctx.moveTo(x0,y);ctx.lineTo(x0+16,y-12);ctx.lineTo(x0+16,y);ctx.lineTo(x0,y+12);ctx.closePath()}ctx.fill();
+    const on=Math.sin(tm*6)>0;ctx.fillStyle=on?'#ff4d4d':'#5a1a1a';ctx.beginPath();ctx.arc(xm+8,cy+22,7,0,7);ctx.arc(xm+8,fy-22,7,0,7);ctx.fill()}
+  else if(B.k==='gas'){
+    ctx.fillStyle='rgba(70,150,40,.42)';ctx.fillRect(x0,cy,w,hg);
+    for(let i=0,n=lite?9:15;i<n;i++){const ph=h01(i*1.7+B.sd),sp=.5+ph,y=cy+((ph*hg+tm*24*sp)%hg),x=x0+w*(.12+.76*h01(i*3.1+B.sd))+Math.sin(tm*1.3+i)*10,r=24+20*h01(i*5.3);
+      ctx.fillStyle=i%3?'rgba(125,255,106,.22)':'rgba(214,255,176,.26)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+    ctx.fillStyle='rgba(200,255,150,.5)';for(let i=0;i<6;i++){const y=fy-((tm*60+i*hg/6)%hg),x=x0+w*h01(i*9.1+B.sd);ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}}
+  else if(B.k==='fogo'){
+    const g=ctx.createLinearGradient(0,cy,0,fy);g.addColorStop(0,'rgba(255,90,30,.9)');g.addColorStop(.5,'rgba(255,160,40,.45)');g.addColorStop(1,'rgba(255,90,30,.9)');ctx.fillStyle=g;ctx.fillRect(x0,cy,w,hg);
+    for(const s of [1,-1]){const base=s===1?fy:cy;for(let i=0;i<7;i++){const x=x0+6+i*(w-12)/6,hh=hg*.22+hg*.1*Math.sin(tm*9+i*1.7+(s>0?0:2))+12*Math.sin(tm*23+i*3);
+      ctx.fillStyle=i%2?'#ffd24d':'#ff5a1d';ctx.beginPath();ctx.moveTo(x-13,base);ctx.quadraticCurveTo(x-5,base-s*hh*.55,x+Math.sin(tm*7+i)*7,base-s*hh);ctx.quadraticCurveTo(x+5,base-s*hh*.55,x+13,base);ctx.closePath();ctx.fill()}}
+    if(!lite){ctx.fillStyle='rgba(255,230,150,.85)';for(let i=0;i<8;i++){const y=fy-((tm*90*(.6+h01(i))+i*hg/8)%hg),x=x0+w*h01(i*4.7+B.sd)+Math.sin(tm*5+i)*6;ctx.fillRect(x,y,2.5,2.5)}}}
+  else if(B.k==='eletrico'){
+    ctx.fillStyle='rgba(80,200,255,'+(.14+.06*Math.sin(tm*20)).toFixed(2)+')';ctx.fillRect(x0,cy,w,hg);
+    ctx.globalCompositeOperation='lighter';ctx.lineJoin='round';const k=Math.floor(tm*18),n=lite?3:5;
+    for(let j=0;j<n;j++){const bx=x0+16+(w-32)*j/(n-1);ctx.strokeStyle=j%2?'rgba(255,255,255,.95)':'rgba(109,240,255,.95)';ctx.lineWidth=j%2?1.6:3;ctx.beginPath();ctx.moveTo(bx,cy+12);
+      for(let s=1;s<=10;s++){const y=cy+12+(hg-24)*s/10;ctx.lineTo(bx+(s<10?(h01(k*7.3+j*13.1+s*2.7)-.5)*28:0),y)}ctx.stroke()}
+    ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#2a3350';ctx.fillRect(x0+6,cy,w-12,12);ctx.fillRect(x0+6,fy-12,w-12,12);ctx.fillStyle='#6df0ff';for(let j=0;j<n;j++){const bx=x0+16+(w-32)*j/(n-1);ctx.fillRect(bx-4,cy+9,8,4);ctx.fillRect(bx-4,fy-13,8,4)}}
+  else{// radiação
+    const p=.5+.5*Math.sin(tm*4);ctx.fillStyle='rgba(190,255,50,'+(.24+.12*p).toFixed(2)+')';ctx.fillRect(x0,cy,w,hg);
+    ctx.strokeStyle='rgba(240,255,120,.4)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<4;i++){const x=x0+((tm*40+i*w/4)%w);ctx.moveTo(x,cy);ctx.lineTo(x,fy)}ctx.stroke();
+    const r=24;ctx.fillStyle='#ffe24d';ctx.beginPath();ctx.arc(xm,my+60,r+6,0,7);ctx.fill();ctx.fillStyle='#1a1a10';
+    for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3+tm*.6;ctx.beginPath();ctx.moveTo(xm,my+60);ctx.arc(xm,my+60,r,a-.5,a+.5);ctx.closePath();ctx.fill()}
+    ctx.fillStyle='#ffe24d';ctx.beginPath();ctx.arc(xm,my+60,7,0,7);ctx.fill();ctx.fillStyle='#1a1a10';ctx.beginPath();ctx.arc(xm,my+60,4.5,0,7);ctx.fill()}
+  // a face que o gatinho vê: borda brilhante
+  ctx.fillStyle=rgba(c[1],.75);ctx.fillRect(x0,cy,3,hg);
+  ctx.restore();
+  // aviso no meio da faixa
+  blkSign(xm,my-(B.k==='radiacao'?6:0),16);
+  ctx.fillStyle='#ffffff';ctx.font='900 13px Rubik,sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(10,8,20,.85)';ctx.lineWidth=4;
+  const lb=TX('BLOQUEADO','BLOCKED');if(ctx.getTransform().b===0){ctx.strokeText(lb,xm,my-30);ctx.fillText(lb,xm,my-30)}else wtxt(lb,xm,my-30);
+}
+
 /* ---------- efeitos especiais do fundo (todas as fases) ---------- */
 const BGFX={t0:performance.now(),shoots:[],shootT:1,pass:null,passT:2.5};
 function drawBGFX(P,tm){
@@ -7462,6 +7574,8 @@ function render(){
   }
   // (1.113) buracos no chão
   for(const q of pits){if(q.dead||q.x+q.w<L-20||q.x>Rr+20)continue;drawPit(q,tm)}
+  // (1.123) bloqueio de faixa
+  drawBlk(tm,L,Rr);
   // divisórias das passagens alternativas
   for(const b of branches){if(b.x1<L||b.x0>Rr)continue;drawDivider(b,P,tm,L,Rr)}
   // estrelas escondidas
@@ -7579,6 +7693,8 @@ function render(){
   ctx.globalAlpha=1;
   // escuridão do subsolo: só a luz do capacete
   if(LV===-1&&!S.contrast&&ball){const g=ctx.createRadialGradient(catX,catY,50,catX,catY,330);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(4,2,6,.8)');ctx.fillStyle=g;ctx.fillRect(camX-300,-600,W+600,1600)}
+  // (1.123) o bloqueio de faixa e as entradas largas têm luz própria: aparecem mesmo no escuro do subsolo, de longe
+  if(LV===-1&&!S.contrast&&BLK){ctx.globalAlpha=.6;drawEntrances(tm);ctx.globalAlpha=.75;drawBlk(tm,L,Rr);ctx.globalAlpha=1}
   // partículas
   // (1.09) partículas em duas passadas: primeiro as de mistura normal, depois todas as que somam luz ('lighter') de uma vez.
   // Antes o modo de mistura mudava 2 vezes por partícula (centenas de trocas por quadro), o que pesa na placa de vídeo do celular.
@@ -7675,6 +7791,11 @@ var MSD={
   near:{t:n=>TX('Passe por um triz '+n+' vezes numa corrida','Get '+n+' close calls in one run'),n:L=>Math.min(25,3+2*L),r:L=>50+8*L,v:()=>nearRun},
   smash:{t:n=>TX('Destrua '+n+' obstáculos numa corrida','Destroy '+n+' obstacles in one run'),n:L=>Math.min(40,4+2*L),r:L=>50+8*L,v:()=>smashRun},
   risky:{t:n=>n>1?TX('Pegue a rota arriscada '+n+' vezes numa corrida','Take the risky route '+n+' times in one run'):TX('Pegue a rota arriscada numa bifurcação','Take the risky route at a fork'),n:L=>Math.min(4,1+Math.floor(L/4)),r:L=>60+8*L,v:()=>riskyRun,ok:()=>recMax()>=900},
+  // (1.123) missões de camada: céu, subsolo e trocas de faixa (as passagens começam no Mundo 2)
+  lsky:{t:n=>TX('Percorra '+fmtN(n)+' m no céu numa corrida','Travel '+fmtN(n)+' m in the sky in one run'),n:L=>Math.min(3000,300+150*L),r:L=>50+8*L,v:()=>Math.floor(lnSky/M),ok:()=>recMax()>=1200},
+  lsub:{t:n=>TX('Percorra '+fmtN(n)+' m no subsolo numa corrida','Travel '+fmtN(n)+' m underground in one run'),n:L=>Math.min(3000,300+150*L),r:L=>60+8*L,v:()=>Math.floor(lnSub/M),ok:()=>recMax()>=1200},
+  lchg:{t:n=>TX('Troque de faixa '+n+' vezes numa corrida','Switch lanes '+n+' times in one run'),n:L=>Math.min(12,2+Math.floor(L/2)),r:L=>50+8*L,v:()=>lnChg,ok:()=>recMax()>=1200},
+  loff:{tot:1,t:n=>TX('Percorra '+fmtN(n)+' m fora da faixa central no total','Travel '+fmtN(n)+' m outside the center lane in total'),n:L=>Math.min(20000,1500+700*L),r:L=>60+10*L,v:()=>Math.floor((lnSky+lnSub)/M),ok:()=>recMax()>=1200},
   boss:{t:()=>TX('Derrote um chefe','Defeat a boss'),n:()=>1,r:L=>150+15*L,v:()=>bossRun,ok:()=>recMax()>=3300},
   runs:{tot:1,t:n=>TX('Jogue '+n+' corridas','Play '+n+' runs'),n:L=>Math.min(10,3+Math.floor(L/3)),r:L=>40+5*L,v:()=>1},
   tdist:{tot:1,t:n=>TX('Percorra '+fmtN(n)+' m no total','Travel '+fmtN(n)+' m in total'),n:L=>Math.min(30000,1500+800*L),r:L=>60+10*L,v:()=>Math.floor(Math.max(0,runX()-runStart)/M)},
@@ -7809,7 +7930,7 @@ function dbgOpen(){closeSettings();const b=$('dbgBody');
    '<div class="dbg-sec"><h3>'+TX('Prêmio diário','Daily reward')+' <small>'+TX('último pego: Dia ','last claimed: Day ')+(st.d||0)+(st.last?' ('+st.last+')':'')+'</small></h3><div class="dbg-row">'+[1,2,3,4,5,6,7].map(d=>B('day',TX('Dia ','Day ')+d,d)).join('')+'</div><small>'+TX('Escolha o dia e ele fica liberado para pegar agora.','Pick a day and it becomes available to claim now.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Missões','Missions')+'</h3><div class="dbg-row">'+B('msdone',TX('Cumprir as 3 agora','Complete all 3 now'))+B('msnew',TX('Trocar as missões','New missions'))+B('mslv',TX('Nível das missões +5','Mission level +5'))+'</div></div>'+
    '<div class="dbg-sec"><h3>'+TX('Fases bônus','Bonus stages')+'</h3><div class="dbg-row">'+BON_KINDS.map((k,i)=>B('bon',BON_INFO[k][0],i)).join('')+B('bontut',TX('Ver as explicações de novo','Show the how-to screens again'))+'</div><small>'+TX('Começa uma corrida e entra direto na fase escolhida.','Starts a run and goes straight into the chosen stage.')+'</small></div>'+
-   '<div class="dbg-sec"><h3>'+TX('Outros','Other')+'</h3><div class="dbg-row">'+B('god',god?TX('Invencível: LIGADO','Invincible: ON'):TX('Invencível: desligado','Invincible: off'))+B('gravlog',gravShow()?TX('Log de movimento na tela: LIGADO','On-screen movement log: ON'):TX('Log de movimento na tela: desligado','On-screen movement log: off'))+B('fresh',TX('Recomeçar com o save real','Start over from the real save'))+B('exit',TX('Sair do modo teste','Leave test mode'))+'</div></div>';
+   '<div class="dbg-sec"><h3>'+TX('Outros','Other')+'</h3><div class="dbg-row">'+B('god',god?TX('Invencível: LIGADO','Invincible: ON'):TX('Invencível: desligado','Invincible: off'))+B('blkfast',blkFast()?TX('Bloqueio de faixa rápido: LIGADO','Fast lane block: ON'):TX('Bloqueio de faixa rápido: desligado','Fast lane block: off'))+B('gravlog',gravShow()?TX('Log de movimento na tela: LIGADO','On-screen movement log: ON'):TX('Log de movimento na tela: desligado','On-screen movement log: off'))+B('fresh',TX('Recomeçar com o save real','Start over from the real save'))+B('exit',TX('Sair do modo teste','Leave test mode'))+'</div></div>';
   $('dbg').classList.remove('hidden')}
 function dbgAct(a,v){
   if(a==='enter')return sbxEnter(false);
@@ -7824,6 +7945,7 @@ function dbgAct(a,v){
   else if(a==='msnew'){msLoad();MS.list=[];msFill();missNavUpd()}
   else if(a==='mslv'){msLoad();MS.L+=5;msSave()}
   else if(a==='god'){try{localStorage.setItem('sk_god',sbxGod()?'0':'1')}catch(e){}}
+  else if(a==='blkfast'){try{localStorage.setItem('sk_blkfast',blkFast()?'0':'1')}catch(e){}} // (1.123) o bloqueio aparece na próxima passagem, sem esperar 2 mundos
   else if(a==='gravlog'){try{localStorage.setItem('sk_gravlog',gravShow()?'0':'1')}catch(e){}if(!gravShow()){const el=$('gravDbg');if(el)el.classList.add('hidden')}}
   else if(a==='bontut'){store.set('bonTut',{})}
   else if(a==='bon'){const k=BON_KINDS[v];if(!k)return;$('dbg').classList.add('hidden');start();
