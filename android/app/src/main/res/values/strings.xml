@@ -14,5 +14,5 @@
          Aparece na Play Console em Monetizar com o Google Play > Configuração da monetização > Licenciamento.
          Serve para conferir no celular que cada compra veio mesmo do Google. Enquanto ficar vazia,
          a loja de faíscas vermelhas fica escondida e o jogo funciona normal. -->
-    <string name="play_license_key" translatable="false"></string>
+    <string name="play_license_key" translatable="false">MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAum6C6QvYovkDEav0LH7tWWv6bi1I3nYtdSTO/GLBPE1yz4XyfHbLd3nIPEwPrTnidlSrLCpWFRh2WHE8m2knBGHuHhEFc44cLhG90HrVGAzPgH0t3SIqFHdmVEyaSl6zHcrbRdgnyBjWcwiBHnTaiQjajBLz08f4cwV7jwzPdXTSMAqlCWhRBjQk4DqpeaYzZBAHmeJAHBBFjup4FguELUhxT4IVZhWQgaSErWztyW7cOdA/HCMeTwuIhP1PTmOOEktMKVWlgznkEfzidbP2y1BqEmelAJ2IDw7dqlt4RFAHphdlLLv602QFBaDkWIFBRCSvrZ4Shg2dO2+46Zo1vQIDAQAB</string>
 </resources>
