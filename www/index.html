@@ -5405,7 +5405,7 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   helmBack(HT,GOLA_GIRO[k],hr);
   drawSm(giroLayer(sl,bi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
   if(U.fx){const m=fabricMask(U,sl,'g'+k,bi,0,0,bi.width,bi.height,bi.width/2,bi.height/2);if(m)suitFx(U,m,-bi.width/16,-bi.height/16,t)}
-  helmBase(GOLA_GIRO[k],U,OL);
+  helmBase(GOLA_GIRO[k],U,OL,HT);
   helmRimAt(HT,GOLA_GIRO[k],hr,U,OL,o,t);
   let bh=B.head&&GIRO[B.head+k];if(bh&&B.tint)bh=tintImg(bh,B,'giro-'+k)||bh;
   {const g=GOLA_GIRO[k];ctx.save();ctx.translate(Math.sin(g.r)*HB.up,-Math.cos(g.r)*HB.up)} // cabeça um pouco acima do anel, como em pé
@@ -5426,7 +5426,7 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
 // acima do anel, sobra pelo menos 1,5 ponto entre qualquer rosto e a borda de dentro da bolha. Os capacetes de aro ficam com o mesmo tamanho de fora da bolha, então nenhum rosto sai do capacete,
 // e o aro deles vai atrás da cabeça (helmGlass), então o aro também não cobre o rosto.
 const HELM={spr:{s:1.08,rin:14.8,out:15.9},retro:{rin:11.6,out:15},ears:{rin:11.1,out:13.5},visor:{rin:10.2,out:14.4},
-    diving:{rin:10.2,out:14.4},cyber:{rin:11.4,out:14.1},wizard:{rin:11.1,out:13.5},crown:{rin:11,out:13.6}},HB={k:1.6,kb:1.15,up:3},
+    diving:{rin:10.2,out:14.4},cyber:{rin:11.4,out:14.1},wizard:{rin:11.1,out:13.5},crown:{rin:11,out:13.6}},HB={k:1.6,kb:.7,up:3},
   GOLA={x:1,y:4.4,r:0,a:7.7,b:3},GOLA12={x:1,y:5.9,r:0,a:5.8,b:2.6},
   // virada: quadro 1 (45°) e quadro 2 (90°), medidas nas imagens kits/giro/giro-N-corpo.webp
   GOLA_GIRO=[null,{x:1.2,y:5,r:.26,a:7.4,b:3},{x:-.7,y:6.8,r:Math.PI/2,a:8.4,b:1.6,hr:.5}];
@@ -5435,23 +5435,27 @@ const HELM={spr:{s:1.08,rin:14.8,out:15.9},retro:{rin:11.6,out:15},ears:{rin:11.
 // gira com a gola, porque a base dela fica embaixo da imagem e precisa ficar escondida dentro do anel.
 for(const k in HELM)if(HELM[k].s==null)HELM[k].s=HELM.spr.out*HELM.spr.s/HELM[k].out; // capacetes de aro: mesmo tamanho de fora que a bolha
 const helmGeo=HT=>isBubble(HT)?HELM.spr:HELM[HT]||HELM.ears,baseOf=g=>({x:g.x,y:g.y,r:g.r,hr:g.hr,a:g.a*HB.k,b:g.b*HB.kb});
-function golaClip(g){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);ctx.beginPath();ctx.rect(-60,-80,120,80);ctx.ellipse(0,0,g.a,g.b,0,0,Math.PI*2);ctx.restore();ctx.clip()}
+// so = só acima da borda de trás do anel (o que vai na frente da cabeça: nada dele pode passar por cima do queixo)
+function golaClip(g,so){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);ctx.beginPath();ctx.rect(-60,-80,120,so?80-g.b*.6:80);if(!so)ctx.ellipse(0,0,g.a,g.b,0,0,Math.PI*2);ctx.restore();ctx.clip()}
 // leva o desenho para o centro do capacete encaixado no anel g; depois disso o capacete é desenhado em (0, 0)
 function helmAt(HT,g){const G=helmGeo(HT),S=G.s,R=G.out*S,d=Math.sqrt(Math.max(0,R*R-g.a*g.a));
   ctx.translate(g.x+Math.sin(g.r)*d,g.y-Math.cos(g.r)*d);ctx.rotate(isBubble(HT)||g.hr==null?g.r:g.hr);ctx.scale(S,S)}
 // capacete atrás (vidro de trás) e na frente, presos no anel da gola g
-function helmBack(HT,g,hr){g=baseOf(g);ctx.save();golaClip(g);helmAt(HT,g);
+function helmBack(HT,g,hr){g=baseOf(g);ctx.save();golaClip(g,1);helmAt(HT,g);
   if(isBubble(HT))catSpr(catAtlas,'hb',0,0);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(0,0,hr,0,Math.PI*2);ctx.fill()}
   ctx.restore()}
 // helmRimAt vai antes da cabeça (aro e enfeites dos capacetes de aro); helmFrontAt vai depois (vidro da bolha ou só o vidro dos de aro)
-function helmRimAt(HT,g,hr,U,OL,o,t){if(isBubble(HT))return;g=baseOf(g);ctx.save();golaClip(g);helmAt(HT,g);HELM_RIM=true;try{helmFront(0,0,hr,HT,U,OL,o,t)}finally{HELM_RIM=false}ctx.restore()}
-function helmFrontAt(HT,g,hr,U,OL,o,t){g=baseOf(g);ctx.save();golaClip(g);helmAt(HT,g);
+function helmRimAt(HT,g,hr,U,OL,o,t){if(isBubble(HT))return;g=baseOf(g);ctx.save();golaClip(g,1);helmAt(HT,g);HELM_RIM=true;try{helmFront(0,0,hr,HT,U,OL,o,t)}finally{HELM_RIM=false}ctx.restore()}
+function helmFrontAt(HT,g,hr,U,OL,o,t){g=baseOf(g);ctx.save();golaClip(g,1);helmAt(HT,g);
   if(isBubble(HT)){catSpr(catAtlas,'hf',0,0);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,hr+.9,0,Math.PI*2);ctx.stroke()}if(g.hr!=null)ctx.rotate(g.hr-g.r);hornDraw(HT,0,0,hr,t)}
   else helmGlass(0,0,hr,HT,t);
   ctx.restore()}
 // anel da base do capacete, por cima da gola do traje e atrás da cabeça (o rosto fica todo à mostra): aro na cor de destaque do traje,
 // faixa clara e a boca (na sombra do traje) por onde passa o pescoço
-function helmBase(g,U,OL){g=baseOf(g);ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);
+function helmBase(g,U,OL,HT){g=baseOf(g);
+  // largura do anel = largura do vidro onde o vidro termina (um pouco acima do centro do anel), nunca mais largo que a base do vidro
+  {const G=helmGeo(HT),R=G.out*G.s,d=Math.sqrt(Math.max(0,R*R-g.a*g.a))+g.b*.6;g.a=Math.max(2,Math.sqrt(Math.max(0,R*R-d*d))-.8)}
+  ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);
   const el=(a,b)=>{ctx.beginPath();ctx.ellipse(0,0,Math.max(.1,a),Math.max(.1,b),0,0,Math.PI*2)};
   el(g.a,g.b);ctx.fillStyle=U.acc;ctx.fill();ctx.strokeStyle=OL;ctx.lineWidth=.9;ctx.stroke();
   el(g.a-1.1,g.b-.8);ctx.fillStyle=shade(U.body,.12);ctx.fill();
@@ -5486,7 +5490,7 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
   const G=f===12?GOLA12:GOLA;helmBack(HT,G,hr);
   catSpr(sl,'s'+f,1,4.4+(f===12?1.5:0));
   suitFxSpr(U,sl,'s'+f,1,4.4+(f===12?1.5:0),t);
-  helmBase(G,U,OL);
+  helmBase(G,U,OL,HT);
   helmRimAt(HT,G,hr,U,OL,o,t);
   ctx.save();ctx.translate(hx,hy+hbob-bob-HB.up);ctx.rotate(hrot);ctx.translate(-hx,-hy);
   if(!headDraw(B,hd,hx+.5,hy+.3))catSpr(hl,'h'+hd,hx+.5,hy+.3);
