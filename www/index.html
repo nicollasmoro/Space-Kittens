@@ -4875,6 +4875,13 @@ const BREEDS=[
  {id:'bengal',face:'wedge',name:'Bengal',price:550,base:'#d9a050',lt:'#f0c880',p:'#5a3418',mz:'#f8e8c8',ie:'#e8a898',nose:'#b06a5a',eye:'#6ad94a',ear:'n',pat:'spots'},
  {id:'persian',fur:'long',face:'round',tailw:5.4,ruff:'#ffffff',name:TX('Persa',"Persian"),price:600,base:'#ece6ee',lt:'#ffffff',p:'#d8d0d8',mz:'#ffffff',ie:'#ffb3c6',nose:'#ff8aa8',eye:'#e8a03a',ear:'n',pat:'none',fluff:2},
  {id:'exotic',head:'exotico',tailw:5,face:'round',name:TX('Exótico Carrancudo',"Grumpy Exotic"),price:650,base:'#8a8f9e',lt:'#b8bcc8',p:'#6a6f7e',mz:'#e8eaf2',ie:'#e8a8b8',nose:'#d47a8a',eye:'#e8903a',ear:'n',pat:'none'},
+ // (1.120) 6 raças novas por faíscas, cada uma com cabeça e virada desenhadas (Doc "novos gatinhos e trajes"). Preço x3 = Coleção.
+ {id:'filhote',head:'filhote',name:TX('Filhotinho Cabeçudo',"Big-Head Kitten"),price:400,base:'#f6e3c6',lt:'#fff5e6',p:'#e0a96a',mz:'#ffffff',ie:'#ffb3c6',nose:'#ff8aa8',eye:'#6ac8ff',ear:'n',pat:'none'},
+ {id:'curl',head:'curl',fur:'long',tailw:5.2,name:TX('Orelha Enrolada',"Curl Ears"),price:450,base:'#c9ccd6',lt:'#eef0f6',p:'#5a5e70',mz:'#ffffff',ie:'#ffb3c6',nose:'#e88aa0',eye:'#f0b040',ear:'n',pat:'stripes',fluff:1},
+ {id:'rex',head:'rex',tailw:3.2,face:'wedge',name:TX('Rex Encaracolado',"Curly Rex"),price:500,base:'#b9a8c8',lt:'#e2d8ee',p:'#8f7aa6',mz:'#f4eefa',ie:'#f5b0c8',nose:'#d48aa8',eye:'#f2c94c',ear:'big',pat:'none'},
+ {id:'manul',head:'manul',fur:'long',tailw:5.8,face:'round',name:TX('Manul da Estepe',"Steppe Manul"),price:550,base:'#a59f96',lt:'#e8e2d8',p:'#2b2626',mz:'#f2ede4',ie:'#d8b4a8',nose:'#a07a7a',eye:'#f2d03a',ear:'n',pat:'stripes',fluff:2},
+ {id:'lobinho',head:'lobinho',tailw:3.4,face:'wedge',name:TX('Gato Lobisomem',"Werewolf Cat"),price:600,base:'#5a5a60',lt:'#9a9aa2',p:'#d8d8dc',mz:'#b89a9a',ie:'#c99a9a',nose:'#8a6a6a',eye:'#f2b632',ear:'big',pat:'none'},
+ {id:'caracal',head:'caracal',tailw:4,face:'wedge',name:TX('Caracal das Dunas',"Dune Caracal"),price:700,base:'#d9a066',lt:'#f2d1a6',p:'#1e1a1a',mz:'#fff6ea',ie:'#f2c4b0',nose:'#b06a5a',eye:'#e89a2a',ear:'big',pat:'none'},
  {id:'galaxy',name:TX('Galáctico',"Galactic"),price:0,cond:['world',25],base:'#4a2a8a',lt:'#7a5ad9',p:'#ffffff',mz:'#9a7ae0',ie:'#ff9df5',nose:'#ff9df5',eye:'#3df0ff',ear:'n',pat:'stars'},
  {id:'lucky',fur:'long',face:'round',tailw:5,name:TX('Gato da Sorte Dourado',"Golden Lucky Cat"),price:0,cond:['power',40],base:'#f0c040',lt:'#fff0a0',p:'#c99a20',mz:'#fff8d8',ie:'#ff9a9a',nose:'#d93a3a',eye:'#d93a3a',ear:'n',pat:'none',fluff:1},
  // raças lendárias: exclusivas das faíscas vermelhas (rp = preço em vermelhas; só visual). Cabeças desenhadas em
@@ -4884,7 +4891,12 @@ const BREEDS=[
  {id:'holo',head:'holo',rp:200,face:'wedge',name:TX('Gato Holograma',"Hologram Cat"),price:0,base:'#2a7aff',lt:'#7ce8ff',p:'#7ce8ff',mz:'#7ce8ff',ie:'#bff4ff',nose:'#ffffff',eye:'#ffffff',ear:'n',pat:'stripes'},
  {id:'leao',head:'leao',rp:200,fur:'long',face:'round',tailw:5.4,ruff:'#ff6a1a',name:TX('Leão Estelar',"Star Lion"),price:0,base:'#f0a030',lt:'#ffe08a',p:'#ff6a1a',mz:'#fff1d0',ie:'#ffb38a',nose:'#c9502a',eye:'#ff9a1a',ear:'n',pat:'none',fluff:2},
  {id:'vazio',head:'vazio',rp:220,fur:'long',tailw:5,name:TX('Gato do Vazio',"Void Cat"),price:0,base:'#120d24',lt:'#3a2a70',p:'#ffffff',mz:'#2a1f4a',ie:'#7a5ad9',nose:'#7a5ad9',eye:'#3df0ff',ear:'n',pat:'stars',fluff:1},
- {id:'dragao',head:'dragao',rp:250,tailw:5,name:TX('Gato-Dragão',"Dragon Cat"),price:0,base:'#2fa860',lt:'#8ff0a8',p:'#1a6a3a',mz:'#c8f8d0',ie:'#8ff0a8',nose:'#1a6a3a',eye:'#ffd24d',ear:'n',pat:'spots'}
+ {id:'dragao',head:'dragao',rp:250,tailw:5,name:TX('Gato-Dragão',"Dragon Cat"),price:0,base:'#2fa860',lt:'#8ff0a8',p:'#1a6a3a',mz:'#c8f8d0',ie:'#8ff0a8',nose:'#1a6a3a',eye:'#ffd24d',ear:'n',pat:'spots'},
+ // (1.120) 4 lendárias novas, com formato de rosto próprio
+ {id:'coruja',head:'coruja',rp:180,fur:'long',tailw:5.4,face:'round',name:TX('Gato-Coruja Lunar',"Lunar Owl Cat"),price:0,base:'#6f7fa8',lt:'#c9d3ee',p:'#f4ecd8',mz:'#f4ecd8',ie:'#c9d3ee',nose:'#c9a060',eye:'#ffe27a',ear:'n',pat:'none',fluff:1},
+ {id:'axolote',head:'axolote',rp:200,tailw:5.6,face:'round',name:TX('Gato Axolote',"Axolotl Cat"),price:0,base:'#ff9ec4',lt:'#ffd6e6',p:'#ff4f9a',mz:'#ffd6e6',ie:'#ff4f9a',nose:'#ff4f9a',eye:'#2a1030',ear:'n',pat:'none'},
+ {id:'robo',head:'robo',rp:240,tailw:3.4,name:TX('Gato-Robô',"Robot Cat"),price:0,base:'#9aa6b8',lt:'#dfe6f0',p:'#4a5466',mz:'#dfe6f0',ie:'#4a5466',nose:'#ff8a3d',eye:'#3df0ff',ear:'n',pat:'none'},
+ {id:'cervo',head:'cervo',rp:280,tailw:4.2,name:TX('Gato Cervo Celeste',"Celestial Stag Cat"),price:0,base:'#22305e',lt:'#4a63a8',p:'#fff1a8',mz:'#b9c8f0',ie:'#4a63a8',nose:'#fff1a8',eye:'#9af0ff',ear:'n',pat:'stars'}
 ];
 const SUITS=[
  {id:'classic',name:TX('Branco Clássico',"Classic White"),price:0,body:'#f4f6ff',sh:'#aeb6d6',acc:'#ff8a3d',pack:'#8f98c2',boot:'#c9d0ec',pat:'plain'},
@@ -4899,6 +4911,13 @@ const SUITS=[
  {id:'diver',name:TX('Mergulhador de Latão',"Brass Diver"),price:350,body:'#c98a4a',sh:'#8a5a2a',acc:'#ffd28a',pack:'#8a5a2a',boot:'#5a3a1a',pat:'brass'},
  {id:'gold',name:TX('Dourado Real',"Royal Gold"),price:400,body:'#ffd24d',sh:'#c99a20',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'shine'},
  {id:'galaxysuit',name:TX('Galáctico',"Galactic"),price:500,body:'#2a1a5a',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'stars'},
+ // (1.120) trajes de tecido desenhado por faíscas: textura em kits/trajes, parada (still), para só os vermelhos se mexerem
+ {id:'xadrez',tex:'xadrez',still:1,name:TX('Xadrez de Corrida',"Racing Checkers"),price:250,body:'#f4f6ff',sh:'#14161c',acc:'#ff3b3b',pack:'#3a3f4c',boot:'#14161c',pat:'plain'},
+ {id:'jardim',tex:'jardim',still:1,name:TX('Jardim Lunar',"Lunar Garden"),price:250,body:'#c8f0c0',sh:'#3da85a',acc:'#ffd24d',pack:'#4a6a4a',boot:'#2a4a2a',pat:'plain'},
+ {id:'trico',tex:'trico',still:1,name:TX('Tricô Polar',"Polar Knit"),price:300,body:'#c8303a',sh:'#7a1a24',acc:'#ffffff',pack:'#a8283a',boot:'#7a1a24',pat:'plain'},
+ {id:'retalhos',tex:'retalhos',still:1,name:TX('Retalhos Remendados',"Patchwork"),price:300,body:'#ff8a3d',sh:'#4a3a2a',acc:'#ffd24d',pack:'#6a5a4a',boot:'#4a3a2a',pat:'plain'},
+ {id:'planta',tex:'planta',still:1,name:TX('Planta Técnica',"Blueprint"),price:350,body:'#1a4a9a',sh:'#0e2a5a',acc:'#ffffff',pack:'#1a3a7a',boot:'#0e2a5a',pat:'plain'},
+ {id:'granulado',tex:'granulado',still:1,name:TX('Granulado Doce',"Sprinkles"),price:400,body:'#ff9dc8',sh:'#a8346a',acc:'#ffffff',pack:'#d97aa8',boot:'#a8346a',pat:'plain'},
  {id:'rainbow',name:TX('Arco-íris',"Rainbow"),price:0,cond:['world',12],body:'#ffffff',sh:'#c0c0d0',acc:'#ff4d6d',pack:'#9a9ab0',boot:'#7a7a90',pat:'rainbow'},
  // trajes animados: exclusivos das faíscas vermelhas. O tecido é a textura tex (kits/vermelhas/traje-<tex>-textura.webp), que corre devagar.
  {id:'xaurora',tex:'aurora',rp:100,name:TX('Aurora Boreal',"Aurora"),price:0,body:'#3a8a8a',sh:'#0e1a30',acc:'#6dffc9',pack:'#1a2a48',boot:'#0e1a30',pat:'plain'},
@@ -4906,11 +4925,16 @@ const SUITS=[
  {id:'xoceano',tex:'oceano',rp:100,name:TX('Oceano Cósmico',"Cosmic Ocean"),price:0,body:'#1a5a9a',sh:'#0a3a6a',acc:'#7cf7ff',pack:'#0a3a6a',boot:'#0a2a4a',pat:'plain'},
  {id:'xlava',tex:'lava',rp:120,name:TX('Lava Viva',"Living Lava"),price:0,body:'#6a2a14',sh:'#2a1410',acc:'#ffb347',pack:'#4a2418',boot:'#2a1410',pat:'plain'},
  {id:'xnebulosa',tex:'nebulosa',rp:120,name:TX('Nebulosa Fluida',"Flowing Nebula"),price:0,body:'#5a3aa8',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'plain'},
- {id:'xouro',tex:'ouro',rp:150,name:TX('Ouro Derretido',"Molten Gold"),price:0,body:'#ffd24d',sh:'#8a6a10',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'plain'}
+ {id:'xouro',tex:'ouro',rp:150,name:TX('Ouro Derretido',"Molten Gold"),price:0,body:'#ffd24d',sh:'#8a6a10',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'plain'},
+ // (1.120) 4 trajes animados novos
+ {id:'xvagalumes',tex:'vagalumes',rp:110,name:TX('Noite de Vaga-lumes',"Firefly Night"),price:0,body:'#0e2a20',sh:'#0e1a20',acc:'#fff27a',pack:'#12203a',boot:'#0e1a20',pat:'plain'},
+ {id:'xvitral',tex:'vitral',rp:120,name:TX('Vitral Cósmico',"Cosmic Stained Glass"),price:0,body:'#9a6bff',sh:'#1a1030',acc:'#ffd24d',pack:'#2a1a48',boot:'#1a1030',pat:'plain'},
+ {id:'xametista',tex:'ametista',rp:140,name:TX('Cristal de Ametista',"Amethyst Crystal"),price:0,body:'#7a3ad9',sh:'#2a0e4a',acc:'#e6c8ff',pack:'#4a1a7a',boot:'#2a0e4a',pat:'plain'},
+ {id:'xtempestade',tex:'tempestade',rp:160,name:TX('Tempestade Elétrica',"Electric Storm"),price:0,body:'#3a2470',sh:'#140a24',acc:'#7cf7ff',pack:'#1e1238',boot:'#140a24',pat:'plain'}
 ];
-// texturas dos trajes animados: dados dos pixels, para pintar o tecido do traje
+// texturas dos trajes (animados nos vermelhos; parados nos de faíscas, com still): dados dos pixels, para pintar o tecido do traje
 const SUIT_TEX={};
-for(const U of SUITS)if(U.tex){const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);SUIT_TEX[U.tex]={w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data}}catch(e){}};im.src='kits/vermelhas/traje-'+U.tex+'-textura.webp'}
+for(const U of SUITS)if(U.tex){const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);SUIT_TEX[U.tex]={w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data}}catch(e){}};im.src='kits/'+(U.rp?'vermelhas':'trajes')+'/traje-'+U.tex+'-textura.webp'}
 const HELMS=[
  {id:'bubble',name:TX('Bolha Clássica',"Classic Bubble"),price:0},
  {id:'retro',name:TX('Aquário Retrô',"Retro Aquarium"),price:150},
@@ -5109,7 +5133,7 @@ const cl8=v=>v<0?0:v>255?255:v|0,mixC=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[
 // SUIT_PH fases guardadas (cada uma é uma camada pronta); a textura fica presa ao corpo do gatinho, não ao quadro.
 const SUIT_PH=8,SUIT_TS=1.6;
 function suitLayer(U,t){
-  const body=parseC(U.body),sh=parseC(U.sh),acc=parseC(U.acc),T=U.tex&&SUIT_TEX[U.tex],ph=T?Math.floor((t||0)*3)%SUIT_PH:0;
+  const body=parseC(U.body),sh=parseC(U.sh),acc=parseC(U.acc),T=U.tex&&SUIT_TEX[U.tex],ph=T&&!U.still?Math.floor((t||0)*3)%SUIT_PH:0;
   const L=catLayer('s:'+U.id+(T?':'+ph:''),'s',(r,g,b)=>{const [h,s,v]=rgbHsv(r,g,b);if(v<.3)return null;
     if(h>=8&&h<42&&s>.55)return mulC(acc,Math.min(1.25,v/.92));
     if(h>=42&&h<70&&s>.45)return null;
@@ -5130,7 +5154,10 @@ function headLayer(B){
 // [x, y] = ponto da imagem (256 px) que fica no centro da cabeça do atlas; u = tamanho de 1 px da imagem no jogo.
 const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,129.8,.106],'maine-coon':[131.4,120,.105],'oriental':[138,123.6,.108],'exotico':[127.9,118.5,.105],
   // raças lendárias (faíscas vermelhas), com cabeças próprias também na virada (kits/racas/<raça>-giro-<n>.webp)
-  'rubi':[129,121,.105],'gelo':[129,121,.105],'holo':[129,121,.105],'leao':[129,121,.1],'vazio':[129,121,.105],'dragao':[129,122,.105]},HEADIMG={};
+  'rubi':[129,121,.105],'gelo':[129,121,.105],'holo':[129,121,.105],'leao':[129,121,.1],'vazio':[129,121,.105],'dragao':[129,122,.105],
+  // (1.120) raças novas: 6 por faíscas e 4 lendárias, todas com cabeça própria também na virada
+  'filhote':[127.5,121.5,.105],'curl':[127.5,114,.105],'rex':[128,121.5,.105],'manul':[127.5,101,.112],'lobinho':[128,122,.105],'caracal':[128,122,.105],
+  'coruja':[128,122,.105],'axolote':[128,98,.112],'robo':[128,122.5,.105],'cervo':[128,122.5,.105]},HEADIMG={};
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
 function headDraw(B,hd,x,y){const im=B.head&&HEADIMG[B.head+hd];if(!im)return false;const f=HEAD_FIT[B.head],u=f[2];drawSm(im,0,0,256,256,x-f[0]*u,y-f[1]*u,256*u,256*u,'H');return true}
 // (1.106) desenho reduzido sem serrilhado: o atlas do gatinho tem 8 px por unidade e na tela o gatinho normal sai 4 a 6 vezes menor.
