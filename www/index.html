@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.121';
+window.SK_VER='1.122';
 (function(){
   var list=[],box=null;
   function show(){
@@ -178,6 +178,20 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .node.sel{outline:3px solid #fff;outline-offset:3px}
 .pips{display:flex;gap:2px}.pips i{width:5px;height:5px;border-radius:50%;background:#ffffff40}.pips i.on{background:#ffd84d}
 .node.max .pips i.on{background:#0b0d1a}
+/* (1.122) nó com desenho: o desenho (que já é um círculo com moldura) ocupa o círculo todo; cinza enquanto a habilidade não está ativa */
+.node.hasic{overflow:visible;background:#0b0d1a}
+.node.hasic .nic{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.node.hasic .nic .ico{width:115%;height:115%;max-width:none;vertical-align:0;flex:0 0 auto}
+.node.hasic.off .nic .ico{filter:grayscale(1) brightness(.78)}
+.node.hasic.locked .nic{opacity:.55}
+.node.hasic.poor{opacity:1}
+.node.hasic.max{background:#0b0d1a;box-shadow:0 0 10px var(--bc)}
+.node.hasic .pips,.node.hasic .nv{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);background:rgba(11,13,26,.82);border-radius:999px;padding:2px 4px;line-height:1}
+.node.hasic .nv{font-size:8px;padding:2px 4px;color:#ffd84d;white-space:nowrap}
+.node.hasic.max .pips i.on{background:#ffd84d}
+.node.hasic .nb{position:absolute;top:-5px;min-width:15px;height:15px;border-radius:999px;background:#0b0d1a;border:1.5px solid var(--bc);color:#fff;font:900 8px/12px Rubik,sans-serif;text-align:center;padding:0 2px;box-sizing:border-box}
+.node.hasic .ntwo{right:-6px}.node.hasic .ninf{left:-6px;font-size:10px}
+.node.hasic.locked .nb{border-color:#ffffff30;color:#ffffff77}
 .nlabel{position:absolute;transform:translateX(-50%);width:92px;text-align:center;font-size:12px;line-height:1.15;color:var(--muted);pointer-events:none;background:#151a36;border-radius:6px;padding:1px 3px}
 .tinfo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#151a36;border-radius:14px;padding:8px 14px;min-height:56px}
 .ti-text{flex:1;min-width:200px;font-size:14px;line-height:1.35}.ti-text small{color:var(--muted)}
@@ -649,7 +663,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <button id="playBtn" class="againBtn"><i class="pl" aria-hidden="true"></i><span>JOGAR</span></button>
     </div>
     <button id="shopNav" class="gear skillsBtn tclose navT shopBtn hidden"></button>
-    <span class="mn-ver">v1.121</span>
+    <span class="mn-ver">v1.122</span>
     <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
     <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
     -->
@@ -7989,7 +8003,8 @@ function buildSettings(){
 }
 // (1.103) a caixa "Não exibir novamente" da introdução (story-intro.js) grava por aqui, para os Ajustes ficarem iguais
 window.SKStorySet=on=>{S.story=!!on;store.set('settings',S);if(!ui.settings.classList.contains('hidden'))buildSettings()};
-function openSettings(){buildSettings();ui.settings.classList.remove('hidden');setTimeout(()=>{const b=$('closeSet');if(b)b.focus()},0)}
+// (1.122) abre sempre no topo: o foco no "Pronto" (que fica no fim) não rola mais a lista para baixo
+function openSettings(){buildSettings();ui.settings.classList.remove('hidden');panel.scrollTop=0;ui.settings.scrollTop=0;setTimeout(()=>{const b=$('closeSet');if(b)b.focus({preventScroll:true});panel.scrollTop=0;ui.settings.scrollTop=0},0)}
 function closeSettings(){ui.settings.classList.add('hidden')}
 panel.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -8048,7 +8063,9 @@ function renderTree(){
       const lines=ns.filter(k=>k.req).map(k=>{const p=SK.find(q=>q.id===k.req),a=Y.pos(p),c=Y.pos(k);return'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+c[0]+'" y2="'+c[1]+'" stroke="'+(lv(p.id)?B.c:'rgba(255,255,255,.18)')+'" stroke-width="3"/>'}).join('');
       body='<div class="tbody"><div class="tarea'+(Y.hz?' hz':'')+'" style="width:'+Y.w+'px;height:'+Y.h+'px;zoom:'+Y.zoom.toFixed(3)+'"><svg viewBox="0 0 '+Y.w+' '+Y.h+'" style="width:'+Y.w+'px;height:'+Y.h+'px">'+lines+'</svg>'+ns.map(k=>{const L=lv(k.id),p=Y.pos(k);
         const pips=k.inf?'<span class="nv">'+(L?TX('Nv ',"Lv ")+L:'∞')+'</span>':'<span class="pips">'+'<i class="on"></i>'.repeat(L)+'<i></i>'.repeat(k.max-L)+'</span>';
-        return'<button class="node '+nodeState(k)+(k.inf?' inf':'')+(k.two?' two':'')+(sel===k.id?' sel':'')+'" data-sk="'+k.id+'" style="left:'+p[0]+'px;top:'+p[1]+'px" aria-label="'+k.name+'"><span>'+(SK_IC[k.base]?ICO(SK_IC[k.base])+(k.inf?'<sup>∞</sup>':''):(k.inf?'∞':k.ic))+(k.two?'<sup>II</sup>':'')+'</span>'+pips+'</button><div class="nlabel" style="left:'+p[0]+'px;top:'+(p[1]+25)+'px">'+k.name+'</div>'}).join('')+'</div></div>'}
+        // (1.122) com desenho: ele ocupa o círculo inteiro, cinza até a habilidade ter o 1º nível e colorido depois; II, ∞ e as bolinhas ficam por cima
+        if(SK_IC[k.base])return'<button class="node hasic'+(L?'':' off')+' '+nodeState(k)+(k.inf?' inf':'')+(k.two?' two':'')+(sel===k.id?' sel':'')+'" data-sk="'+k.id+'" style="left:'+p[0]+'px;top:'+p[1]+'px" aria-label="'+k.name+'"><span class="nic">'+ICO(SK_IC[k.base])+'</span>'+(k.inf&&L?'<b class="nb ninf">∞</b>':'')+(k.two?'<b class="nb ntwo">II</b>':'')+pips+'</button><div class="nlabel" style="left:'+p[0]+'px;top:'+(p[1]+25)+'px">'+k.name+'</div>';
+        return'<button class="node '+nodeState(k)+(k.inf?' inf':'')+(k.two?' two':'')+(sel===k.id?' sel':'')+'" data-sk="'+k.id+'" style="left:'+p[0]+'px;top:'+p[1]+'px" aria-label="'+k.name+'"><span>'+(k.inf?'∞':k.ic)+(k.two?'<sup>II</sup>':'')+'</span>'+pips+'</button><div class="nlabel" style="left:'+p[0]+'px;top:'+(p[1]+25)+'px">'+k.name+'</div>'}).join('')+'</div></div>'}
     return'<div class="tcat'+(on?' on':'')+'" style="--bc:'+B.c+'"><button class="tch" data-br="'+bi+'" aria-expanded="'+on+'"><span class="tcn">'+B.name+'</span><span class="tcbar"><i style="width:'+Math.round(100*got/ns.length)+'%"></i></span><span class="tcc">'+got+'/'+ns.length+'</span>'+(can?'<span class="tcav">'+TX('✦ dá para comprar','✦ can buy')+'</span>':'')+'<span class="tcv">▼</span></button>'+body+'</div>'}).join('');
   $('tInfo').classList.toggle('off',tBr<0&&!sel);renderInfo();updSpk();
 }
