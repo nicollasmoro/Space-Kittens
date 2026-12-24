@@ -16,6 +16,9 @@ public class MainActivity extends BridgeActivity {
         // plugin do próprio app: compras dentro do app (pacotes de faíscas vermelhas, Google Play Billing)
         registerPlugin(BillingPlugin.class);
         super.onCreate(savedInstanceState);
+        // na primeira abertura de cada versão nova, limpa o cache do navegador interno
+        // (só o cache de arquivos; o save, a nuvem e as compras não são tocados)
+        if (getBridge() != null) CacheCleaner.limparSeVersaoNova(this, getBridge().getWebView());
     }
 
     // Tela cheia de jogo: esconde a barra de status e a de navegação.
