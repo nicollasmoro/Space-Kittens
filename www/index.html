@@ -4952,17 +4952,18 @@ const SUITS=[
  {id:'granulado',tex:'granulado',still:1,name:TX('Granulado Doce',"Sprinkles"),price:400,body:'#ff9dc8',sh:'#a8346a',acc:'#ffffff',pack:'#d97aa8',boot:'#a8346a',pat:'plain'},
  {id:'rainbow',name:TX('Arco-íris',"Rainbow"),price:0,cond:['world',12],body:'#ffffff',sh:'#c0c0d0',acc:'#ff4d6d',pack:'#9a9ab0',boot:'#7a7a90',pat:'rainbow'},
  // trajes animados: exclusivos das faíscas vermelhas. O tecido é a textura tex (kits/vermelhas/traje-<tex>-textura.webp), que corre devagar.
- {id:'xaurora',tex:'aurora',rp:100,name:TX('Aurora Boreal',"Aurora"),price:0,body:'#3a8a8a',sh:'#0e1a30',acc:'#6dffc9',pack:'#1a2a48',boot:'#0e1a30',pat:'plain'},
- {id:'xcircuito',tex:'circuito',rp:100,name:TX('Circuito Neon',"Neon Circuit"),price:0,body:'#1a2a3a',sh:'#0a0c14',acc:'#3df0ff',pack:'#1a1c28',boot:'#0a0c14',pat:'plain'},
- {id:'xoceano',tex:'oceano',rp:100,name:TX('Oceano Cósmico',"Cosmic Ocean"),price:0,body:'#1a5a9a',sh:'#0a3a6a',acc:'#7cf7ff',pack:'#0a3a6a',boot:'#0a2a4a',pat:'plain'},
- {id:'xlava',tex:'lava',rp:120,name:TX('Lava Viva',"Living Lava"),price:0,body:'#6a2a14',sh:'#2a1410',acc:'#ffb347',pack:'#4a2418',boot:'#2a1410',pat:'plain'},
- {id:'xnebulosa',tex:'nebulosa',rp:120,name:TX('Nebulosa Fluida',"Flowing Nebula"),price:0,body:'#5a3aa8',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'plain'},
- {id:'xouro',tex:'ouro',rp:150,name:TX('Ouro Derretido',"Molten Gold"),price:0,body:'#ffd24d',sh:'#8a6a10',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'plain'},
+ // (1.121) fx: o "tchan" de cada um (brilho, cor pulsando, luzes piscando...), feito por código em SUIT_FX, só no tecido.
+ {id:'xaurora',fx:'aurora',tex:'aurora',rp:100,name:TX('Aurora Boreal',"Aurora"),price:0,body:'#3a8a8a',sh:'#0e1a30',acc:'#6dffc9',pack:'#1a2a48',boot:'#0e1a30',pat:'plain'},
+ {id:'xcircuito',fx:'circuito',tex:'circuito',rp:100,name:TX('Circuito Neon',"Neon Circuit"),price:0,body:'#1a2a3a',sh:'#0a0c14',acc:'#3df0ff',pack:'#1a1c28',boot:'#0a0c14',pat:'plain'},
+ {id:'xoceano',fx:'oceano',tex:'oceano',rp:100,name:TX('Oceano Cósmico',"Cosmic Ocean"),price:0,body:'#1a5a9a',sh:'#0a3a6a',acc:'#7cf7ff',pack:'#0a3a6a',boot:'#0a2a4a',pat:'plain'},
+ {id:'xlava',fx:'lava',tex:'lava',rp:120,name:TX('Lava Viva',"Living Lava"),price:0,body:'#6a2a14',sh:'#2a1410',acc:'#ffb347',pack:'#4a2418',boot:'#2a1410',pat:'plain'},
+ {id:'xnebulosa',fx:'nebulosa',tex:'nebulosa',rp:120,name:TX('Nebulosa Fluida',"Flowing Nebula"),price:0,body:'#5a3aa8',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'plain'},
+ {id:'xouro',fx:'ouro',tex:'ouro',rp:150,name:TX('Ouro Derretido',"Molten Gold"),price:0,body:'#ffd24d',sh:'#8a6a10',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'plain'},
  // (1.120) 4 trajes animados novos
- {id:'xvagalumes',tex:'vagalumes',rp:110,name:TX('Noite de Vaga-lumes',"Firefly Night"),price:0,body:'#0e2a20',sh:'#0e1a20',acc:'#fff27a',pack:'#12203a',boot:'#0e1a20',pat:'plain'},
- {id:'xvitral',tex:'vitral',rp:120,name:TX('Vitral Cósmico',"Cosmic Stained Glass"),price:0,body:'#9a6bff',sh:'#1a1030',acc:'#ffd24d',pack:'#2a1a48',boot:'#1a1030',pat:'plain'},
- {id:'xametista',tex:'ametista',rp:140,name:TX('Cristal de Ametista',"Amethyst Crystal"),price:0,body:'#7a3ad9',sh:'#2a0e4a',acc:'#e6c8ff',pack:'#4a1a7a',boot:'#2a0e4a',pat:'plain'},
- {id:'xtempestade',tex:'tempestade',rp:160,name:TX('Tempestade Elétrica',"Electric Storm"),price:0,body:'#3a2470',sh:'#140a24',acc:'#7cf7ff',pack:'#1e1238',boot:'#140a24',pat:'plain'}
+ {id:'xvagalumes',fx:'vagalumes',tex:'vagalumes',rp:110,name:TX('Noite de Vaga-lumes',"Firefly Night"),price:0,body:'#0e2a20',sh:'#0e1a20',acc:'#fff27a',pack:'#12203a',boot:'#0e1a20',pat:'plain'},
+ {id:'xvitral',fx:'vitral',tex:'vitral',rp:120,name:TX('Vitral Cósmico',"Cosmic Stained Glass"),price:0,body:'#9a6bff',sh:'#1a1030',acc:'#ffd24d',pack:'#2a1a48',boot:'#1a1030',pat:'plain'},
+ {id:'xametista',fx:'ametista',tex:'ametista',rp:140,name:TX('Cristal de Ametista',"Amethyst Crystal"),price:0,body:'#7a3ad9',sh:'#2a0e4a',acc:'#e6c8ff',pack:'#4a1a7a',boot:'#2a0e4a',pat:'plain'},
+ {id:'xtempestade',fx:'tempestade',tex:'tempestade',rp:160,name:TX('Tempestade Elétrica',"Electric Storm"),price:0,body:'#3a2470',sh:'#140a24',acc:'#7cf7ff',pack:'#1e1238',boot:'#140a24',pat:'plain'}
 ];
 // texturas dos trajes (animados nos vermelhos; parados nos de faíscas, com still): dados dos pixels, para pintar o tecido do traje
 const SUIT_TEX={};
@@ -5299,6 +5300,79 @@ function giroLayer(L,img,n){let c=L.c[n];if(c)return c;c=document.createElement(
   for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}
     if(o&&o.length>3){const p=i>>2;texPix(L,a,i,o,p%c.width-c.width/2,(p/c.width|0)-c.height/2);continue}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
   x.putImageData(d,0,0);L.c[n]=c;return c}
+// (1.121) "tchan" dos trajes de faíscas vermelhas: cada traje com fx ganha um efeito animado só no tecido.
+// A máscara do tecido de cada quadro (s0..s12 e a virada g1, g2) é feita uma vez, em 1/4 do tamanho, e guardada.
+// A cada quadro o efeito é pintado numa tela pequena (no máximo 128x128), recortado pela máscara e colado por cima do traje.
+// Custo por quadro: uma tela pequena limpa, 1 a 10 formas simples e 2 cópias de imagem. Na partida, no máximo 1 máscara nova por quadro.
+// Nada pisca rápido: os efeitos mais rápidos levam 2 a 3 segundos por ciclo e o clarão da tempestade é fraco e suave.
+const FX_Q=4,FXM=new Map(),FXC=document.createElement('canvas');FXC.width=FXC.height=130;const FXX=FXC.getContext('2d');let FX_BUDGET=1e9;
+function fabricMask(U,L,n,src,sx,sy,sw,sh,ax,ay){
+  const k=U.id+':'+n;let m=FXM.get(k);if(m)return m;if(!src||!L.tex||FX_BUDGET<=0)return null;FX_BUDGET--;
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,sx,sy,sw,sh,0,0,sw,sh);
+  const d=x.getImageData(0,0,sw,sh),a=d.data,M=L.memo,fn=L.fn;
+  for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const q=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(q);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(q,o)}
+    if(o&&o.length>3)a[i]=a[i+1]=a[i+2]=255;else a[i+3]=0}
+  x.putImageData(d,0,0);
+  const w=Math.ceil(sw/FX_Q),h=Math.ceil(sh/FX_Q),mc=document.createElement('canvas');mc.width=w;mc.height=h;
+  const mx=mc.getContext('2d');mx.imageSmoothingEnabled=true;mx.imageSmoothingQuality='high';mx.drawImage(c,0,0,sw,sh,0,0,sw/FX_Q,sh/FX_Q);
+  m={c:mc,w,h,ax:ax/FX_Q,ay:ay/FX_Q};FXM.set(k,m);return m}
+// pinta o efeito do traje U por cima do quadro: (dx, dy) = canto do quadro na tela, em unidades do gatinho (1 unidade = 8 px do atlas)
+function suitFx(U,m,dx,dy,t){
+  const F=SUIT_FX[U.fx];if(!F||!m)return;const x=FXX,u=8/FX_Q;
+  x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,m.w+1,m.h+1);
+  x.setTransform(u,0,0,u,m.ax,m.ay);let mode;try{mode=F(x,t||0)}catch(e){}
+  // recorta pelo tecido: só fica o efeito onde a máscara tem tecido
+  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(m.c,0,0);x.globalCompositeOperation='source-over';
+  const g=ctx.globalCompositeOperation;ctx.globalCompositeOperation=mode||'lighter';ctx.drawImage(FXC,0,0,m.w,m.h,dx,dy,m.w/u,m.h/u);ctx.globalCompositeOperation=g}
+function suitFxSpr(U,L,n,x,y,t){if(!U.fx)return;const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px,m=fabricMask(U,L,n,catAtlas,r[0],r[1],r[2],r[3],r[4],r[5]);if(m)suitFx(U,m,x-r[4]*k,y-r[5]*k,t)}
+// efeitos: coordenadas em unidades do gatinho a partir do ponto de apoio do quadro (o corpo fica mais ou menos entre x -20..12 e y -8..20)
+const fxGlow=(x,px,py,r,c,a)=>{if(a<=.01)return;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,c(a));g.addColorStop(1,c(0));x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)};
+// bolinha de luz pronta por cor (feita uma vez): mais barata que um degradê novo a cada quadro
+const FXDOT={};function fxDot(x,rgb,px,py,r,a){if(a<=.01)return;let d=FXDOT[rgb];if(!d){d=FXDOT[rgb]=document.createElement('canvas');d.width=d.height=24;const q=d.getContext('2d'),g=q.createRadialGradient(12,12,0,12,12,12);g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(.45,'rgba('+rgb+',.5)');g.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=g;q.fillRect(0,0,24,24)}
+  x.globalAlpha=a>1?1:a;x.drawImage(d,px-r,py-r,r*2,r*2);x.globalAlpha=1}
+const fxBand=(x,cx,cy,ax,ay,w,stops)=>{const g=x.createLinearGradient(cx-ax*w,cy-ay*w,cx+ax*w,cy+ay*w);for(const s of stops)g.addColorStop(s[0],s[1]);x.fillStyle=g;x.fillRect(-40,-40,80,80)};
+const fxStar=(x,px,py,s,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(px,py-s);x.lineTo(px+s*.22,py-s*.22);x.lineTo(px+s,py);x.lineTo(px+s*.22,py+s*.22);x.lineTo(px,py+s);x.lineTo(px-s*.22,py+s*.22);x.lineTo(px-s,py);x.lineTo(px-s*.22,py-s*.22);x.closePath();x.fill()};
+const FX_PTS=[[-14,2],[-9,9],[-5,-1],[-2,13],[1,5],[4,-3],[6,10],[-8,16],[-17,8],[9,3],[-12,-4],[-3,6]];
+const SUIT_FX={
+  // cores que mudam devagar (verde → roxo → ciano) e uma faixa de luz subindo
+  aurora(x,t){const h=200+60*Math.sin(t*.8),hs=a=>'hsla('+h.toFixed(0)+',95%,62%,'+a.toFixed(3)+')';
+    x.fillStyle=hs(.16+.06*Math.sin(t*1.6));x.fillRect(-40,-40,80,80);
+    const y=22-((t*9)%46),h2=(h+60)%360;fxBand(x,0,y,0,1,7,[[0,'hsla('+h2.toFixed(0)+',95%,65%,0)'],[.5,'hsla('+h2.toFixed(0)+',95%,70%,.42)'],[1,'hsla('+h2.toFixed(0)+',95%,65%,0)']])},
+  // luzinhas rosa e ciano piscando devagar nos circuitos, e um pulso de energia que atravessa
+  circuito(x,t){for(let i=0;i<FX_PTS.length;i++){const p=FX_PTS[i],s=Math.sin(t*2.1+i*1.73),a=Math.max(0,(s-.35)/.65);
+      fxDot(x,i%2?'61,240,255':'255,79,216',p[0],p[1],3.4,a)}
+    const q=(t%2.6)/2.6,cx=-28+56*q;fxBand(x,cx,0,1,0,3,[[0,'rgba(61,240,255,0)'],[.5,'rgba(160,250,255,.35)'],[1,'rgba(61,240,255,0)']])},
+  // reflexo de água ondulando
+  oceano(x,t){x.strokeStyle='rgba(170,245,255,.36)';x.lineWidth=1.3;x.lineCap='round';
+    for(let k=0;k<4;k++){const y0=-10+k*8+((t*2.2)%8);x.beginPath();for(let px=-30;px<=22;px+=2){const py=y0+1.4*Math.sin(px*.38+t*2.6+k*1.9);px===-30?x.moveTo(px,py):x.lineTo(px,py)}x.stroke()}
+    x.fillStyle='rgba(124,247,255,'+(.07+.05*Math.sin(t*1.3)).toFixed(3)+')';x.fillRect(-40,-40,80,80)},
+  // brasa respirando: o laranja pulsa forte e fraco
+  lava(x,t){const b=.5+.5*Math.sin(t*2.4);x.fillStyle='rgba(255,110,30,'+(.1+.26*b).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    fxGlow(x,-5+3*Math.sin(t*.7),6,16,a=>'rgba(255,200,80,'+a.toFixed(3)+')',.22*b)},
+  // nebulosa girando entre rosa e azul, com estrelinhas cintilando
+  nebulosa(x,t){const h=270+45*Math.sin(t*1.05);
+    fxGlow(x,-5+9*Math.cos(t*1.2),5+7*Math.sin(t*1.2),15,a=>'hsla('+h.toFixed(0)+',95%,65%,'+a.toFixed(3)+')',.38);
+    fxGlow(x,-5-9*Math.cos(t*1.2),5-7*Math.sin(t*1.2),12,a=>'hsla('+((h+90)%360).toFixed(0)+',95%,65%,'+a.toFixed(3)+')',.28);
+    for(let i=0;i<5;i++){const p=FX_PTS[i*2+1],a=Math.max(0,Math.sin(t*1.7+i*2.1))**6;if(a>.05)fxStar(x,p[0],p[1],2.2*a+.4,'rgba(255,255,255,'+(a*.9).toFixed(3)+')')}},
+  // brilho de ouro que passa na diagonal a cada 2,4 s
+  ouro(x,t){const q=(t%2.4)/1.2;x.fillStyle='rgba(255,230,140,'+(.06+.04*Math.sin(t*2)).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    if(q<1){const cx=-30+58*q;fxBand(x,cx,4,.85,.53,5,[[0,'rgba(255,250,220,0)'],[.5,'rgba(255,252,230,.8)'],[1,'rgba(255,250,220,0)']]);
+      if(q>.75){const a=Math.sin(Math.PI*(q-.75)/.25);fxStar(x,6,-2,3.2*a,'rgba(255,255,255,'+(.9*a).toFixed(3)+')')}}},
+  // vaga-lumes acendendo e apagando devagar
+  vagalumes(x,t){for(let i=0;i<FX_PTS.length;i++){const p=FX_PTS[i],a=Math.max(0,Math.sin(t*1.15+i*2.35))**3;
+    fxDot(x,'255,242,122',p[0]+1.4*Math.sin(t*.6+i),p[1]+1.1*Math.cos(t*.5+i*1.3),3,a)}},
+  // luz colorida atravessando o vitral
+  vitral(x,t){const q=(t%3.2)/3.2,cx=30-60*q;fxBand(x,cx,4,-.7,.71,10,[[0,'rgba(255,120,200,0)'],[.25,'rgba(255,120,200,.32)'],[.5,'rgba(255,245,160,.45)'],[.75,'rgba(120,220,255,.32)'],[1,'rgba(120,220,255,0)']]);
+    x.fillStyle='rgba(255,255,255,'+(.04+.04*Math.sin(t*1.4)).toFixed(3)+')';x.fillRect(-40,-40,80,80)},
+  // faíscas de cristal nas facetas
+  ametista(x,t){x.fillStyle='rgba(230,200,255,'+(.08+.06*Math.sin(t*1.5)).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    for(let i=0;i<7;i++){const p=FX_PTS[(i*5)%FX_PTS.length],s=(t*.62+i*.37)%1;if(s<.28){const a=Math.sin(Math.PI*s/.28);
+      fxDot(x,'210,170,255',p[0],p[1],3.4,.5*a);fxStar(x,p[0],p[1],3*a,'rgba(255,255,255,'+(.95*a).toFixed(3)+')')}}},
+  // clarão suave de relâmpago a cada 3,4 s (sobe em 0,1 s e some em 0,5 s; fraco, sem flash forte) e brilho elétrico fraco
+  tempestade(x,t){const q=t%3.4,f=q<.1?q/.1:q<.6?1-(q-.1)/.5:0;
+    x.fillStyle='rgba(124,247,255,'+(.07+.05*Math.sin(t*3)+.3*f).toFixed(3)+')';x.fillRect(-40,-40,80,80);
+    if(f>0)fxGlow(x,-6,0,14,a=>'rgba(230,250,255,'+a.toFixed(3)+')',.3*f)}
+};
 function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   const k=o.giro,bi=GIRO['corpo'+k],hi=GIRO['cabeca'+k];if(!bi||!hi)return false;
   {const r=CAT_ATLAS.r['s6'],foot=4.4+(r[3]-r[5])/CAT_ATLAS.px,K=.72;ctx.translate(0,9.3-K*foot);ctx.scale(K,K)}
@@ -5308,6 +5382,7 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
     if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}}
   if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill()}
   drawSm(giroLayer(sl,bi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
+  if(U.fx){const m=fabricMask(U,sl,'g'+k,bi,0,0,bi.width,bi.height,bi.width/2,bi.height/2);if(m)suitFx(U,m,-bi.width/16,-bi.height/16,t)}
   let bh=B.head&&GIRO[B.head+k];if(bh&&B.tint)bh=tintImg(bh,B,'giro-'+k)||bh;
   if(bh){const f=HEAD_FIT[B.head],u=f[2];drawSm(bh,0,0,256,256,1.5+D[0]-f[0]*u,-4.7+D[1]-f[1]*u,256*u,256*u,'GH')}
   else drawSm(giroLayer(hl,hi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
@@ -5341,6 +5416,7 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-9,11.6);ctx.bezierCurveTo(-14,12.6,-19.6-up,8+w*.4,-20-up,1+w+up*1.5);ctx.stroke()}
   if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy+hbob-bob);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy+hbob-bob,hr,0,Math.PI*2);ctx.fill()}
   catSpr(sl,'s'+f,1,4.4+(f===12?1.5:0));
+  suitFxSpr(U,sl,'s'+f,1,4.4+(f===12?1.5:0),t);
   ctx.save();ctx.translate(hx,hy+hbob-bob);ctx.rotate(hrot);ctx.translate(-hx,-hy);
   if(!headDraw(B,hd,hx+.5,hy+.3))catSpr(hl,'h'+hd,hx+.5,hy+.3);
   if(isBubble(HT)){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}hornDraw(HT,hx,hy,hr,t)}
@@ -7800,7 +7876,7 @@ function frame(now){
   if(window.SK_INTRO===2){last=now;requestAnimationFrame(frame);return}
   if(S.quality!=='high'){if(now<nextF-4){requestAnimationFrame(frame);return}nextF=now-nextF>FRAME_MS?now+FRAME_MS:nextF+FRAME_MS}
   if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
-  FIT_BUDGET=state==='play'?2:1e9;BG_FIT=state==='play'?3:1e9;
+  FIT_BUDGET=state==='play'?2:1e9;FX_BUDGET=state==='play'?1:1e9;BG_FIT=state==='play'?3:1e9;
   let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
   // app Android: tela deitada só durante a partida (e depois de girar o celular ao pedir para começar); nos menus segue o sensor
   {const ow=(state!=='menu'&&state!=='dead')||sideOK()||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
