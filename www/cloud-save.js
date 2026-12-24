@@ -22,6 +22,8 @@
    - Estrelas, mundos vistos, dicas vistas e itens da coleção: soma os dois.
    - Habilidades: fica o nível maior de cada uma.
    - "Sem anúncios": se um dos dois tem, fica.
+   - Faíscas vermelhas: as listas de compras e de gastos se somam (cada uma tem um código próprio),
+     então nenhuma compra se perde e nenhum gasto conta duas vezes.
    - Sequência do prêmio diário: fica a do aparelho que pegou o prêmio
      mais recente (para não pegar o mesmo dia duas vezes).
    - Faíscas, inventário, missões e o resto (visual escolhido etc.): ficam do save com mais

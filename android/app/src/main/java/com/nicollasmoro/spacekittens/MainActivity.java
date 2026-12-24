@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrientationPlugin.class);
         // plugin do próprio app: progresso na nuvem do Google Play Games
         registerPlugin(PlayGamesPlugin.class);
+        // plugin do próprio app: compras dentro do app (pacotes de faíscas vermelhas, Google Play Billing)
+        registerPlugin(BillingPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

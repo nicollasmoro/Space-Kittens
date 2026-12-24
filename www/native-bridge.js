@@ -8,7 +8,7 @@
      1. Tela cheia (esconde barra de status e de navegação)
      2. Botão "voltar" do Android (pausa / fecha menus / minimiza)
      3. window.SKAds  → vídeos com recompensa (AdMob)
-     4. window.SKShop → loja de fagulhas (Google Play via RevenueCat)
+     4. window.SKShop → loja de faíscas vermelhas (Google Play Billing)
      5. window.SKOrient → tela deitada só durante a partida
 
    >>> ANTES DE PUBLICAR: preencha o bloco CONFIG abaixo. <<<
@@ -25,18 +25,11 @@
     // Nunca publique na loja com anúncios de teste.
     admobRewardedId: 'ca-app-pub-4425166655677728/1382783599',
 
-    // Temporário: false não inicia a loja, então esta build não mostra
-    // a loja de fagulhas. Volte para true quando for usar as compras reais.
-    shopEnabled: false,
-
-    // Chave pública do RevenueCat para Android (começa com "goog_").
-    // Enquanto estiver vazia, a loja fica escondida (o jogo funciona normal).
-    revenueCatAndroidKey: '',
-
-    // Produtos cadastrados no Play Console (mesmos ids do jogo)
-    consumables: ['sparks_500', 'sparks_1100', 'sparks_2400', 'sparks_6500',
-                  'sparks_14000', 'sparks_30000', 'sparks_80000'],
-    nonConsumables: ['no_ads']
+    // Loja de faíscas vermelhas (Google Play Billing). Ela só aparece no jogo quando a chave de licença
+    // (play_license_key em android/app/src/main/res/values/strings.xml) estiver preenchida e os pacotes
+    // abaixo estiverem criados e ativos na Play Console, com os mesmos IDs.
+    shopEnabled: true,
+    redPacks: ['vermelhas_100', 'vermelhas_270', 'vermelhas_580', 'vermelhas_1250', 'vermelhas_2000', 'vermelhas_3500']
   };
 
   var Cap = window.Capacitor;
@@ -205,54 +198,71 @@
     };
   }
 
-  /* ---------- 4. loja (RevenueCat → Google Play Billing) ---------- */
-  var Purchases = plugin('Purchases');
-  var shop = { ready: false, products: {} };
+  /* ---------- 4. loja de faíscas vermelhas (Google Play Billing, plugin SKBilling em BillingPlugin.java) ----------
+     Como a entrega funciona (cada compra entra uma vez só):
+       1. o Google confirma a compra e manda a assinatura; o plugin confere a assinatura com a chave de licença;
+       2. o jogo (window.SKRedGrant) soma as vermelhas e salva no save, anotando o código da compra;
+       3. só depois disso a compra é "consumida" no Google. Se o app fechar no meio, na próxima abertura a
+          compra ainda aparece como não consumida e o jogo entrega (ou só consome, se o código já estava anotado).
+     Pagamento pendente (boleto, Pix etc.): nada é entregue até o Google avisar que foi pago.
+     Logcat: filtro "SK loja" e "SKBilling". */
+  var Billing = plugin('SKBilling');
+  var shop = { ready: false, prices: {} };
+  function shopLog(what, e) { try { console.log('[SK loja] ' + what + (e ? ': ' + (e.code || '') + ' ' + (e.message || e) : '')); } catch (x) {} }
 
-  function isNonConsumable(id) { return CONFIG.nonConsumables.indexOf(id) >= 0; }
+  // entrega as compras pagas e confere; devolve quantas foram entregues agora
+  function deliver(list) {
+    var n = 0;
+    (list || []).forEach(function (p) {
+      if (CONFIG.redPacks.indexOf(p.id) < 0) return;
+      if (p.state !== 'purchased') { shopLog('compra ' + p.id + ' ainda pendente'); return; }
+      if (!p.verified) { shopLog('assinatura da compra ' + p.id + ' não confere; não entregue'); return; }
+      var ok = false, fresh = false;
+      try { var r = window.SKRedGrant ? window.SKRedGrant(p.id, p.key, p.qty || 1) : null; ok = !!r; fresh = r === 'new'; } catch (e) { shopLog('erro ao entregar', e); }
+      if (!ok) return; // o jogo ainda não abriu: entrega na próxima conferência
+      if (fresh) n++;
+      Billing.consume({ token: p.token }).then(function (c) { shopLog('compra ' + p.id + (c && c.ok ? ' consumida' : ' não consumida (tenta de novo depois)')); },
+        function (e) { shopLog('não consumiu', e); });
+    });
+    return n;
+  }
+  function reconcile() {
+    if (!shop.ready) return Promise.resolve(0);
+    return Billing.owned().then(function (r) { var n = deliver(r && r.purchases); if (n) refreshGame(); return n; },
+      function (e) { shopLog('não leu as compras', e); return 0; });
+  }
 
-  if (CONFIG.shopEnabled && Purchases && CONFIG.revenueCatAndroidKey) {
-    Purchases.configure({ apiKey: CONFIG.revenueCatAndroidKey })
-      .then(function () {
-        return Purchases.getProducts({
-          productIdentifiers: CONFIG.consumables.concat(CONFIG.nonConsumables),
-          type: 'NON_SUBSCRIPTION'
-        });
-      })
+  if (CONFIG.shopEnabled && Billing) {
+    Billing.addListener('purchase', function (ev) { if (deliver(ev && ev.purchases)) refreshGame(); });
+    Billing.init({ ids: CONFIG.redPacks })
       .then(function (r) {
-        (r.products || []).forEach(function (p) { shop.products[p.identifier] = p; });
-        shop.ready = Object.keys(shop.products).length > 0;
-        if (!shop.ready) log('nenhum produto encontrado no RevenueCat');
+        (r.products || []).forEach(function (p) { shop.prices[p.id] = p.price; });
+        shop.ready = !!r.ok;
+        if (!r.keyOk) shopLog('falta a chave de licença (play_license_key em strings.xml): loja escondida');
+        else if (!shop.ready) shopLog('nenhum pacote encontrado na Play Console: loja escondida');
+        else shopLog('loja pronta com ' + Object.keys(shop.prices).length + ' pacotes');
         refreshGame();
+        // entrega compras que ficaram para trás (app fechou no meio, pagamento pendente aprovado)
+        setTimeout(reconcile, 2500);
       })
-      .catch(function (e) { log('loja não iniciou', e && e.message); });
+      .catch(function (e) { shopLog('loja não iniciou', e); });
+    if (App) App.addListener('resume', function () { setTimeout(reconcile, 800); });
 
     window.SKShop = {
       ready: function () { return shop.ready; },
-      price: function (id) { var p = shop.products[id]; return p ? p.priceString : null; },
+      price: function (id) { return shop.prices[id] || null; },
+      // devolve { status: 'ok' | 'pending' | 'cancelled' | 'error', got: vermelhas entregues agora }
       buy: function (id) {
-        var p = shop.products[id];
-        if (!p) return Promise.resolve(false);
-        return Purchases.purchaseStoreProduct({ product: p })
+        if (!shop.ready) return Promise.resolve({ status: 'error' });
+        return Billing.buy({ id: id })
           .then(function (r) {
-            var info = r && r.customerInfo;
-            if (isNonConsumable(id)) {
-              return !!(info && info.allPurchasedProductIdentifiers &&
-                        info.allPurchasedProductIdentifiers.indexOf(id) >= 0) ||
-                     (r && r.productIdentifier === id);
-            }
-            return !!r;
-          })
-          .catch(function (e) { log('compra não concluída', e && (e.code || e.message)); return false; });
+            var st = r && r.status || 'error';
+            if (st === 'owned') return reconcile().then(function (n) { return { status: n ? 'ok' : 'error' }; });
+            if (st === 'ok') { var n = deliver(r.purchases); return { status: n ? 'ok' : 'error' }; }
+            return { status: st };
+          }, function (e) { shopLog('compra não concluída', e); return { status: 'error' }; });
       },
-      restore: function () {
-        return Purchases.restorePurchases()
-          .then(function (r) {
-            var ids = (r && r.customerInfo && r.customerInfo.allPurchasedProductIdentifiers) || [];
-            return ids.filter(isNonConsumable);
-          })
-          .catch(function () { return []; });
-      }
+      restore: reconcile
     };
   }
 })();

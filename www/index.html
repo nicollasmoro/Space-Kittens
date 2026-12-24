@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.116';
+window.SK_VER='1.117';
 (function(){
   var list=[],box=null;
   function show(){
@@ -76,7 +76,7 @@ window.SK_VER='1.116';
 .pause-obs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(680px,94vw);margin-top:6px}.pause-obs b{width:100%;text-align:center;font-size:12px;color:var(--muted);font-weight:800}.pause-obs button{height:34px;padding:0 11px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;font:800 12px Rubik,sans-serif;cursor:pointer}
 #panel .ver-btn,.ver-btn{background:none;border:0;color:var(--muted);font:800 15px Rubik,sans-serif;padding:8px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pause-dbg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(640px,94vw)}.pause-dbg button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff30;background:#ffffff14;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.pause-dbg canvas{width:30px;height:30px}
-#menu .mn-nav .guideBtn{grid-column:auto}#menu .mn-nav #shopNav{grid-column:1/-1}
+#menu .mn-nav .guideBtn{grid-column:auto}#menu .mn-nav #shopNav{grid-column:1/-1}#menu .mn-nav #shopNav i{color:#ff4d6d;text-shadow:0 0 8px rgba(255,77,109,.6)}
 </style>
 <style>
 /* VOICE: arcade de bolso, enérgico e limpo
@@ -367,7 +367,22 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .shnoads .shic{font-size:24px;flex:0 0 auto!important}.shnoads div{flex:1}.shnoads b{display:block;font-size:15px;color:var(--cyan)}.shnoads small{display:block;font-size:12px;color:var(--muted)}.shnoads:disabled{cursor:default;opacity:.9}
 .shfoot{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}.shfoot small{color:var(--muted);font-size:11.5px;flex:1;min-width:200px}
 #shop button.wait{opacity:.6;pointer-events:none}
-.shtoast{position:fixed;left:50%;top:18%;transform:translate(-50%,0);background:rgba(10,12,30,.95);border:2px solid var(--gold);color:var(--gold);font-weight:900;font-size:20px;border-radius:14px;padding:8px 18px;opacity:0;pointer-events:none}
+.rd{color:#ff4d6d;text-shadow:0 0 8px rgba(255,77,109,.6)}.rdi{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.18em;background:url(kits/vermelhas/faisca-vermelha.webp) center/contain no-repeat;filter:drop-shadow(0 0 4px rgba(255,77,109,.6))}
+.shcard .shic img{width:72px;height:72px;display:block}.rbal b{color:#ff8a9e}
+.shsub{color:var(--muted);font-size:12.5px;margin:2px 2px 0}
+.shcard.red{border-color:rgba(255,77,109,.35);background:linear-gradient(180deg,#2c1630,#170c1e)}.shcard.red .shic,.shcard.red b{color:#ff5a72;filter:drop-shadow(0 0 8px rgba(255,77,109,.55))}
+.shcard.red.pop{border-color:#ff8a3d}.shcard.red.best{border-color:#ff4d6d;box-shadow:0 0 18px -4px rgba(255,77,109,.7)}.shcard.red.best .shtag{background:#ff4d6d;color:#fff}
+.shcard:disabled{cursor:default;opacity:.7}
+.shswap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:linear-gradient(90deg,rgba(255,77,109,.12),rgba(255,77,109,.03));border:2px solid rgba(255,77,109,.35);border-radius:16px;padding:8px 12px;margin-top:4px}
+.shsw-t{flex:1;min-width:180px}.shsw-t b{display:block;font-size:15px;color:#ff8a9e}.shsw-t small{display:block;font-size:12px;color:var(--muted)}
+.shsw-b{display:flex;gap:6px;flex-wrap:wrap}.shsw{background:rgba(10,12,28,.7);border:1.5px solid rgba(255,77,109,.5);color:var(--gold);font:inherit;font-weight:800;font-size:13px;border-radius:999px;padding:6px 11px;cursor:pointer}.shsw:disabled{opacity:.4;cursor:default}
+.citem.ex{position:relative;border-color:rgba(255,77,109,.55)!important}.citem .ct .rd{font-weight:900}.citem .exb{position:absolute;top:3px;right:3px;font-size:8.5px;font-weight:900;letter-spacing:.05em;background:#ff4d6d;color:#fff;border-radius:5px;padding:1px 4px}
+.shpacks{display:flex;flex-direction:column;gap:6px;margin-top:8px}.shpk-h b{display:block;font-size:15px;color:var(--gold)}.shpk-h small{display:block;font-size:12px;color:var(--muted)}
+.shpk{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.12);border-radius:14px;padding:6px 10px}
+.shpk-ic{width:36px;height:36px;flex:0 0 auto}.shpk-t{flex:1;min-width:0}.shpk-t b{display:block;font-size:14px}.shpk-t small{display:block;font-size:11.5px;color:var(--muted)}
+.shpk-b{display:flex;gap:6px;flex:0 0 auto}.shsw.sp{border-color:rgba(255,216,77,.55)}
+.buy.redbuy{background:linear-gradient(180deg,#ff5a72,#d92a4a);color:#fff}
+.shtoast{white-space:nowrap;position:fixed;left:50%;top:18%;transform:translate(-50%,0);background:rgba(10,12,30,.95);border:2px solid var(--gold);color:var(--gold);font-weight:900;font-size:20px;border-radius:14px;padding:8px 18px;opacity:0;pointer-events:none}
 .shtoast.show{animation:shToast 1.8s ease forwards}@keyframes shToast{0%{opacity:0;transform:translate(-50%,10px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
 .shPlus{min-height:34px!important;padding:4px 10px!important;font-size:14px!important;background:var(--gold)!important;color:#0b0d1a!important;border-radius:10px!important}
 @media(max-height:520px){#shop{padding:8px 10px}.shgrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding-top:9px}.shcard{padding:8px 3px 6px;border-radius:12px}.shcard .shic{font-size:20px}.shcard b{font-size:13px}.shcard small{font-size:10px;line-height:1.15;text-align:center}.shprice{font-size:11px;padding:3px 7px}.shtag{font-size:8px}.shnoads{padding:5px 10px}.shnoads b{font-size:13px}.shnoads small{font-size:11px}.shfoot small{font-size:10.5px}}
@@ -503,7 +518,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
       <p class="day" id="modeInfo"></p>
       <button id="playBtn" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>JOGAR</span></button>
       <div class="mn-chips"><span class="chip"><span class="ci">🏆</span><span id="menuBest"></span></span><span class="chip chip-st" id="starTot"></span></div>
-      <span class="mn-ver">v1.116</span>
+      <span class="mn-ver">v1.117</span>
       <!-- SELETOR DE FASES (teste): para reativar, descomente a linha abaixo e mude DEV_START_SEL para true no script
       <div class="starts"><span class="day">Começar em (teste)</span><div id="starts"></div></div>
       -->
@@ -561,7 +576,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
   <div id="wList" class="wlist"></div>
 </div></div>
 <div id="coll" class="overlay hidden"><div class="coll-wrap">
-  <div class="tree-head"><h2>Coleção</h2><div class="tlv" id="cCount"></div><div class="bal">✦ <b id="cBal">0</b></div><button id="cClose" class="gear skillsBtn tclose">Fechar</button></div>
+  <div class="tree-head"><h2>Coleção</h2><div class="tlv" id="cCount"></div><div class="bal">✦ <b id="cBal">0</b></div><div class="bal rbal hidden"><span class="rd"><i class="rdi"></i></span> <b class="rbalN">0</b></div><button class="gear skillsBtn tclose shopBtn shPlus hidden" aria-label="Loja">+ <span class="rd"><i class="rdi"></i></span></button><button id="cClose" class="gear skillsBtn tclose">Fechar</button></div>
   <div class="coll-body">
     <div class="coll-prev"><canvas id="cPrev" width="240" height="240" aria-label="Prévia do gatinho"></canvas><div id="cName"></div></div>
     <div class="coll-right"><div class="ctabs"><button data-tab="b" class="on">Raças</button><button data-tab="s">Trajes</button><button data-tab="h">Capacetes</button><button data-tab="t">Rastros</button><button data-tab="c">Cores</button></div><div id="cGrid" class="cgrid"></div><div id="cInfo" class="tinfo"></div></div>
@@ -571,9 +586,11 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
 <div id="endc" class="overlay hidden"><div class="ec-card"><div class="ec-ic">🏆</div><h2 id="ecT">Você chegou ao fim… por enquanto!</h2><p id="ecP1"></p><p id="ecP2"></p><button id="ecGo" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg><span id="ecGoT">Continuar jogando</span></button></div></div>
 
 <div id="shop" class="overlay hidden"><div class="coll-wrap">
-  <div class="tree-head"><h2 id="shT">Loja</h2><div class="bal">✦ <b id="shBal">0</b></div><button id="shClose" class="gear skillsBtn tclose">Fechar</button></div>
+  <div class="tree-head"><h2 id="shT">Loja</h2><div class="bal">✦ <b id="shBal">0</b></div><div class="bal rbal"><span class="rd"><i class="rdi"></i></span> <b class="rbalN">0</b></div><button id="shClose" class="gear skillsBtn tclose">Fechar</button></div>
+  <div id="shSub" class="shsub"></div>
   <div id="shGrid" class="shgrid"></div>
-  <button id="shNoAds" class="shnoads"></button>
+  <div id="shSwap" class="shswap"></div>
+  <div id="shPacks" class="shpacks"></div>
   <div class="shfoot"><small id="shNote"></small><button id="shRestore" class="demo"></button></div>
   <div id="shToast" class="shtoast"></div>
 </div></div>
@@ -1595,7 +1612,7 @@ let revives=0,grace=0,regenT=0,droneT=1,meowT=0,shield=0,magnetT=0,cometT=0,cloc
 let missiles=[],missileT=8,blackT=30,blackOn=0,blackA=0,curDanger=0,maxDanger=0;
 let BOOST=null,boostAsk=false,boostAskAt=0;const BOOST_COST=100,BOOST_REC=5000;
 // poderes novos (1.06) e contadores das missões
-let ghostT=0,mirrorT=0,bhT=0,feverT=0,giantT=0,rainT=0,rainCd=0,rainM=[],nineLife=0,nineSpawned=false,warpQ=0,puGot=0,smashRun=0,riskyRun=0,bossRun=0,flipNH=0,flipNHMax=0,lastShield=0,invUsed=0;
+let ghostT=0,mirrorT=0,bhT=0,feverT=0,giantT=0,rainT=0,rainCd=0,rainM=[],nineLife=0,nineSpawned=false,warpQ=0,puGot=0,smashRun=0,riskyRun=0,bossRun=0,flipNH=0,flipNHMax=0,lastShield=0,invUsed=0,invRun={};
 const GIANT_R=25;
 // (1.112) Salto Quântico e Ninhada
 let quantT=0,quantFx=null,broodN=0,broodT=0,broodH=[],broodP=[],broodFly=[];
@@ -1703,7 +1720,7 @@ function start(){
   gameT=0;rec=[];recAcc=0;combo=0;perfects=0;grzReset();sparksRun=0;flipsRun=0;curBiome=0;maxBiome=0;invuln=0;hits=0;slowT=0;
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
-  shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
+  shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
   secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=CATK;starT=0;warpT=0;
   ARENA=null;VOFF=0;dOff=0;bossIntro=null;curBiome=worldAt(ball.x);maxBiome=linWorld(ball.x);nextMile=Math.floor((HARD?ball.x-runStart:ball.x)/M/100)*100+100;if(ball.x>0)ghost=null;
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
@@ -1987,47 +2004,83 @@ function updGuideBtn(){const b=$('guideNav');if(!b)return;const n=GD.nw.size;b.i
 
 
 
-/* ---------- loja de fagulhas (compras dentro do app) — ESCONDIDA até o app nativo ligar as compras ----------
-   para ligar, o app (Capacitor + Google Play Billing / StoreKit, ex. via RevenueCat) cria:
-   window.SKShop = { ready() → true/false, price(id) → "R$ 4,90" (preço local da loja, opcional),
-                     buy(id) → Promise<true/false>, restore() → Promise<[ids comprados não-consumíveis]> }
-   ids: sparks_500 … sparks_80000 (consumíveis) e no_ads (compra única). Sem SKShop, nada da loja aparece. */
+/* ---------- loja de faíscas vermelhas (compras dentro do app) ----------
+   As faíscas vermelhas só são compradas com dinheiro, na loja do celular (Google Play). Servem para os visuais
+   exclusivos da Coleção (marcados com ✦ vermelho; nenhum dá vantagem na corrida) e podem virar faíscas normais
+   (1 vermelha = RED_X normais). O app nativo (www/native-bridge.js) cria
+     window.SKShop = { ready() → true/false, price(id) → "R$ 19,90" (preço da loja), buy(id) → Promise<{status}>, restore() }
+   e chama window.SKRedGrant(id, código da compra, quantidade) para entregar cada compra paga uma vez só.
+   Sem SKShop (navegador), a loja e os itens exclusivos que a pessoa não tem ficam escondidos.
+   O saldo não é um número salvo: é a soma das compras (redBuys) menos os gastos (redSpent). As duas listas
+   se juntam com a nuvem sem perder nada (cada compra e cada gasto tem um código próprio). */
 const fmtN=n=>Number(n).toLocaleString(LANG==='en'?'en-US':'pt-BR');
+const RED_X=120,RED_SWAP=[10,50,250];
 const SHOP=[
-  {id:'sparks_500',n:500,brl:'R$ 4,90',nm:TX('Punhado',"Handful"),ic:'✦'},
-  {id:'sparks_1100',n:1100,bon:10,brl:'R$ 9,90',nm:TX('Saquinho',"Pouch"),ic:'✦✦'},
-  {id:'sparks_2400',n:2400,bon:20,brl:'R$ 19,90',nm:TX('Bolsa',"Bag"),ic:'💰'},
-  {id:'sparks_6500',n:6500,bon:30,brl:'R$ 49,90',nm:TX('Baú',"Chest"),ic:'🧰',pop:1},
-  {id:'sparks_14000',n:14000,bon:40,brl:'R$ 99,90',nm:TX('Cofre',"Vault"),ic:'🏦'},
-  {id:'sparks_30000',n:30000,bon:50,brl:'R$ 199,90',nm:TX('Tesouro cósmico',"Cosmic treasure"),ic:'💎'},
-  {id:'sparks_80000',n:80000,bon:60,brl:'R$ 499,90',nm:TX('Galáxia de fagulhas',"Spark galaxy"),ic:'🌌',best:1}
+  {id:'vermelhas_100',n:100,brl:'R$ 19,90',nm:TX('Saquinho',"Pouch"),ic:'<img src="kits/vermelhas/pacote-1.webp" alt="">'},
+  {id:'vermelhas_270',n:270,bon:8,brl:'R$ 49,90',nm:TX('Bolsa',"Bag"),ic:'<img src="kits/vermelhas/pacote-2.webp" alt="">'},
+  {id:'vermelhas_580',n:580,bon:16,brl:'R$ 99,90',nm:TX('Baú',"Chest"),ic:'<img src="kits/vermelhas/pacote-3.webp" alt="">',pop:1},
+  {id:'vermelhas_1250',n:1250,bon:24,brl:'R$ 199,90',nm:TX('Cofre',"Vault"),ic:'<img src="kits/vermelhas/pacote-4.webp" alt="">'},
+  {id:'vermelhas_2000',n:2000,bon:33,brl:'R$ 299,90',nm:TX('Tesouro cósmico',"Cosmic treasure"),ic:'<img src="kits/vermelhas/pacote-5.webp" alt="">'},
+  {id:'vermelhas_3500',n:3500,bon:39,brl:'R$ 499,90',nm:TX('Galáxia vermelha',"Red galaxy"),ic:'<img src="kits/vermelhas/pacote-6.webp" alt="">',best:1}
 ];
-const NOADS={id:'no_ads',brl:'R$ 19,90'};
+// pacotes de poderes: vão para o inventário. Também à venda com faíscas normais (quem não paga consegue o mesmo jogando)
+// e cada tipo só sai do inventário uma vez por corrida (INV_RUN). Preço em vermelhas = faíscas / RED_X, arredondado.
+const PU_PACKS=[{t:'magnet',q:20,sp:1500},{t:'comet',q:20,sp:2000},{t:'shield',q:20,sp:2500},{t:'star',q:20,sp:3000}];
+const packRed=p=>Math.round(p.sp/RED_X);
 const shopOn=()=>{if(SBX)return false;try{return !!(window.SKShop&&window.SKShop.ready())}catch(e){return false}};
+// no modo teste a loja abre só para trocar vermelhas de teste (os pacotes ficam desligados)
+const shopView=()=>SBX||shopOn();
 const noAds=()=>!!store.get('noAds',false);
 const shopPrice=(id,fb)=>{try{const p=window.SKShop&&window.SKShop.price&&window.SKShop.price(id);return p||fb}catch(e){return fb}};
+let redBuys=store.get('redBuys',[]),redSpent=store.get('redSpent',[]);
+const redSum=l=>l.reduce((a,b)=>a+(b&&+b.n>0?+b.n:0),0);
+const redBal=()=>Math.max(0,redSum(redBuys)-redSum(redSpent));
+const redKey=p=>p+':'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function redSpend(k,n){if(!(n>0)||redBal()<n||redSpent.some(q=>q.k===k))return false;redSpent.push({k,n});store.set('redSpent',redSpent);updRed();return true}
+function updRed(){const v=fmtN(redBal());document.querySelectorAll('.rbalN').forEach(e=>e.textContent=v);
+  document.querySelectorAll('.rbal').forEach(e=>e.classList.toggle('hidden',!shopView()&&!redBal()))}
+// entrega uma compra paga (chamada pelo app nativo). 'new' = entregou agora; 'old' = já tinha entregado; null = não entregou
+window.SKRedGrant=(id,key,qty)=>{if(SBX)return null;const p=SHOP.find(q=>q.id===id);if(!p||!key)return null;
+  redBuys=store.get('redBuys',redBuys);if(redBuys.some(b=>b.k===key))return 'old';
+  const n=p.n*Math.max(1,Math.floor(+qty||1));redBuys.push({k:key,n,id});store.set('redBuys',redBuys);
+  if(store.get('redBuys',[]).every(b=>b.k!==key))return null; // não conseguiu salvar: não deixa o Google consumir
+  safe(()=>{updRed();toastShop('+ ✦ '+fmtN(n)+TX(' vermelhas',' red'));sfxPU();if(!$('shop').classList.contains('hidden'))renderShop();if(!ui.coll.classList.contains('hidden'))renderColl()},'loja');
+  return 'new'};
 let shopBusy=false;
-function openShop(){if(!shopOn())return;audio();renderShop();$('shop').classList.remove('hidden')}
+function openShop(){if(!shopView())return;audio();renderShop();$('shop').classList.remove('hidden')}
 function renderShop(){
-  $('shT').textContent=TX('Loja',"Shop");$('shClose').textContent=TX('Fechar',"Close");$('shBal').textContent=fmtN(totalSparks);
-  const na=noAds();
-  $('shGrid').innerHTML=SHOP.map(p=>'<button class="shcard'+(p.pop?' pop':'')+(p.best?' best':'')+'" data-id="'+p.id+'">'+(p.pop?'<i class="shtag">'+TX('POPULAR',"POPULAR")+'</i>':p.best?'<i class="shtag">'+TX('MELHOR VALOR',"BEST VALUE")+'</i>':'')+
-    '<div class="shic">'+p.ic+'</div><b>✦ '+fmtN(p.n)+'</b><small>'+p.nm+(p.bon?' · <em>+'+p.bon+'%</em>':'')+'</small><span class="shprice">'+shopPrice(p.id,p.brl)+'</span></button>').join('');
-  $('shNoAds').innerHTML=na?'<div class="shic">🚫📺</div><div><b>'+TX('Sem anúncios — ativo',"No ads — active")+'</b><small>'+TX('Obrigado! Chances e fagulhas em dobro sem ver vídeo.',"Thank you! Chances and double sparks without watching videos.")+'</small></div>'
-    :'<div class="shic">🚫📺</div><div><b>'+TX('Sem anúncios',"No ads")+'</b><small>'+TX('Use as chances grátis e o dobro de fagulhas sem assistir vídeo. Compra única.',"Use the free chances and double sparks without watching videos. One-time purchase.")+'</small></div><span class="shprice">'+shopPrice(NOADS.id,NOADS.brl)+'</span>';
-  $('shNoAds').disabled=na;$('shRestore').textContent=TX('Restaurar compras',"Restore purchases");
-  $('shNote').textContent=TX('Os preços são cobrados pela loja do seu celular. Peça ajuda a um adulto antes de comprar.',"Prices are charged by your phone's store. Ask an adult before buying.")}
+  $('shT').textContent=TX('Loja',"Shop");$('shClose').textContent=TX('Fechar',"Close");$('shBal').textContent=fmtN(totalSparks);updRed();
+  const live=shopOn();
+  $('shSub').textContent=TX('Faíscas vermelhas: visuais exclusivos ou trocar por faíscas normais',"Red sparks: exclusive looks, or trade them for regular sparks");
+  $('shGrid').innerHTML=SHOP.map(p=>'<button class="shcard red'+(p.pop?' pop':'')+(p.best?' best':'')+'" data-id="'+p.id+'"'+(live?'':' disabled')+'>'+(p.pop?'<i class="shtag">'+TX('POPULAR',"POPULAR")+'</i>':p.best?'<i class="shtag">'+TX('MELHOR VALOR',"BEST VALUE")+'</i>':'')+
+    '<div class="shic">'+p.ic+'</div><b>✦ '+fmtN(p.n)+'</b><small>'+p.nm+(p.bon?' · <em>+'+p.bon+'%</em>':'')+'</small><span class="shprice">'+(live?shopPrice(p.id,p.brl):TX('modo teste','test mode'))+'</span></button>').join('');
+  const rb=redBal();
+  $('shSwap').innerHTML='<div class="shsw-t"><b>'+TX('Trocar por faíscas normais',"Trade for regular sparks")+'</b><small>'+TX('1 vermelha = ',"1 red = ")+fmtN(RED_X)+TX(' faíscas, para as habilidades e a Coleção'," sparks, for skills and the Collection")+'</small></div><div class="shsw-b">'+
+    RED_SWAP.map(n=>'<button class="shsw" data-n="'+n+'"'+(rb>=n?'':' disabled')+'><span class="rd"><i class="rdi"></i> '+fmtN(n)+'</span> → ✦ '+fmtN(n*RED_X)+'</button>').join('')+'</div>';
+  const I=invLoad();
+  $('shPacks').innerHTML='<div class="shpk-h"><b>'+TX('Pacotes de poderes',"Power packs")+'</b><small>'+TX('Vão para o inventário. Na corrida, cada poder do inventário pode ser usado uma vez.',"They go to your inventory. In a run, each inventory power can be used once.")+'</small></div>'+
+    PU_PACKS.map((p,i)=>'<div class="shpk"><canvas data-pk="'+p.t+'"></canvas><div class="shpk-t"><b>'+p.q+' × '+cap1(PU[p.t].name.toLowerCase())+'</b><small>'+PU[p.t].desc+TX(' · você tem ',' · you have ')+(I[p.t]||0)+'</small></div><div class="shpk-b">'+
+      '<button class="shsw sp" data-pk="'+i+'"'+(totalSparks>=p.sp?'':' disabled')+'>✦ '+fmtN(p.sp)+'</button><button class="shsw" data-pk="'+i+'" data-red="1"'+(rb>=packRed(p)?'':' disabled')+'><span class="rd"><i class="rdi"></i> '+packRed(p)+'</span></button></div></div>').join('');
+  $('shPacks').querySelectorAll('canvas[data-pk]').forEach(c=>c.replaceWith(Object.assign(iconCanvas(c.dataset.pk,36),{className:'shpk-ic'})));
+  $('shRestore').textContent=TX('Restaurar compras',"Restore purchases");$('shRestore').classList.toggle('hidden',!live);
+  $('shNote').textContent=TX('Os preços são cobrados pela loja do seu celular. Se você for menor de idade, peça a um adulto antes de comprar.',"Prices are charged by your phone's store. If you are under 18, ask an adult before buying.")}
 function shopBuy(id){if(shopBusy||!shopOn())return;shopBusy=true;document.querySelectorAll('#shop button').forEach(b=>b.classList.add('wait'));
-  Promise.resolve().then(()=>window.SKShop.buy(id)).then(ok=>ok,()=>false).then(ok=>{shopBusy=false;document.querySelectorAll('#shop button').forEach(b=>b.classList.remove('wait'));
-    if(!ok)return;
-    if(id===NOADS.id){store.set('noAds',true);toastShop(TX('Sem anúncios ativado!',"No ads activated!"))}
-    else{const p=SHOP.find(q=>q.id===id);if(p){totalSparks+=p.n;store.set('sparks',totalSparks);updSpk();toastShop('+ ✦ '+fmtN(p.n))}}
-    sfxPU();renderShop()})}
+  Promise.resolve().then(()=>window.SKShop.buy(id)).then(r=>r||{},()=>({status:'error'})).then(r=>{shopBusy=false;document.querySelectorAll('#shop button').forEach(b=>b.classList.remove('wait'));
+    // as vermelhas chegam por SKRedGrant (que já mostra o aviso); aqui só os outros casos
+    if(r.status==='pending')toastShop(TX('Pagamento pendente: as vermelhas chegam quando a loja confirmar',"Payment pending: your red sparks arrive once the store confirms it"));
+    else if(r.status==='error')toastShop(TX('A compra não foi concluída',"The purchase was not completed"));
+    renderShop()})}
+function packBuy(i,red){const p=PU_PACKS[i];if(!p)return;
+  if(red){if(!redSpend(redKey('p'+p.t),packRed(p)))return}else{if(totalSparks<p.sp)return;totalSparks-=p.sp;store.set('sparks',totalSparks);updSpk();updUpg()}
+  const I=invLoad();I[p.t]=(I[p.t]||0)+p.q;store.set('inv',I);invKey='';safe(missNavUpd,'missões');
+  toastShop('+ '+p.q+' × '+cap1(PU[p.t].name.toLowerCase()));sfxPU();renderShop()}
+function shopSwap(n){if(!(n>0)||redBal()<n)return;if(!redSpend(redKey('x'),n))return;
+  totalSparks+=n*RED_X;store.set('sparks',totalSparks);updSpk();updUpg();toastShop('+ ✦ '+fmtN(n*RED_X));sfxPU();renderShop()}
 function shopRestore(){if(shopBusy||!shopOn()||!window.SKShop.restore)return;shopBusy=true;
-  Promise.resolve().then(()=>window.SKShop.restore()).then(l=>l||[],()=>[]).then(l=>{shopBusy=false;if(l.includes(NOADS.id)){store.set('noAds',true);toastShop(TX('Compras restauradas',"Purchases restored"))}else toastShop(TX('Nada para restaurar',"Nothing to restore"));renderShop()})}
+  Promise.resolve().then(()=>window.SKShop.restore()).then(n=>n,()=>0).then(n=>{shopBusy=false;if(!n)toastShop(TX('Nenhuma compra para entregar',"No purchases to deliver"));renderShop()})}
 function toastShop(t){const e=$('shToast');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
-function updShopBtns(){const on=shopOn();document.querySelectorAll('.shopBtn').forEach(b=>b.classList.toggle('hidden',!on));
-  const sn=$('shopNav');if(sn)sn.innerHTML='<i>🛒</i><b>'+TX('Loja',"Shop")+'</b><small>'+TX('mais fagulhas',"more sparks")+'</small>'}
+function updShopBtns(){const on=shopView();document.querySelectorAll('.shopBtn').forEach(b=>b.classList.toggle('hidden',!on));
+  const sn=$('shopNav');if(sn)sn.innerHTML='<i class="rd"><i class="rdi"></i></i><b>'+TX('Loja',"Shop")+'</b><small>'+TX('faíscas vermelhas',"red sparks")+'</small>';updRed()}
 /* ---------- anúncios: lugares prontos, DESLIGADOS até existir uma rede de anúncios (ex.: AdMob no app empacotado) ----------
    para ligar, o app nativo só precisa criar  window.SKAds = { ready(local) → true/false, show(local) → Promise<true/false> }
    (true = o jogador viu o vídeo até o fim e ganha a recompensa). Sem isso os botões ficam escondidos e o jogo funciona igual.
@@ -4696,7 +4749,15 @@ const BREEDS=[
  {id:'persian',fur:'long',face:'round',tailw:5.4,ruff:'#ffffff',name:TX('Persa',"Persian"),price:600,base:'#ece6ee',lt:'#ffffff',p:'#d8d0d8',mz:'#ffffff',ie:'#ffb3c6',nose:'#ff8aa8',eye:'#e8a03a',ear:'n',pat:'none',fluff:2},
  {id:'exotic',head:'exotico',tailw:5,face:'round',name:TX('Exótico Carrancudo',"Grumpy Exotic"),price:650,base:'#8a8f9e',lt:'#b8bcc8',p:'#6a6f7e',mz:'#e8eaf2',ie:'#e8a8b8',nose:'#d47a8a',eye:'#e8903a',ear:'n',pat:'none'},
  {id:'galaxy',name:TX('Galáctico',"Galactic"),price:0,cond:['world',25],base:'#4a2a8a',lt:'#7a5ad9',p:'#ffffff',mz:'#9a7ae0',ie:'#ff9df5',nose:'#ff9df5',eye:'#3df0ff',ear:'n',pat:'stars'},
- {id:'lucky',fur:'long',face:'round',tailw:5,name:TX('Gato da Sorte Dourado',"Golden Lucky Cat"),price:0,cond:['power',40],base:'#f0c040',lt:'#fff0a0',p:'#c99a20',mz:'#fff8d8',ie:'#ff9a9a',nose:'#d93a3a',eye:'#d93a3a',ear:'n',pat:'none',fluff:1}
+ {id:'lucky',fur:'long',face:'round',tailw:5,name:TX('Gato da Sorte Dourado',"Golden Lucky Cat"),price:0,cond:['power',40],base:'#f0c040',lt:'#fff0a0',p:'#c99a20',mz:'#fff8d8',ie:'#ff9a9a',nose:'#d93a3a',eye:'#d93a3a',ear:'n',pat:'none',fluff:1},
+ // raças lendárias: exclusivas das faíscas vermelhas (rp = preço em vermelhas; só visual). Cabeças desenhadas em
+ // kits/racas/<raça>-cabeca-<n>.webp (Doc "visuais das faíscas vermelhas"); corpo e cauda pintados com as cores abaixo.
+ {id:'rubi',head:'rubi',rp:150,name:TX('Gato de Rubi',"Ruby Cat"),price:0,base:'#b0182e',lt:'#ff5a6a',p:'#ffd24d',mz:'#ffb0b8',ie:'#ff9aa8',nose:'#ffd24d',eye:'#ffcc33',ear:'n',pat:'stars'},
+ {id:'gelo',head:'gelo',rp:180,fur:'long',tailw:5,name:TX('Gato de Cristal de Gelo',"Ice Crystal Cat"),price:0,base:'#8fd8ff',lt:'#e6f8ff',p:'#ffffff',mz:'#f0fbff',ie:'#b8e8ff',nose:'#7ab8e8',eye:'#3df0ff',ear:'n',pat:'stars',fluff:1},
+ {id:'holo',head:'holo',rp:200,face:'wedge',name:TX('Gato Holograma',"Hologram Cat"),price:0,base:'#2a7aff',lt:'#7ce8ff',p:'#7ce8ff',mz:'#7ce8ff',ie:'#bff4ff',nose:'#ffffff',eye:'#ffffff',ear:'n',pat:'stripes'},
+ {id:'leao',head:'leao',rp:200,fur:'long',face:'round',tailw:5.4,ruff:'#ff6a1a',name:TX('Leão Estelar',"Star Lion"),price:0,base:'#f0a030',lt:'#ffe08a',p:'#ff6a1a',mz:'#fff1d0',ie:'#ffb38a',nose:'#c9502a',eye:'#ff9a1a',ear:'n',pat:'none',fluff:2},
+ {id:'vazio',head:'vazio',rp:220,fur:'long',tailw:5,name:TX('Gato do Vazio',"Void Cat"),price:0,base:'#120d24',lt:'#3a2a70',p:'#ffffff',mz:'#2a1f4a',ie:'#7a5ad9',nose:'#7a5ad9',eye:'#3df0ff',ear:'n',pat:'stars',fluff:1},
+ {id:'dragao',head:'dragao',rp:250,tailw:5,name:TX('Gato-Dragão',"Dragon Cat"),price:0,base:'#2fa860',lt:'#8ff0a8',p:'#1a6a3a',mz:'#c8f8d0',ie:'#8ff0a8',nose:'#1a6a3a',eye:'#ffd24d',ear:'n',pat:'spots'}
 ];
 const SUITS=[
  {id:'classic',name:TX('Branco Clássico',"Classic White"),price:0,body:'#f4f6ff',sh:'#aeb6d6',acc:'#ff8a3d',pack:'#8f98c2',boot:'#c9d0ec',pat:'plain'},
@@ -4711,8 +4772,18 @@ const SUITS=[
  {id:'diver',name:TX('Mergulhador de Latão',"Brass Diver"),price:350,body:'#c98a4a',sh:'#8a5a2a',acc:'#ffd28a',pack:'#8a5a2a',boot:'#5a3a1a',pat:'brass'},
  {id:'gold',name:TX('Dourado Real',"Royal Gold"),price:400,body:'#ffd24d',sh:'#c99a20',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'shine'},
  {id:'galaxysuit',name:TX('Galáctico',"Galactic"),price:500,body:'#2a1a5a',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'stars'},
- {id:'rainbow',name:TX('Arco-íris',"Rainbow"),price:0,cond:['world',12],body:'#ffffff',sh:'#c0c0d0',acc:'#ff4d6d',pack:'#9a9ab0',boot:'#7a7a90',pat:'rainbow'}
+ {id:'rainbow',name:TX('Arco-íris',"Rainbow"),price:0,cond:['world',12],body:'#ffffff',sh:'#c0c0d0',acc:'#ff4d6d',pack:'#9a9ab0',boot:'#7a7a90',pat:'rainbow'},
+ // trajes animados: exclusivos das faíscas vermelhas. O tecido é a textura tex (kits/vermelhas/traje-<tex>-textura.webp), que corre devagar.
+ {id:'xaurora',tex:'aurora',rp:100,name:TX('Aurora Boreal',"Aurora"),price:0,body:'#3a8a8a',sh:'#0e1a30',acc:'#6dffc9',pack:'#1a2a48',boot:'#0e1a30',pat:'plain'},
+ {id:'xcircuito',tex:'circuito',rp:100,name:TX('Circuito Neon',"Neon Circuit"),price:0,body:'#1a2a3a',sh:'#0a0c14',acc:'#3df0ff',pack:'#1a1c28',boot:'#0a0c14',pat:'plain'},
+ {id:'xoceano',tex:'oceano',rp:100,name:TX('Oceano Cósmico',"Cosmic Ocean"),price:0,body:'#1a5a9a',sh:'#0a3a6a',acc:'#7cf7ff',pack:'#0a3a6a',boot:'#0a2a4a',pat:'plain'},
+ {id:'xlava',tex:'lava',rp:120,name:TX('Lava Viva',"Living Lava"),price:0,body:'#6a2a14',sh:'#2a1410',acc:'#ffb347',pack:'#4a2418',boot:'#2a1410',pat:'plain'},
+ {id:'xnebulosa',tex:'nebulosa',rp:120,name:TX('Nebulosa Fluida',"Flowing Nebula"),price:0,body:'#5a3aa8',sh:'#140a30',acc:'#ff9df5',pack:'#3a2a70',boot:'#140a30',pat:'plain'},
+ {id:'xouro',tex:'ouro',rp:150,name:TX('Ouro Derretido',"Molten Gold"),price:0,body:'#ffd24d',sh:'#8a6a10',acc:'#ffffff',pack:'#c99a20',boot:'#8a6a10',pat:'plain'}
 ];
+// texturas dos trajes animados: dados dos pixels, para pintar o tecido do traje
+const SUIT_TEX={};
+for(const U of SUITS)if(U.tex){const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);SUIT_TEX[U.tex]={w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data}}catch(e){}};im.src='kits/vermelhas/traje-'+U.tex+'-textura.webp'}
 const HELMS=[
  {id:'bubble',name:TX('Bolha Clássica',"Classic Bubble"),price:0},
  {id:'retro',name:TX('Aquário Retrô',"Retro Aquarium"),price:150},
@@ -4721,8 +4792,22 @@ const HELMS=[
  {id:'diving',name:TX('Escafandro',"Diving Suit"),price:300},
  {id:'cyber',name:TX('Cyber Hexagonal',"Hex Cyber"),price:350},
  {id:'wizard',name:TX('Mago Cósmico',"Cosmic Wizard"),price:400},
- {id:'crown',name:TX('Coroa Estelar',"Star Crown"),price:0,cond:['power',30]}
+ {id:'crown',name:TX('Coroa Estelar',"Star Crown"),price:0,cond:['power',30]},
+ // capacetes exclusivos das faíscas vermelhas: bolha clássica com um enfeite animado em cima (4 quadros)
+ {id:'antena-cometa',orn:1,rp:60,name:TX('Antena de Cometa',"Comet Antenna"),price:0},
+ {id:'orelhas-raposa',orn:1,rp:70,name:TX('Orelhas de Raposa Espacial',"Space Fox Ears"),price:0},
+ {id:'coroa-rubi',orn:1,rp:80,name:TX('Coroa de Rubi',"Ruby Crown"),price:0},
+ {id:'tiara-cristal',orn:1,rp:80,name:TX('Tiara de Cristal',"Crystal Tiara"),price:0},
+ {id:'chifres-dragao',orn:1,rp:90,name:TX('Chifres de Dragão',"Dragon Horns"),price:0},
+ {id:'aureola-solar',orn:1,rp:100,name:TX('Auréola Solar',"Solar Halo"),price:0}
 ];
+const HORN={};
+for(const h of HELMS)if(h.orn){HORN[h.id]=[];for(let q=0;q<4;q++){const im=new Image();im.onload=()=>{HORN[h.id][q]=im};im.src='kits/vermelhas/capacete-'+h.id+'-q'+q+'.webp'}}
+const isBubble=HT=>HT==='bubble'||!!HORN[HT];
+// enfeite em cima da bolha: base encostada no topo do vidro, 4 quadros a 8 por segundo
+// HORN_DY: quanto o enfeite desce (a auréola flutua: a imagem termina acima da borda de baixo)
+const HORN_DY={'aureola-solar':3.5};
+function hornDraw(HT,hx,hy,hr,t){const L=HORN[HT];if(!L)return;const q=Math.floor((t||0)*8)%4,im=L[q]||L[0];if(!im)return;const S=hr*1.55;drawSm(im,0,0,256,256,hx-S/2,hy-hr+3.2+(HORN_DY[HT]||0)-S,S,S,'HO')}
 const CAT_SETS={b:BREEDS,s:SUITS,h:HELMS,t:null,c:null};
 let owned=Object.assign({b:['orange'],s:['classic'],h:['bubble'],t:['jet','none'],c:['cyan']},store.get('owned',{})),look=Object.assign({b:'orange',s:'classic',h:'bubble',t:'jet',c:'cyan'},store.get('look',{}));
 const mkLook=l=>({b:BREEDS.find(q=>q.id===l.b)||BREEDS[0],s:SUITS.find(q=>q.id===l.s)||SUITS[0],h:(HELMS.find(q=>q.id===l.h)||HELMS[0]).id,t:l.t||'jet',c:l.c||'cyan'});
@@ -4889,16 +4974,22 @@ function layerRect(L,n){
   let c=L.c[n];if(c)return c;const r=CAT_ATLAS.r[n];c=document.createElement('canvas');c.width=r[2];c.height=r[3];
   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(catAtlas,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);
   const d=x.getImageData(0,0,r[2],r[3]),a=d.data,M=L.memo,fn=L.fn;
-  for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
+  for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}
+    if(o&&o.length>3){const p=i>>2;texPix(L,a,i,o,p%r[2]-r[4],(p/r[2]|0)-r[5]);continue}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
   x.putImageData(d,0,0);L.c[n]=c;return c}
 const cl8=v=>v<0?0:v>255?255:v|0,mixC=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],mulC=(c,k)=>[cl8(c[0]*k),cl8(c[1]*k),cl8(c[2]*k)];
-function suitLayer(U){
-  const body=parseC(U.body),sh=parseC(U.sh),acc=parseC(U.acc);
-  return catLayer('s:'+U.id,'s',(r,g,b)=>{const [h,s,v]=rgbHsv(r,g,b);if(v<.3)return null;
+// (faíscas vermelhas) trajes animados: o tecido (as partes brancas do traje) vira a textura, que corre devagar.
+// SUIT_PH fases guardadas (cada uma é uma camada pronta); a textura fica presa ao corpo do gatinho, não ao quadro.
+const SUIT_PH=8,SUIT_TS=1.6;
+function suitLayer(U,t){
+  const body=parseC(U.body),sh=parseC(U.sh),acc=parseC(U.acc),T=U.tex&&SUIT_TEX[U.tex],ph=T?Math.floor((t||0)*3)%SUIT_PH:0;
+  const L=catLayer('s:'+U.id+(T?':'+ph:''),'s',(r,g,b)=>{const [h,s,v]=rgbHsv(r,g,b);if(v<.3)return null;
     if(h>=8&&h<42&&s>.55)return mulC(acc,Math.min(1.25,v/.92));
     if(h>=42&&h<70&&s>.45)return null;
-    if(s<.32&&v>.42){const t=Math.max(0,Math.min(1,(v-.5)/.42)),c=mixC(sh,body,t);return v>.96?mixC(c,[255,255,255],.35).map(cl8):c.map(cl8)}
-    return null})}
+    if(s<.32&&v>.42){const t=Math.max(0,Math.min(1,(v-.5)/.42));if(T)return [0,0,0,t,v>.96?1:0];const c=mixC(sh,body,t);return v>.96?mixC(c,[255,255,255],.35).map(cl8):c.map(cl8)}
+    return null});
+  if(T&&!L.tex){L.tex=T;L.off=ph*T.w/SUIT_PH}
+  return L}
 function headLayer(B){
   const base=parseC(B.base),lt=parseC(B.lt||B.base),stp=parseC(B.pat==='stripes'||B.pat==='spots'?B.p:shade(B.base,B.pat==='none'||!B.pat?-.07:-.14)),mz=parseC(B.mz),eye=parseC(B.eye),ie=parseC(B.ie||'#ffa3b5');
   return catLayer('h:'+B.id,'h',(r,g,b)=>{const [h,s,v]=rgbHsv(r,g,b);if(v<.3)return null;
@@ -4910,7 +5001,9 @@ function headLayer(B){
     return null})}
 // cabeças desenhadas por raça (1.101): 5 expressões em kits/racas/<raça>-cabeca-<n>.webp, já nas cores finais.
 // [x, y] = ponto da imagem (256 px) que fica no centro da cabeça do atlas; u = tamanho de 1 px da imagem no jogo.
-const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,129.8,.106],'maine-coon':[131.4,120,.105],'oriental':[138,123.6,.108],'exotico':[127.9,118.5,.105]},HEADIMG={};
+const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,129.8,.106],'maine-coon':[131.4,120,.105],'oriental':[138,123.6,.108],'exotico':[127.9,118.5,.105],
+  // raças lendárias (faíscas vermelhas), com cabeças próprias também na virada (kits/racas/<raça>-giro-<n>.webp)
+  'rubi':[129,121,.105],'gelo':[129,121,.105],'holo':[129,121,.105],'leao':[129,121,.1],'vazio':[129,121,.105],'dragao':[129,122,.105]},HEADIMG={};
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
 function headDraw(B,hd,x,y){const im=B.head&&HEADIMG[B.head+hd];if(!im)return false;const f=HEAD_FIT[B.head],u=f[2];drawSm(im,0,0,256,256,x-f[0]*u,y-f[1]*u,256*u,256*u,'H');return true}
 // (1.106) desenho reduzido sem serrilhado: o atlas do gatinho tem 8 px por unidade e na tela o gatinho normal sai 4 a 6 vezes menor.
@@ -4991,9 +5084,13 @@ for(const k of [1,2])for(const n of ['corpo','cabeca']){const im=new Image();im.
 for(const b in HEAD_FIT)for(const k of [1,2]){const im=new Image();im.onload=()=>{GIRO[b+k]=im};im.src='kits/racas/'+b+'-giro-'+k+'.webp'}
 // ângulo do giro (0 = em pé, π = de ponta-cabeça) → [quadro, lado]
 function giroStage(a){const d=a*180/Math.PI;return d<22.5?[0,1]:d<67.5?[1,1]:d<112.5?[2,1]:d<157.5?[1,-1]:[0,-1]}
+// pixel do tecido de um traje animado: cor da textura no ponto (px, py) do corpo, com a sombra do desenho original
+function texPix(L,a,i,o,px,py){const T=L.tex;if(!T)return;const tx=((Math.floor(px*SUIT_TS+L.off)%T.w)+T.w)%T.w,ty=((Math.floor(py*SUIT_TS)%T.h)+T.h)%T.h,j=(ty*T.w+tx)*4,f=.62+.38*o[3]+(o[4]?.12:0);
+  a[i]=cl8(T.d[j]*f);a[i+1]=cl8(T.d[j+1]*f);a[i+2]=cl8(T.d[j+2]*f)}
 function giroLayer(L,img,n){let c=L.c[n];if(c)return c;c=document.createElement('canvas');c.width=img.width;c.height=img.height;
   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height),a=d.data,M=L.memo,fn=L.fn;
-  for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
+  for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}
+    if(o&&o.length>3){const p=i>>2;texPix(L,a,i,o,p%c.width-c.width/2,(p/c.width|0)-c.height/2);continue}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
   x.putImageData(d,0,0);L.c[n]=c;return c}
 function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   const k=o.giro,bi=GIRO['corpo'+k],hi=GIRO['cabeca'+k];if(!bi||!hi)return false;
@@ -5002,16 +5099,16 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   if(k===1){const w=Math.sin(t*5-1)*2.5,tl=()=>{ctx.beginPath();ctx.moveTo(-6,10);ctx.bezierCurveTo(-13,12,-24,7+w*.4,-24,-2+w+4.5)};
     const tc=B.pat==='points'?B.p:B.base,tw=B.tailw?B.tailw*.85:4.4;ctx.lineCap='round';ctx.strokeStyle='#1c0f22';ctx.lineWidth=tw+2.2;tl();ctx.stroke();ctx.strokeStyle=tc;ctx.lineWidth=tw;tl();ctx.stroke();
     if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}}
-  if(HT==='bubble')catSpr(catAtlas,'hb',hx,hy);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill()}
+  if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy,hr,0,Math.PI*2);ctx.fill()}
   drawSm(giroLayer(sl,bi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
   const bh=B.head&&GIRO[B.head+k];
   if(bh){const f=HEAD_FIT[B.head],u=f[2];drawSm(bh,0,0,256,256,1.5+D[0]-f[0]*u,-4.7+D[1]-f[1]*u,256*u,256*u,'GH')}
   else drawSm(giroLayer(hl,hi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
-  if(HT==='bubble'){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}}
+  if(isBubble(HT)){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}hornDraw(HT,hx,hy,hr,t)}
   else helmFront(hx,hy,hr,HT,U,OL,o,t);
   return true}
 function drawCatImg(o,B,U,HT,t,gnd,OL){
-  const sl=suitLayer(U),hl=headLayer(B),m=o.mood;
+  const sl=suitLayer(U,t),hl=headLayer(B),m=o.mood;
   if(o.giro&&drawGiro(o,B,U,HT,t,gnd,OL,sl,hl))return;
   let f;if(m==='shock')f=12;else if(o.idle)f=8;else if(gnd)f=Math.floor(t*22/(Math.PI*2)*6)%6;else f=Math.sin(t*4)>.25?7:6;
   let hd=m==='joy'||m==='happy'?2:m==='scared'?3:m==='shock'?4:m==='blink'?1:0;
@@ -5035,11 +5132,11 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
    const tc=B.pat==='points'?B.p:B.base;const tw=B.tailw?B.tailw*.85:4.4;ctx.lineCap='round';ctx.strokeStyle='#1c0f22';ctx.lineWidth=tw+2.2;tl();ctx.stroke();ctx.strokeStyle=tc;ctx.lineWidth=tw;tl();ctx.stroke();
    if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.lineWidth=tw;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}
    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-9,11.6);ctx.bezierCurveTo(-14,12.6,-19.6-up,8+w*.4,-20-up,1+w+up*1.5);ctx.stroke()}
-  if(HT==='bubble')catSpr(catAtlas,'hb',hx,hy+hbob-bob);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy+hbob-bob,hr,0,Math.PI*2);ctx.fill()}
+  if(isBubble(HT))catSpr(catAtlas,'hb',hx,hy+hbob-bob);else{ctx.fillStyle=HT==='visor'?'rgba(255,200,90,.14)':'rgba(124,247,255,.16)';ctx.beginPath();ctx.arc(hx,hy+hbob-bob,hr,0,Math.PI*2);ctx.fill()}
   catSpr(sl,'s'+f,1,4.4+(f===12?1.5:0));
   ctx.save();ctx.translate(hx,hy+hbob-bob);ctx.rotate(hrot);ctx.translate(-hx,-hy);
   if(!headDraw(B,hd,hx+.5,hy+.3))catSpr(hl,'h'+hd,hx+.5,hy+.3);
-  if(HT==='bubble'){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}}
+  if(isBubble(HT)){catSpr(catAtlas,'hf',hx,hy);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,hy,hr+.9,0,Math.PI*2);ctx.stroke()}hornDraw(HT,hx,hy,hr,t)}
   else helmFront(hx,hy,hr,HT,U,OL,o,t);
   ctx.restore();ctx.restore();
 }
@@ -5074,8 +5171,14 @@ const TRAILS=[
  {id:'pixel',name:'Pixels',price:280},{id:'notes',name:TX('Notas Musicais',"Music Notes"),price:300},
  {id:'fish',name:TX('Peixinhos',"Little Fish"),price:300},{id:'flowers',name:TX('Florzinhas',"Little Flowers"),price:320},
  {id:'yarn',name:TX('Fio de Lã',"Ball of Yarn"),price:350},{id:'lightning',name:TX('Raio',"Beam"),price:400},
- {id:'comet',name:TX('Cauda de Cometa',"Comet Tail"),price:450},{id:'rainbow',name:TX('Arco-íris',"Rainbow"),price:600}
+ {id:'comet',name:TX('Cauda de Cometa',"Comet Tail"),price:450},{id:'rainbow',name:TX('Arco-íris',"Rainbow"),price:600},
+ // rastros exclusivos das faíscas vermelhas: 3 partículas desenhadas cada, com as cores delas
+ {id:'sakura',img:1,rp:60,name:TX('Pétalas Cósmicas',"Cosmic Petals"),price:0},{id:'rubis',img:1,rp:70,name:TX('Rastro de Rubis',"Ruby Trail"),price:0},
+ {id:'escamas',img:1,rp:70,name:TX('Escamas de Dragão',"Dragon Scales"),price:0},{id:'chama-azul',img:1,rp:80,name:TX('Chamas Azuis',"Blue Flames"),price:0},
+ {id:'borboletas',img:1,rp:80,name:TX('Borboletas de Luz',"Light Butterflies"),price:0},{id:'planetinhas',img:1,rp:90,name:TX('Mini-Planetas',"Mini Planets"),price:0}
 ];
+const TIMG={};
+for(const T of TRAILS)if(T.img){TIMG[T.id]=[];for(let q=0;q<3;q++){const im=new Image();im.onload=()=>{TIMG[T.id][q]=im};im.src='kits/vermelhas/rastro-'+T.id+'-particula-'+(q+1)+'.webp'}}
 const TCOLORS=[
  {id:'cyan',name:TX('Ciano',"Cyan"),price:0,c:'#7cf7ff'},{id:'white',name:TX('Branco',"White"),price:60,c:'#ffffff'},
  {id:'pink',name:TX('Rosa',"Pink"),price:80,c:'#ff7ac8'},{id:'orange',name:TX('Laranja',"Orange"),price:80,c:'#ff9a3d'},
@@ -5086,7 +5189,7 @@ const TCOLORS=[
  {id:'flame',name:TX('Chamas',"Flames"),price:400,fx:'flame'},{id:'galaxy',name:TX('Galáctico',"Galactic"),price:450,fx:'galaxy'},
  {id:'rgb',name:TX('Arco-íris',"Rainbow"),price:500,fx:'rgb'}
 ];
-const MULTI_TRAIL=new Set(['rainbow']);
+const MULTI_TRAIL=new Set(['rainbow',...TRAILS.filter(q=>q.img).map(q=>q.id)]);
 function tcol(cid,i,age,tm){
   const C=TCOLORS.find(q=>q.id===cid)||TCOLORS[0];
   if(!C.fx)return C.c;
@@ -5098,7 +5201,7 @@ function tcol(cid,i,age,tm){
 // emissão de partículas (rnd: função aleatória; k: escala de velocidade)
 const TLEN=id=>id==='comet'||id==='rainbow'||id==='ribbon'?62:id==='jet'?44:id==='lightning'?40:52;
 function trailPush(pts,x,y,id){const n=pts.length;if(n<2||Math.hypot(x-pts[n-2].x,y-pts[n-2].y)>=6)pts.push({x,y});else pts[n-1]={x,y};while(pts.length>TLEN(id))pts.shift()}
-const TPART={stars:.035,bubbles:.05,hearts:.055,sparkle:.018,snow:.045,fire:.014,smoke:.035,pixel:.03,notes:.08,fish:.085,flowers:.065};
+const TPART={sakura:.07,rubis:.06,escamas:.06,'chama-azul':.045,borboletas:.09,planetinhas:.09,stars:.035,bubbles:.05,hearts:.055,sparkle:.018,snow:.045,fire:.014,smoke:.035,pixel:.03,notes:.08,fish:.085,flowers:.065};
 function trailEmit(st,id,x,y,dt,rnd,k){
   const iv=TPART[id];if(!iv)return;
   st.acc=(st.acc||0)+dt;
@@ -5111,6 +5214,7 @@ function trailUpd(st,dt){for(const p of st.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.ro
   for(const p of st.paws)p.life-=dt;if(st.paws.length)st.paws=st.paws.filter(p=>p.life>0)}
 function shapeP(id,p,col,tm){
   const a=Math.max(0,p.life/p.max),s=p.s;ctx.globalAlpha=a;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=col;ctx.strokeStyle=col;
+  if(TIMG[id]){const im=TIMG[id][p.i%3];if(im){const z=(4.6+.9*a)*s;drawSm(im,0,0,96,96,-z,-z,2*z,2*z,'TP')}ctx.restore();ctx.globalAlpha=1;return}
   switch(id){
     case 'stars':ctx.beginPath();for(let i=0;i<8;i++){const r=i%2?1.4*s:4*s,an=i/8*Math.PI*2;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.closePath();ctx.fill();break;
     case 'bubbles':ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,3.5*s,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(-1.2*s,-1.2*s,.9*s,0,Math.PI*2);ctx.fill();break;
@@ -7336,14 +7440,18 @@ function drGo(){const it=drClaim();if(!it)return drClose();audio();sfxPU();
 var INV=null,invKey='';
 function invLoad(){if(!INV){const o=store.get('inv',{});INV={};for(const k in o)if(PU[k]&&+o[k]>0)INV[k]=Math.floor(+o[k])}return INV}
 function invCan(t){return state==='play'&&!!ball&&!BON&&!BOOST&&!SUCK&&!PITF&&!boostAsk&&!TUT.on&&!(t==='warp'&&(boss||ARENA||secIn))}
-function invUse(t){const I=invLoad();if(!(I[t]>0)||!invCan(t))return;I[t]--;if(!I[t])delete I[t];store.set('inv',I);invUsed++;activatePU(t,ball.x,ball.y);invKey=''}
-function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,ks=Object.keys(I).filter(k=>I[k]>0),pn=propN(),key=on?ks.map(k=>k+I[k]).join(',')+'|'+(BOOST?1:0)+'|p'+pn:'';
+// (packs da loja) cada tipo de poder sai do inventário no máximo INV_RUN vez(es) por corrida, para a habilidade continuar decidindo
+const INV_RUN=1;
+function invUse(t){const I=invLoad();if(!(I[t]>0)||!invCan(t))return;
+  if((invRun[t]||0)>=INV_RUN){if(ball)pops.push({t:PU[t].name,sub:TX('um de cada poder do inventário por corrida','one of each inventory power per run'),x:ball.x,y:200,life:1.3,max:1.3,c:PU[t].c,f:20});return}
+  I[t]--;if(!I[t])delete I[t];store.set('inv',I);invUsed++;invRun[t]=(invRun[t]||0)+1;activatePU(t,ball.x,ball.y);invKey=''}
+function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,ks=Object.keys(I).filter(k=>I[k]>0),pn=propN(),key=on?ks.map(k=>k+I[k]+((invRun[k]||0)>=INV_RUN?'u':'')).join(',')+'|'+(BOOST?1:0)+'|p'+pn:'';
   if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!(ks.length||pn));if(!on)return;el.innerHTML='';
   // (1.113) propulsor de retorno: não se toca, é usado sozinho na queda
   if(pn){const b=document.createElement('button');b.type='button';b.className='pas';b.setAttribute('aria-label',PU.prop.name);b.style.borderColor=PU.prop.c;b.appendChild(iconCanvas('prop',40));const n=document.createElement('b');n.textContent=pn;b.appendChild(n);
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(ball)pops.push({t:PU.prop.name,sub:TX('usado sozinho se você cair num buraco','used on its own if you fall into a hole'),x:ball.x,y:200,life:1.4,max:1.4,c:PU.prop.c,f:20})});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}
   for(const k of ks){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',TX('Usar ','Use ')+PU[k].name);b.style.borderColor=PU[k].c;b.appendChild(iconCanvas(k,40));
-    const n=document.createElement('b');n.textContent=I[k];b.appendChild(n);if(BOOST)b.classList.add('off');
+    const n=document.createElement('b');n.textContent=I[k];b.appendChild(n);if(BOOST||(invRun[k]||0)>=INV_RUN)b.classList.add('off');
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();invUse(k)});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}}
 
 /* tela de missões */
@@ -7395,6 +7503,7 @@ function dbgOpen(){closeSettings();const b=$('dbgBody');
   let wo='';for(let w=0;w<=W_END;w++)wo+='<option value="'+w+'"'+((S.startAt||0)===w?' selected':'')+'>'+TX('Mundo ','World ')+(w+1)+' · '+BIOMES[worldAt(w*BIO_LEN)].name+((w+1)%5===0?TX(' (chefe)',' (boss)'):'')+'</option>';
   b.innerHTML=
    '<div class="dbg-sec"><h3>'+TX('Faíscas','Sparks')+' <small>✦ '+fmtN(totalSparks)+'</small></h3><div class="dbg-row">'+B('sp','+1.000',1000)+B('sp','+10.000',10000)+B('sp',TX('Zerar','Reset'),0)+'</div></div>'+
+   '<div class="dbg-sec"><h3>'+TX('Faíscas vermelhas (de teste)','Red sparks (test)')+' <small>✦ '+fmtN(redBal())+'</small></h3><div class="dbg-row">'+B('red','+100',100)+B('red','+1.000',1000)+B('red',TX('Zerar','Reset'),0)+'</div><small>'+TX('Só no modo teste: para experimentar os itens exclusivos e a troca na loja.','Test mode only: to try the exclusive items and the trade in the shop.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Recorde (libera poderes e propulsor)','Record (unlocks powers and thruster)')+' <small>'+fmtN(rec)+' m</small></h3><div class="dbg-row">'+[0,2000,4000,6000,7000,8000,9000,10000,12000,15000,16000,18000].map(v=>B('rec',fmtN(v),v)).join('')+'</div></div>'+
    '<div class="dbg-sec"><h3>'+TX('Ponto de partida','Starting point')+'</h3><select id="dbgWorld">'+wo+'</select><small>'+TX('Começando depois do Mundo 1 a corrida é treino: não conta recorde.','Starting after World 1 makes it a practice run: no record.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Poderes','Powers')+'</h3><div class="dbg-row">'+B('inv',TX('Encher inventário (+3 de cada)','Fill inventory (+3 each)'))+B('invclr',TX('Esvaziar inventário','Empty inventory'))+'</div><small>'+TX('Na corrida, pause: a tela de pausa mostra todos os poderes para ativar na hora.','During a run, pause: the pause screen shows every power to activate right away.')+'</small></div>'+
@@ -7407,6 +7516,7 @@ function dbgAct(a,v){
   if(a==='enter')return sbxEnter(false);
   if(!SBX)return;
   if(a==='sp'){totalSparks=v?totalSparks+v:0;store.set('sparks',totalSparks);updSpk();updUpg()}
+  else if(a==='red'){if(v){redBuys.push({k:redKey('teste'),n:v,id:'teste'})}else{redBuys=[];redSpent=[];store.set('redSpent',redSpent)}store.set('redBuys',redBuys);updRed()}
   else if(a==='rec'){let any=false;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('flipsbx_best_rand_')===0){localStorage.setItem(k,JSON.stringify(v));any=true}}store.set('best_rand_'+modeKey(),v);loadRecords()}
   else if(a==='inv'){const I=invLoad();for(const t of ['magnet','shield','nova','laser','star'])I[t]=(I[t]||0)+3;store.set('inv',I);invKey=''}
   else if(a==='invclr'){INV={};store.set('inv',{});invKey=''}
@@ -7705,7 +7815,10 @@ function drawOn(canvas,lk,t,sc,bgc,wt){
   try{drawCat(0,0,{sy:1,t,grounded:true,idle:wt?0:1,mood:Math.sin(t*.7)>.93?'blink':'normal',flame:0,look:lk})}catch(e){}
   ctx=main;
 }
-function itemState(set,it){if(owned[set].includes(it.id))return look[set]===it.id?'eq':'own';if(it.cond)return condMet(it)?'claim':'lock';return totalSparks>=it.price?'can':'poor'}
+function itemState(set,it){if(owned[set].includes(it.id))return look[set]===it.id?'eq':'own';if(it.cond)return condMet(it)?'claim':'lock';if(it.rp)return redBal()>=it.rp?'canr':'poorr';return totalSparks>=it.price?'can':'poor'}
+// itens exclusivos (faíscas vermelhas) só aparecem onde dá para comprar, ou para quem já tem / tem vermelhas
+const collVis=(set,it)=>!it.rp||shopView()||owned[set].includes(it.id)||redBal()>0;
+const collSet=()=>CAT_SETS[cTab].filter(it=>collVis(cTab,it));
 // (1.103) miniaturas da Coleção guardadas prontas: cada combinação é desenhada uma vez só, depois é só copiada.
 const THUMB=new Map();
 function thumbOn(cv,l){const wt=cTab==='t'||cTab==='c',L=mkLook(l),k=cTab+'|'+L.b.id+'|'+L.s.id+'|'+L.h+'|'+L.t+'|'+L.c;let th=THUMB.get(k);
@@ -7713,11 +7826,11 @@ function thumbOn(cv,l){const wt=cTab==='t'||cTab==='c',L=mkLook(l),k=cTab+'|'+L.
     if(catAtlas&&(!L.b.head||HEADIMG[L.b.head+'0'])){THUMB.set(k,th);if(THUMB.size>240)THUMB.delete(THUMB.keys().next().value)}}
   cv.getContext('2d').drawImage(th,0,0)}
 function renderColl(){
-  $('cBal').textContent=totalSparks;
-  const tot=BREEDS.length+SUITS.length+HELMS.length,ow=owned.b.length+owned.s.length+owned.h.length;$('cCount').textContent=ow+'/'+tot+TX(' itens'," items");
+  $('cBal').textContent=totalSparks;updRed();
+  const vis=k=>CAT_SETS[k].filter(it=>collVis(k,it)),tot=vis('b').length+vis('s').length+vis('h').length,ow=owned.b.length+owned.s.length+owned.h.length;$('cCount').textContent=ow+'/'+tot+TX(' itens'," items");
   document.querySelectorAll('.ctabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===cTab));
-  const set=CAT_SETS[cTab];
-  $('cGrid').innerHTML=set.map(it=>{const st=itemState(cTab,it);const tag=st==='eq'?TX('Equipado',"Equipped"):st==='own'?TX('Seu',"Your"):st==='claim'?TX('Liberado!',"Unlocked!"):st==='lock'?TX('Bloqueado',"Locked"):'✦ '+it.price;return'<button class="citem '+st+(cSel===it.id?' sel':'')+'" data-id="'+it.id+'"><canvas width="88" height="88"></canvas><span class="cn">'+it.name+'</span><span class="ct">'+tag+'</span></button>'}).join('');
+  const set=collSet();
+  $('cGrid').innerHTML=set.map(it=>{const st=itemState(cTab,it);const tag=st==='eq'?TX('Equipado',"Equipped"):st==='own'?TX('Seu',"Your"):st==='claim'?TX('Liberado!',"Unlocked!"):st==='lock'?TX('Bloqueado',"Locked"):it.rp?'<span class="rd"><i class="rdi"></i> '+it.rp+'</span>':'✦ '+it.price;return'<button class="citem '+st+(it.rp?' ex':'')+(cSel===it.id?' sel':'')+'" data-id="'+it.id+'">'+(it.rp?'<i class="exb">'+TX('EXCLUSIVO','EXCLUSIVE')+'</i>':'')+'<canvas width="88" height="88"></canvas><span class="cn">'+it.name+'</span><span class="ct">'+tag+'</span></button>'}).join('');
   $('cGrid').querySelectorAll('.citem').forEach(b=>{const lk=Object.assign({},look,{[cTab]:b.dataset.id});if(cTab==='c'&&(lk.t==='none'||MULTI_TRAIL.has(lk.t)))lk.t='ribbon';thumbOn(b.querySelector('canvas'),lk)});
   renderCInfo();
 }
@@ -7728,8 +7841,10 @@ function renderCInfo(){
   if(st==='eq')btn=TX('<button class="buy" disabled>Equipado</button>',"<button class=\"buy\" disabled>Equipped</button>");
   else if(st==='own'||st==='claim')btn='<button class="buy" id="cAct">'+(st==='claim'?TX('Liberar e equipar',"Unlock and equip"):TX('Equipar',"Equip"))+'</button>';
   else if(st==='lock')btn=TX('<button class="buy" disabled>Bloqueado</button>',"<button class=\"buy\" disabled>Locked</button>");
+  else if(st==='canr')btn='<button class="buy redbuy" id="cAct">'+TX('Comprar · ✦ ',"Buy · ✦ ")+it.rp+TX(' vermelhas',' red')+'</button>';
+  else if(st==='poorr')btn=shopOn()?'<button class="buy redbuy" id="cRed">'+TX('Ver faíscas vermelhas',"Get red sparks")+'</button>':'<button class="buy redbuy" disabled>✦ '+it.rp+TX(' vermelhas',' red')+'</button>';
   else btn='<button class="buy" id="cAct"'+(st==='poor'?' disabled':'')+TX('>Comprar · ✦ ',">Buy · ✦ ")+it.price+'</button>';
-  $('cInfo').innerHTML='<div class="ti-text"><b>'+it.name+'</b> <small>'+({b:TX('raça',"breed"),s:'traje',h:'capacete',t:'rastro',c:TX('cor do rastro',"trail color")})[cTab]+(cTab==='t'&&MULTI_TRAIL.has(it.id)?TX(' · cores próprias'," · own colors"):'')+'</small><div class="muted">'+(it.cond?(st==='lock'?TX('Como liberar: ',"How to unlock: ")+condText(it):TX('Prêmio de conquista: ',"Achievement reward: ")+condText(it)):st==='poor'?TX('Faltam ✦ ',"Need ✦ ")+(it.price-totalSparks)+'.':TX('Toque em equipar para usar nas corridas.',"Tap equip to use it in your runs."))+'</div></div>'+btn;
+  $('cInfo').innerHTML='<div class="ti-text"><b>'+it.name+'</b> <small>'+({b:TX('raça',"breed"),s:'traje',h:'capacete',t:'rastro',c:TX('cor do rastro',"trail color")})[cTab]+(cTab==='t'&&MULTI_TRAIL.has(it.id)?TX(' · cores próprias'," · own colors"):'')+'</small><div class="muted">'+(it.cond?(st==='lock'?TX('Como liberar: ',"How to unlock: ")+condText(it):TX('Prêmio de conquista: ',"Achievement reward: ")+condText(it)):it.rp&&(st==='canr'||st==='poorr')?TX('Exclusivo das faíscas vermelhas: só muda o visual. ',"Red-spark exclusive: it only changes the look. ")+(st==='poorr'?TX('Faltam ✦ ',"Need ✦ ")+(it.rp-redBal())+TX(' vermelhas.',' red.'):''):st==='poor'?TX('Faltam ✦ ',"Need ✦ ")+(it.price-totalSparks)+'.':TX('Toque em equipar para usar nas corridas.',"Tap equip to use it in your runs."))+'</div></div>'+btn;
 }
 function prevLook(){const set=CAT_SETS[cTab],l=Object.assign({},look,cSel&&set.find(q=>q.id===cSel)?{[cTab]:cSel}:{});if(cTab==='c'&&(l.t==='none'||MULTI_TRAIL.has(l.t)))l.t='ribbon';return mkLook(l)}
 function collLoop(){if(ui.coll.classList.contains('hidden'))return;const t=performance.now()/1000;const pl=prevLook();drawOn($('cPrev'),pl,t,2.5,true,true);const nm=pl.b.name+' · '+pl.s.name+' · '+HELMS.find(q=>q.id===pl.h).name+' · '+TRAILS.find(q=>q.id===pl.t).name+' '+TCOLORS.find(q=>q.id===pl.c).name.toLowerCase();if(collLoop.nm!==nm){collLoop.nm=nm;$('cName').textContent=nm}cAnim=requestAnimationFrame(collLoop)}
@@ -7739,8 +7854,11 @@ $('cClose').addEventListener('click',closeColl);
 document.querySelector('.ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cTab=b.dataset.tab;cSel=null;renderColl()});
 $('cGrid').addEventListener('click',e=>{const b=e.target.closest('.citem');if(!b)return;cSel=b.dataset.id;const st=itemState(cTab,CAT_SETS[cTab].find(q=>q.id===cSel));if(st==='own'){look[cTab]=cSel;store.set('look',look);LOOK=mkLook(look)}tone(700,.05,'triangle',.05);renderColl()});
 $('cInfo').addEventListener('click',e=>{
+  if(e.target.closest('#cRed')){openShop();return}
   if(!e.target.closest('#cAct'))return;const it=CAT_SETS[cTab].find(q=>q.id===cSel),st=itemState(cTab,it);
-  if(st==='can'){totalSparks-=it.price;store.set('sparks',totalSparks)}else if(st!=='own'&&st!=='claim')return;
+  if(st==='can'){totalSparks-=it.price;store.set('sparks',totalSparks)}
+  else if(st==='canr'){if(!redSpend('i:'+cTab+':'+it.id,it.rp))return}
+  else if(st!=='own'&&st!=='claim')return;
   if(!owned[cTab].includes(it.id))owned[cTab].push(it.id);look[cTab]=it.id;store.set('owned',owned);store.set('look',look);LOOK=mkLook(look);
   tone(660,.1,'square',.06);tone(990,.18,'square',.06,0,.09);renderColl();
 });
@@ -7760,7 +7878,8 @@ $('ecGo').addEventListener('click',closeEnd);
 document.querySelectorAll('.shopBtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openShop()}));
 $('shClose').addEventListener('click',()=>{$('shop').classList.add('hidden');updSpk();if(!ui.tree.classList.contains('hidden'))renderTree()});
 $('shGrid').addEventListener('click',e=>{const b=e.target.closest('.shcard');if(b)shopBuy(b.dataset.id)});
-$('shNoAds').addEventListener('click',()=>{if(!noAds())shopBuy(NOADS.id)});
+$('shSwap').addEventListener('click',e=>{const b=e.target.closest('.shsw');if(b&&!b.disabled)shopSwap(+b.dataset.n)});
+$('shPacks').addEventListener('click',e=>{const b=e.target.closest('.shsw');if(b&&!b.disabled)packBuy(+b.dataset.pk,!!b.dataset.red)});
 $('shRestore').addEventListener('click',shopRestore);
 safe(updShopBtns,'loja');setTimeout(()=>safe(updShopBtns,'loja'),1500);
 $('gClose').addEventListener('click',()=>{$('guide').classList.add('hidden');updGuideBtn()});

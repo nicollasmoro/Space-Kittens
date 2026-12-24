@@ -10,4 +10,9 @@
          Play Games Services > Configuração e gerenciamento > Configuração, embaixo do nome do jogo.
          Enquanto ficar 0000000000, o jogo funciona normal, só sem salvar na nuvem. -->
     <string name="game_services_project_id" translatable="false">149431060188</string>
+    <!-- Compras dentro do app: chave de licença do app (texto longo que começa com MIIB...).
+         Aparece na Play Console em Monetizar com o Google Play > Configuração da monetização > Licenciamento.
+         Serve para conferir no celular que cada compra veio mesmo do Google. Enquanto ficar vazia,
+         a loja de faíscas vermelhas fica escondida e o jogo funciona normal. -->
+    <string name="play_license_key" translatable="false"></string>
 </resources>

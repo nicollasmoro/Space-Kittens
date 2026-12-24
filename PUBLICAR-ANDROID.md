@@ -37,23 +37,47 @@ A cada nova versão, aumente `versionCode` (e `versionName`) em `android/app/bui
 
 Enquanto os IDs estiverem vazios, aparecem anúncios de **teste**. Nunca publique assim.
 
-## 4. Loja de fagulhas (Google Play + RevenueCat)
+## 4. Loja de faíscas vermelhas (Google Play Billing)
 
-1. No Play Console → *Monetizar → Produtos no app*, crie os produtos com os mesmos IDs:
-   `sparks_500`, `sparks_1100`, `sparks_2400`, `sparks_6500`, `sparks_14000`, `sparks_30000`, `sparks_80000` e `no_ads`.
-   O Play Console só libera isso depois que você envia um primeiro `.aab` (pode ser para teste interno).
-2. Crie uma conta no [RevenueCat](https://www.revenuecat.com) e conecte o Play Console (conta de serviço).
-3. Importe os produtos. Marque `no_ads` como **não consumível** e os `sparks_*` como **consumíveis**.
-4. Em `www/native-bridge.js`, preencha `revenueCatAndroidKey` (começa com `goog_`).
+O jogo vende 6 pacotes de faíscas vermelhas (produtos consumíveis). O app fala direto com o Google Play
+(plugin `BillingPlugin.java`, sem RevenueCat e sem servidor). A loja só aparece no jogo quando os dois passos abaixo estiverem feitos.
 
-Sem a chave, a loja continua escondida e o jogo funciona normalmente.
+1. **Chave de licença.** Play Console → *Monetizar com o Google Play* → *Configuração da monetização* → *Licenciamento*.
+   Copie a chave inteira (texto longo que começa com `MIIB`) e cole entre as aspas de `play_license_key`
+   em `android/app/src/main/res/values/strings.xml`. Ela serve para o celular conferir que cada compra veio mesmo do Google.
+2. **Produtos.** Play Console → *Monetizar com o Google Play* → *Produtos* → *Produtos de aquisição única* → *Criar produto*.
+   Para cada linha, crie o produto com o ID exatamente igual, um nome, uma descrição curta, uma opção de compra
+   com o preço em reais (a Play Console converte para os outros países) e clique em *Ativar*:
+
+   | ID do produto | Nome na loja | Preço |
+   | --- | --- | --- |
+   | `vermelhas_100` | Saquinho: 100 faíscas vermelhas | R$ 19,90 |
+   | `vermelhas_270` | Bolsa: 270 faíscas vermelhas | R$ 49,90 |
+   | `vermelhas_580` | Baú: 580 faíscas vermelhas | R$ 99,90 |
+   | `vermelhas_1250` | Cofre: 1.250 faíscas vermelhas | R$ 199,90 |
+   | `vermelhas_2000` | Tesouro cósmico: 2.000 faíscas vermelhas | R$ 299,90 |
+   | `vermelhas_3500` | Galáxia vermelha: 3.500 faíscas vermelhas | R$ 499,90 |
+
+3. **Testar sem pagar.** Play Console (tela inicial, fora do app) → *Configurações* → *Teste de licença*: adicione o seu e-mail
+   e o dos testadores. Para essas contas a compra aparece com "Cartão de teste, sempre aprovado" e nada é cobrado.
+   A compra só funciona com o app instalado pela Play Store (Teste interno ou fechado), não pelo Android Studio.
+
+Como a entrega funciona: o Google confirma a compra → o celular confere a assinatura → o jogo soma as vermelhas e salva
+(com um código da compra, para nunca entregar duas vezes) → só então a compra é consumida no Google. Se o app fechar no meio,
+a entrega termina na próxima vez que o jogo abrir. Pagamento pendente (boleto, Pix) só entrega quando o Google confirma o pagamento.
+Logcat: filtros `SK loja` e `SKBilling`.
+
+Sem servidor, a conferência é feita no próprio celular. Um app modificado (pirata) consegue enganar essa conferência e ganhar
+vermelhas sem pagar. Como o jogo não tem disputa entre jogadores, isso só afeta quem trapaceia. Se um dia tiver placar ou
+itens trocáveis, vale conferir as compras num servidor (API do Google Play Developer).
 
 ## 5. Play Console: o que preencher
 
 - **Política de privacidade:** `docs/privacy.html`. Ative o GitHub Pages (*Settings → Pages → branch main, pasta /docs*).
   O link fica assim: `https://nicollasmoro.github.io/Space-Kittens/privacy.html`. Troque `SEU_EMAIL_AQUI` no arquivo antes.
 - **Público-alvo:** se incluir menores de 13 anos, o app entra no programa Famílias (o app já está configurado para isso).
-- **Segurança dos dados:** o app coleta *Informações do app e desempenho / IDs do dispositivo* via AdMob, e *Histórico de compras* via RevenueCat.
+- **Segurança dos dados:** o app coleta *Informações do app e desempenho / IDs do dispositivo* via AdMob. Com a loja, marque também *Informações financeiras → Histórico de compras* (coletado, não compartilhado, para funcionalidade do app), porque o código de cada compra vai junto no save da nuvem. Os dados do pagamento ficam só com o Google e não precisam ser declarados.
+- **Classificação do conteúdo:** refaça o questionário e responda *Sim* para compras de itens digitais. As compras não têm itens aleatórios (não são caixas de prêmio).
   Nenhum dado é vendido. Os dados vão criptografados. O usuário pode apagar tudo desinstalando o jogo.
 - **Anúncios:** marque "Sim, contém anúncios".
 - **Teste fechado:** contas pessoais novas precisam de 12 testadores durante 14 dias antes da produção.
