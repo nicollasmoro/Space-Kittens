@@ -97,7 +97,8 @@ html,body{margin:0;height:100%;background:#0b0d1a;color:var(--ink);overflow:hidd
 .right{display:flex;gap:10px;align-items:center}
 #spk{font-weight:700;font-size:18px;color:var(--gold)}
 #evtHud{display:flex;gap:8px;align-items:center;font-weight:900;font-size:15px}#evtHud:empty{display:none}#evtHud span{display:flex;align-items:center;gap:2px}#evtHud canvas{width:24px;height:24px}#evtHud .ev-r{color:#ff9db0}#evtHud .ev-k{color:#cfefff}
-.okit{width:34px;height:34px;vertical-align:middle;margin-right:4px}
+.st-spk{position:relative}.okit{position:absolute;right:5px;top:4px;width:clamp(26px,8vh,40px);height:clamp(26px,8vh,40px);pointer-events:none}
+@media (orientation:portrait){.okit{top:auto;bottom:4px;right:4px;width:26px;height:26px}}
 #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1a;color:var(--ink);font:700 15px Rubik,sans-serif;cursor:pointer}
 #banner{position:fixed;left:0;right:0;top:22%;text-align:center;pointer-events:none;animation:pop 2.2s ease forwards}
 #bName{font-size:clamp(34px,7vw,56px);font-weight:900;letter-spacing:.02em;text-shadow:0 4px 20px #000c}
@@ -1980,8 +1981,8 @@ function endRun(died){
     if(E&&E.tip){kE.innerHTML='<canvas width="72" height="72"></canvas><div><b>'+TX('O que te pegou: ',"What got you: ")+'<span style="color:'+gdCol(E)+'">'+(killBy==='boss'&&killBoss?killBoss:E.n)+'</span></b><small>'+E.tip+'</small></div>';kE.classList.remove('hidden');gdIcon(kE.querySelector('canvas'),killBy)}
     else kE.classList.add('hidden')}
   const tile=(ic,lbl,v,sub,sm)=>'<span class="ic">'+ic+' '+lbl+'</span><span class="v'+(sm?' sm':'')+'">'+v+'</span>'+(sub?'<span class="sub">'+sub+'</span>':'');
-  $('oSpk').innerHTML=tile('✦',TX('Faíscas',"Sparks"),'+'+sparksRun,(kitB?'<canvas id="oKitC" width="68" height="68" class="okit"></canvas>+'+kitB+(evtSaved>1?TX(' filhotes',' kittens'):TX(' filhote',' kitten'))+' · ':'')+(msGot?'+'+msGot+TX(' missão',' missions')+' · ':'')+(bonusT||hardB?'+'+(bonusT+hardB)+TX(' bônus'," bonus")+(hardB?' (×1,5)':'')+' · ':'')+'total '+totalSparks);
-  if(kitB)requestAnimationFrame(evtEndAnim);
+  $('oSpk').innerHTML=tile('✦',TX('Faíscas',"Sparks"),'+'+sparksRun,(kitB?'+'+kitB+(evtSaved>1?TX(' filhotes',' kittens'):TX(' filhote',' kitten'))+' · ':'')+(msGot?'+'+msGot+TX(' missão',' missions')+' · ':'')+(bonusT||hardB?'+'+(bonusT+hardB)+TX(' bônus'," bonus")+(hardB?' (×1,5)':'')+' · ':'')+'total '+totalSparks);
+  if(kitB){$('oSpk').insertAdjacentHTML('beforeend','<canvas id="oKitC" width="92" height="92" class="okit"></canvas>');requestAnimationFrame(evtEndAnim)}
   $('oBio').innerHTML=TX('<span class="ic">🪐 Chegou até</span><span class="v sm">',"<span class=\"ic\">🪐 Reached</span><span class=\"v sm\">")+BIOMES[maxBiome].name+'</span>';
   $('oDanger').innerHTML=tile('⚠',TX('Bônus de perigo',"Danger bonus"),'+'+(maxDanger||0)*10+'%',TX('nas faíscas',"on sparks"));
   $('oPerf').innerHTML=tile('⚡',TX('Flips perfeitos',"Perfect flips"),perfects);
@@ -7096,6 +7097,7 @@ function drawEntrances(tm){
      trocando de chão/teto e pulando para desviar dos obstáculos. A distância até ele diminui sozinha; se o
      gatinho chegar ao fim da perseguição sem bater em nada, o rato é pego e devolve tudo e mais um pouco
      (EVT.ratBack). Qualquer batida (escudo, blindagem, Ninhada, Nove Vidas e morte também contam) faz o rato escapar.
+   Cada um acontece no máximo uma vez por partida (só volta a valer ao jogar de novo; o menu de teste chama quantas vezes quiser).
    Regras: nunca em mundo de chefe, nem na fase bônus, passagem secreta, tutorial, propulsor ou buraco.
      Se um chefe começar, os eventos somem. O filhote nunca nasce perto das entradas de céu/subsolo, do bloqueio
      de faixa, de bifurcações, buracos ou passagens. O rato não nasce com bloqueio armado e pula por cima dele.
@@ -7292,8 +7294,8 @@ function ratProc(an,f){
     ratDraw({look:f<=1?-1:1,eyes:f===0?'c':'n',mouth:f<=1?'o':'n',tongue:f===1,jet:f>=2?(f>=3?1:.5):0,by:f>=3?8:0,st:f>=3?1.12:1,legs:f>=3?[-6,-6,6,6]:[0,0,0,0],lift0:f>=3?9:0,lift1:f>=3?9:0,lift2:f>=3?9:0,lift3:f>=3?9:0,sack:1});return}}
 
 /* --- estado --- */
-let RAT=null,KIT=null,evtSaved=0,evtW=-1,evtPlan=null,KITFLY=[],evtHudK='',evtLastX=0;
-function evtReset(){RAT=null;KIT=null;evtSaved=0;evtW=-1;evtPlan=null;KITFLY=[];EVT_FX=[];evtHudK='';evtArtLoad();evtFxLoad();try{evtHud()}catch(e){}}
+let RAT=null,KIT=null,evtSaved=0,evtW=-1,evtPlan=null,KITFLY=[],evtHudK='',evtLastX=0,evtDone={kit:0,rat:0}; // evtDone: cada evento acontece no máximo uma vez por partida
+function evtReset(){RAT=null;KIT=null;evtSaved=0;evtW=-1;evtPlan=null;evtDone={kit:0,rat:0};KITFLY=[];EVT_FX=[];evtHudK='';evtArtLoad();evtFxLoad();try{evtHud()}catch(e){}}
 const evtBossW=w=>w<=W_END&&(w+1)%5===0;
 // trechos em que o evento fica congelado (não anda, não aparece)
 function evtFrozen(){return !!(BON||secIn||PITF||SUCK||BOOST)}
@@ -7341,11 +7343,11 @@ function evtTick(h){
   // sorteio: no máximo um evento por mundo, decidido ao entrar nele
   const wI=Math.floor(ball.x/BIO_LEN);
   if(wI!==evtW){evtW=wI;evtPlan=null;
-    if(wI>=EVT.minW&&!evtBossW(wI)){const r=Math.random(),ws=wI*BIO_LEN;
-      if(r<EVT.ratP)evtPlan={k:'rat',x:ws+BIO_LEN*(.22+.1*Math.random())};
-      else if(r<EVT.ratP+EVT.kitP)evtPlan={k:'kit',x:ws+BIO_LEN*(.3+.4*Math.random())}}}
+    if(wI>=EVT.minW&&!evtBossW(wI)){const r=Math.random(),ws=wI*BIO_LEN,pr=evtDone.rat?0:EVT.ratP,pk=evtDone.kit?0:EVT.kitP;
+      if(r<pr)evtPlan={k:'rat',x:ws+BIO_LEN*(.22+.1*Math.random())};
+      else if(r<pr+pk)evtPlan={k:'kit',x:ws+BIO_LEN*(.3+.4*Math.random())}}}
   if(evtPlan&&!RAT&&!KIT&&ball.x>=evtPlan.x-(evtPlan.k==='kit'?W*1.2:0)){
-    if(evtStart(evtPlan.k,false))evtPlan=null;else{evtPlan.x+=500;if(evtPlan.x>(wI+1)*BIO_LEN-(evtPlan.k==='rat'?7000:2500))evtPlan=null}}
+    if(evtStart(evtPlan.k,false)){evtDone[evtPlan.k]=1;evtPlan=null}else{evtPlan.x+=500;if(evtPlan.x>(wI+1)*BIO_LEN-(evtPlan.k==='rat'?7000:2500))evtPlan=null}}
   // filhote
   const K=KIT;if(K){K.t+=h;
     if(K.lv!==LV)KIT=null;
