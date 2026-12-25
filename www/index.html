@@ -327,6 +327,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* o cabeçalho gruda no topo da tela (o valor negativo desconta o espaço interno da tela de habilidades) */
 #tree .tree-head{top:-24px}@media(max-height:520px){#tree .tree-head{top:-14px}}@media(max-width:620px){#tree .tree-head{top:-12px}}
 #tree .tinfo.off{display:none}
+/* (1.125) Coleção: o cabeçalho com o saldo de faíscas e de vermelhas gruda no topo enquanto a tela rola, em pé e deitado */
+#coll .tree-head{position:sticky;top:-24px;z-index:5;background:#0b0d1a;border-radius:0 0 16px 16px;padding:8px 12px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+@media(max-height:520px){#coll .tree-head{top:-14px}}
 @media(max-height:520px){.tch{min-height:40px;padding:5px 12px}.tcats{gap:5px}}
 #tree .tree-head .bal{background:rgba(255,216,77,.12);border:1px solid rgba(255,216,77,.45);border-radius:999px;padding:3px 14px;white-space:nowrap}
 .tcats{display:flex;flex-direction:column;gap:6px;width:100%;max-width:1000px;margin:0 auto}
@@ -4794,7 +4797,9 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
     if(meowPullT>0&&s.x<ball.x+W*.8&&s.x>camX-20){const dx=ball.x-s.x,dy=ball.y-s.y,k=Math.min(1,h*7*bk);pullSpark(s,dx*k,dy*k)}
     }
     if(ball.lane&&!secIn&&brAt(s.x)&&sparkLane(s,s.x)!==ball.lane)continue;
-    if((s.x-ball.x)**2+(s.y-ball.y)**2<(br+12*(1+.35*(SKV.reach||0)))**2||(mirrorT>0&&(s.x-ball.x)**2+(s.y-mirY())**2<(BR+12)**2)){const v=(doubleT>0?2:1)*(Math.random()<.2*(SKV.valuable||0)?2:1);s.got=true;joyT=.4;sparksRun+=grzSpk(v);burst(s.x,s.y,6,'#ffd84d',140);ring(s.x,s.y,'#ffd84d',v>1?40:26,2,.25);sfxSpark(v)}
+    // (1.125) o MINI encolhe o corpo (colisão 16→7), mas não o alcance da coleta: as faíscas são postas para o gatinho de tamanho normal
+    // (fileiras a 16 px do chão, ondas até 26 px), então com o raio do corpo pequeno ele passava raspando por algumas sem pegar
+    if((s.x-ball.x)**2+(s.y-ball.y)**2<(Math.max(br,BR)+12*(1+.35*(SKV.reach||0)))**2||(mirrorT>0&&(s.x-ball.x)**2+(s.y-mirY())**2<(BR+12)**2)){const v=(doubleT>0?2:1)*(Math.random()<.2*(SKV.valuable||0)?2:1);s.got=true;joyT=.4;sparksRun+=grzSpk(v);burst(s.x,s.y,6,'#ffd84d',140);ring(s.x,s.y,'#ffd84d',v>1?40:26,2,.25);sfxSpark(v)}
   }
   // power-ups
   for(const p of pus){
