@@ -4,7 +4,7 @@ from scipy import ndimage as nd
 sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from mask import hsv,SRC
 from eye3 import eyes
-FACES='phoebe,tita,sphynx,maine-coon,oriental,exotico,filhote,curl,rex,manul,lobinho,caracal'.split(',')
+FACES='phoebe,tita,sphynx,maine-coon,oriental,exotico,filhote,curl,rex,manul,lobinho,caracal,joey,johanna'.split(',')
 SUFS=['cabeca-0','cabeca-1','cabeca-2','cabeca-3','cabeca-4','giro-1','giro-2']
 def inh(h,a,b): return (h>=a)&(h<b) if a<b else (h>=a)|(h<b)
 def rule(f,h,s,v):
@@ -21,6 +21,7 @@ def rule(f,h,s,v):
     if f=='manul': return ((s<0.36)&(v>0.2))&~white&~pink&~(inh(h,40,70)&(s>0.3))
     if f=='lobinho': return (s<0.3)&(v>0.2)&~white&~pink
     if f=='caracal': return inh(h,8,50)&(s>0.24)&(v>0.3)&~pink
+    if f in('joey','johanna'): return inh(h,330,40)&(s>0.2)&(v>0.12)&(v<0.8)&~pink
 EYE_FIX={('caracal','cabeca-0'):[(168.5,173,12)],('caracal','cabeca-3'):[(167,168,12)],('caracal','cabeca-4'):[(167,167.5,12)],
  ('caracal','giro-1'):[(162,155,12),(194,160,6)],('caracal','giro-2'):[(146,136,12),(182,140,6)],
  ('maine-coon','cabeca-0'):[(191,144,14)],('maine-coon','cabeca-3'):[(188,140,14)],('maine-coon','cabeca-4'):[(185,135,15)],
@@ -30,7 +31,7 @@ def furmask(f,suf,a=None):
     if a is None: a=np.array(Image.open(SRC+f+'-'+suf+'.webp').convert('RGBA'))
     h,s,v=hsv(a); al=a[...,3]>160
     m=rule(f,h,s,v)&al
-    if f in('phoebe','tita'):
+    if f in('phoebe','tita','joey','johanna'):
         m=nd.binary_opening(m,iterations=2)
         m&=nd.binary_erosion(a[...,3]>40,iterations=4)
     m=nd.binary_closing(nd.binary_opening(m,iterations=1),iterations=2)&al

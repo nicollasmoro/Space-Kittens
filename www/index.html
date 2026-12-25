@@ -4915,6 +4915,9 @@ const BREEDS=[
  {id:'manul',head:'manul',fur:'long',tailw:5.8,face:'round',name:TX('Manul da Estepe',"Steppe Manul"),price:550,base:'#a59f96',lt:'#e8e2d8',p:'#2b2626',mz:'#f2ede4',ie:'#d8b4a8',nose:'#a07a7a',eye:'#f2d03a',ear:'n',pat:'stripes',fluff:2},
  {id:'lobinho',head:'lobinho',tailw:3.4,face:'wedge',name:TX('Gato Lobisomem',"Werewolf Cat"),price:600,base:'#5a5a60',lt:'#9a9aa2',p:'#d8d8dc',mz:'#b89a9a',ie:'#c99a9a',nose:'#8a6a6a',eye:'#f2b632',ear:'big',pat:'none'},
  {id:'caracal',head:'caracal',tailw:4,face:'wedge',name:TX('Caracal das Dunas',"Dune Caracal"),price:700,base:'#d9a066',lt:'#f2d1a6',p:'#1e1a1a',mz:'#fff6ea',ie:'#f2c4b0',nose:'#b06a5a',eye:'#e89a2a',ear:'big',pat:'none'},
+ // Joey e Johanna (assets do Nicollas, 24/12): rosto desenhado + virada. O Joey tem o rabinho curto dobrado em L (tail:'L').
+ {id:'joey',head:'joey',tail:'L',name:'Joey',price:600,base:'#7a4c40',lt:'#a97a6a',p:'#f6e5d8',mz:'#f6e5d8',ie:'#e8b0b0',nose:'#2c1a1a',eye:'#a8b49a',ear:'n',pat:'none'},
+ {id:'johanna',head:'johanna',name:'Johanna',price:600,base:'#4a2e2a',lt:'#7c5450',p:'#f4e7df',mz:'#f4e7df',ie:'#e8b0b8',nose:'#f0a0a8',eye:'#a8b8a0',ear:'n',pat:'none'},
  {id:'galaxy',name:TX('Galáctico',"Galactic"),price:0,cond:['world',25],base:'#4a2a8a',lt:'#7a5ad9',p:'#ffffff',mz:'#9a7ae0',ie:'#ff9df5',nose:'#ff9df5',eye:'#3df0ff',ear:'n',pat:'stars'},
  {id:'lucky',fur:'long',face:'round',tailw:5,name:TX('Gato da Sorte Dourado',"Golden Lucky Cat"),price:0,cond:['power',40],base:'#f0c040',lt:'#fff0a0',p:'#c99a20',mz:'#fff8d8',ie:'#ff9a9a',nose:'#d93a3a',eye:'#d93a3a',ear:'n',pat:'none',fluff:1},
  // raças lendárias: exclusivas das faíscas vermelhas (rp = preço em vermelhas; só visual). Cabeças desenhadas em
@@ -4947,11 +4950,12 @@ const FUR_PAL={preto:['#141118','#2c2733','#575062'],cinza:['#3e4456','#7d879c',
 const FUR_NOME={preto:TX('Preto','Black'),cinza:TX('Cinza','Gray'),laranja:TX('Laranja','Orange'),creme:TX('Creme','Cream'),chocolate:TX('Chocolate','Chocolate'),branco:TX('Branco','White'),lilas:TX('Lilás','Lilac')};
 // claridade do pelo de cada rosto desenhado (sombra, meio, luz), medida pelo script na expressão 0
 const FUR_Q={'phoebe':[.023,.193,.323],'tita':[.026,.196,.326],'sphynx':[.644,.868,.998],'maine-coon':[.193,.59,.885],'oriental':[.209,.379,.886],'exotico':[.396,.566,.834],
-  'filhote':[.668,.895,1.025],'curl':[.378,.776,.906],'rex':[.396,.666,.908],'manul':[.43,.68,.895],'lobinho':[.291,.461,.757],'caracal':[.287,.709,.839]};
+  'filhote':[.668,.895,1.025],'curl':[.378,.776,.906],'rex':[.396,.666,.908],'manul':[.43,.68,.895],'lobinho':[.291,.461,.757],'caracal':[.287,.709,.839],
+  'joey':[.067,.237,.499],'johanna':[.004,.174,.398]};
 const FUR_ALL=['preto','cinza','laranja','creme','chocolate','branco','lilas'];
 // cores que não entram em cada rosto (as parecidas com a cor original dele)
 const FUR_SKIP={'phoebe':['preto','branco'],'tita':['preto','branco'],'sphynx':['creme'],'maine-coon':['chocolate'],'oriental':['chocolate'],'exotico':['cinza'],
-  'filhote':['creme'],'curl':['cinza'],'rex':['lilas'],'manul':['creme'],'lobinho':['cinza'],'caracal':['laranja']};
+  'filhote':['creme'],'curl':['cinza'],'rex':['lilas'],'manul':['creme'],'lobinho':['cinza'],'caracal':['laranja'],'joey':['chocolate'],'johanna':['chocolate']};
 const FACES=[{id:'classico',name:TX('Gatinho Clássico','Classic Kitten'),orig:'orange'}];
 for(const F of BREEDS.slice()){
   if(F.rp)continue;
@@ -5049,11 +5053,12 @@ function drawCat(x,y,o){
   // cauda
   const sw=(catAtlas&&o.grounded&&!o.idle?Math.sin(t*2.25*Math.PI*2-1)*4.2:Math.sin(t*6)*3)*(o.grounded?1:.4),w2=Math.sin(t*6-1.3)*2.2;
   const tail=()=>{ctx.beginPath();ctx.moveTo(-7,8);ctx.bezierCurveTo(-13,10+w2*.5,-18.5-air*2,6+w2-air,-16.5-air*3,-1.5+sw+air*6)};
+  if(B.tail==='L')tailL(B,-7,8,sw,air*3,3.6,OL);else{
   ctx.strokeStyle=OL;ctx.lineWidth=(B.tailw||3.6)+1.4;tail();ctx.stroke();
   ctx.strokeStyle=B.pat==='points'?B.p:B.base;ctx.lineWidth=B.tailw||3.6;tail();ctx.stroke();
   if(B.tailw){ctx.fillStyle=B.base;for(const [a,b] of [[-17.6,3],[-15.4,6.5],[-18,-.5]]){ctx.beginPath();ctx.arc(a,b+sw*(b<2?.8:.3),1.8,0,Math.PI*2);ctx.fill()}}
   if(B.pat==='stripes'||B.pat==='spots'){ctx.strokeStyle=B.p;ctx.lineWidth=3.7;ctx.setLineDash([1.3,2.3]);tail();ctx.stroke();ctx.setLineDash([])}
-  if(B.pat==='tux'||B.pat==='patches'){ctx.fillStyle=B.pat==='tux'?B.p:B.p2;ctx.beginPath();ctx.arc(-16.5-air*3,-1.2+sw+air*6,1.9,0,Math.PI*2);ctx.fill()}
+  if(B.pat==='tux'||B.pat==='patches'){ctx.fillStyle=B.pat==='tux'?B.p:B.p2;ctx.beginPath();ctx.arc(-16.5-air*3,-1.2+sw+air*6,1.9,0,Math.PI*2);ctx.fill()}}
   // chama do jato
   if(o.flame>0&&o.port){const fl=o.flame*(.75+Math.random()*.35),fg=ctx.createLinearGradient(0,10,0,10+11*fl);fg.addColorStop(0,'#fff4b0');fg.addColorStop(.4,'#ffb347');fg.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(-13,10);ctx.lineTo(-10.5,10+12*fl);ctx.lineTo(-8,10);ctx.closePath();ctx.fill()}
   else if(o.flame>0){const fl=o.flame*(.75+Math.random()*.35),fg=ctx.createLinearGradient(-13,0,-13-9*fl,0);fg.addColorStop(0,'#fff4b0');fg.addColorStop(.4,'#ffb347');fg.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(-12.5,1.5);ctx.lineTo(-13-10*fl,4.5);ctx.lineTo(-12.5,8);ctx.closePath();ctx.fill()}
@@ -5219,7 +5224,7 @@ const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,
   // raças lendárias (faíscas vermelhas), com cabeças próprias também na virada (kits/racas/<raça>-giro-<n>.webp)
   'rubi':[129,121,.105],'gelo':[129,121,.105],'holo':[129,121,.105],'leao':[129,121,.1],'vazio':[129,121,.105],'dragao':[129,122,.105],
   // (1.120) raças novas: 6 por faíscas e 4 lendárias, todas com cabeça própria também na virada
-  'filhote':[127.5,121.5,.105],'curl':[127.5,114,.105],'rex':[128,121.5,.105],'manul':[127.5,101,.112],'lobinho':[128,122,.105],'caracal':[128,122,.105],
+  'filhote':[127.5,121.5,.105],'curl':[127.5,114,.105],'rex':[128,121.5,.105],'manul':[127.5,101,.112],'lobinho':[128,122,.105],'caracal':[128,122,.105],'joey':[126,122,.105],'johanna':[123,124,.105],
   'coruja':[128,122,.105],'axolote':[128,98,.112],'robo':[128,122.5,.105],'cervo':[128,122.5,.105]},HEADIMG={};
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
 // (1.121) cores novas dos rostos desenhados: pinta o pelo da imagem desenhada usando a máscara do pelo (feita uma vez e guardada).
@@ -5403,11 +5408,21 @@ const SUIT_FX={
     x.fillStyle='rgba(124,247,255,'+(.07+.05*Math.sin(t*3)+.3*f).toFixed(3)+')';x.fillRect(-40,-40,80,80);
     if(f>0)fxGlow(x,-6,0,14,a=>'rgba(230,250,255,'+a.toFixed(3)+')',.3*f)}
 };
+// rabinho curto dobrado em L (raças com tail:'L', ex.: Joey): sai para trás e dobra para cima, com a ponta redonda e fofa.
+// (x0,y0) = onde o rabo sai do corpo; w = balanço; up = no ar; tw = grossura do rabo normal da raça.
+function tailL(B,x0,y0,w,up,tw,ol){
+  const c=B.pat==='points'?B.p:B.base,cx=x0-13-up*.5,cy=y0+1.2,tx=cx-.4+w*.22,ty=cy-7-up*.5,r=tw*.68,k=tw;
+  const tl=()=>{ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(cx+2.6,cy);ctx.quadraticCurveTo(cx,cy,cx+w*.06,cy-2.6);ctx.lineTo(tx,ty)};
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ol;ctx.lineWidth=k+2.2;tl();ctx.stroke();
+  ctx.fillStyle=ol;ctx.beginPath();ctx.arc(tx,ty,r+1.1,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=c;ctx.lineWidth=k;tl();ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(tx,ty,r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.arc(tx-.5,ty-.7,r*.55,0,Math.PI*2);ctx.fill()}
 function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   const k=o.giro,bi=GIRO['corpo'+k],hi=GIRO['cabeca'+k];if(!bi||!hi)return false;
   {const r=CAT_ATLAS.r['s6'],foot=4.4+(r[3]-r[5])/CAT_ATLAS.px,K=.72;ctx.translate(0,9.3-K*foot);ctx.scale(K,K)}
   const D=GIRO_HD[k],hx=1+D[0],hy=-5+D[1],hr=HT==='retro'?13.2:12.2;
-  if(k===1){const w=Math.sin(t*5-1)*2.5,tl=()=>{ctx.beginPath();ctx.moveTo(-6,10);ctx.bezierCurveTo(-13,12,-24,7+w*.4,-24,-2+w+4.5)};
+  if(k===1&&B.tail==='L')tailL(B,-6,10,Math.sin(t*5-1)*2.5,0,4.4,'#1c0f22');
+  else if(k===1){const w=Math.sin(t*5-1)*2.5,tl=()=>{ctx.beginPath();ctx.moveTo(-6,10);ctx.bezierCurveTo(-13,12,-24,7+w*.4,-24,-2+w+4.5)};
     const tc=B.pat==='points'?B.p:B.base,tw=B.tailw?B.tailw*.85:4.4;ctx.lineCap='round';ctx.strokeStyle='#1c0f22';ctx.lineWidth=tw+2.2;tl();ctx.stroke();ctx.strokeStyle=tc;ctx.lineWidth=tw;tl();ctx.stroke();
     if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}}
   helmBack(HT,GOLA_GIRO[k],hr);
@@ -5491,7 +5506,8 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
   {const r=CAT_ATLAS.r['s'+f],foot=4.4+(f===12?1.5:0)+(r[3]-r[5])/CAT_ATLAS.px,K=.72;ctx.translate(0,9.3-K*foot);ctx.scale(K,K)}
   const PV=o.idle?4.4+(CAT_ATLAS.r['s'+f][3]-CAT_ATLAS.r['s'+f][5])/CAT_ATLAS.px:12;
   ctx.save();ctx.translate(1,PV);ctx.rotate(rot);ctx.scale(sx,sy);ctx.translate(-1,-PV+bob);
-  {const w=o.idle?Math.sin(t*1.3)*2.6+Math.sin(t*3.1)*.7:Math.sin(t*(run?2.25*Math.PI*2:5)-1)*(run?5:2.5),up=gnd?0:3,tl=()=>{ctx.beginPath();ctx.moveTo(-6,12);ctx.bezierCurveTo(-13,14,-21-up,9+w*.4,-21-up,-1+w+up*1.5)};
+  if(B.tail==='L')tailL(B,-6,12,o.idle?Math.sin(t*1.3)*2.6+Math.sin(t*3.1)*.7:Math.sin(t*(run?2.25*Math.PI*2:5)-1)*(run?5:2.5),gnd?0:3,4.4,'#1c0f22');
+  else {const w=o.idle?Math.sin(t*1.3)*2.6+Math.sin(t*3.1)*.7:Math.sin(t*(run?2.25*Math.PI*2:5)-1)*(run?5:2.5),up=gnd?0:3,tl=()=>{ctx.beginPath();ctx.moveTo(-6,12);ctx.bezierCurveTo(-13,14,-21-up,9+w*.4,-21-up,-1+w+up*1.5)};
    const tc=B.pat==='points'?B.p:B.base;const tw=B.tailw?B.tailw*.85:4.4;ctx.lineCap='round';ctx.strokeStyle='#1c0f22';ctx.lineWidth=tw+2.2;tl();ctx.stroke();ctx.strokeStyle=tc;ctx.lineWidth=tw;tl();ctx.stroke();
    if(B.pat==='stripes'){ctx.strokeStyle=B.p;ctx.lineWidth=tw;ctx.setLineDash([1.6,2.6]);tl();ctx.stroke();ctx.setLineDash([])}
    ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-9,11.6);ctx.bezierCurveTo(-14,12.6,-19.6-up,8+w*.4,-20-up,1+w+up*1.5);ctx.stroke()}
