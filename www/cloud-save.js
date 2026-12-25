@@ -1,6 +1,10 @@
 /* =====================================================================
    Space Kittens — progresso na nuvem (Google Play Games / Saved Games)
    ---------------------------------------------------------------------
+   iPhone: o mesmo código usa o iCloud (plugin SKICloud, em
+   ios/App/App/SKICloudPlugin.swift), que responde igual ao do Android.
+   Só o que está marcado com IOS muda; no Android tudo segue como antes.
+
    Só faz alguma coisa no app Android, com o Play Games configurado
    (plugin SKPlayGames, em PlayGamesPlugin.java). No navegador, ou sem
    o ID do Play Games, nada aqui roda e o jogo salva só no aparelho,
@@ -51,7 +55,9 @@
     } catch (e) {}
     return null;
   }
-  var PG = plugin('SKPlayGames');
+  // iPhone usa o iCloud; Android continua com o Google Play Games
+  var IOS = !!(Cap.getPlatform && Cap.getPlatform() === 'ios');
+  var PG = plugin(IOS ? 'SKICloud' : 'SKPlayGames');
   if (!PG) { window.SKCloud = off; return; }
 
   var PFX = 'flip_';
@@ -248,7 +254,7 @@
     code = String(code || '');
     if (code === '10') return L('a credencial do app não bate com a Play Console (SHA-1 ou nome do pacote)', "the app credential doesn't match Play Console (SHA-1 or package name)");
     if (code === '7') return L('sem internet', 'no internet');
-    if (code === '4') return L('precisa entrar no Play Games', 'Play Games sign-in needed');
+    if (code === '4') return IOS ? L('o iCloud está desligado neste iPhone', 'iCloud is off on this iPhone') : L('precisa entrar no Play Games', 'Play Games sign-in needed');
     return '';
   }
   function withCode(msg, code) {
@@ -296,17 +302,21 @@
     if (!st.available) return '';
     var info, btn;
     if (st.signedIn) {
-      info = TX('Conectado', 'Connected') + (st.name ? TX(' como ', ' as ') + esc(st.name) : '') + '. ' +
+      info = TX('Conectado', 'Connected') + (st.name ? TX(' como ', ' as ') + esc(st.name) : IOS ? TX(' ao iCloud', ' to iCloud') : '') + '. ' +
         (st.savedAt ? TX('Salvo na nuvem às ', 'Saved to the cloud at ') + hhmm(st.savedAt) + '.'
           : st.loaded ? TX('Seu progresso está guardado na sua conta.', 'Your progress is kept in your account.')
           : TX('Lendo a nuvem…', 'Reading the cloud…'));
       btn = '<button class="tog on" disabled aria-disabled="true">' + TX('✓ Conectado', '✓ Connected') + '</button>';
+    } else if (IOS) {
+      info = TX('Entre no iCloud nos Ajustes do iPhone para guardar seu progresso e recuperar se trocar de celular ou reinstalar o jogo.',
+                'Sign in to iCloud in iPhone Settings to keep your progress and get it back if you change phones or reinstall the game.');
+      btn = '<button id="cloudBtn" class="tog">' + (st.signingIn ? TX('Conferindo…', 'Checking…') : TX('Conferir', 'Check')) + '</button>';
     } else {
       info = TX('Entre com o Google Play Games para guardar seu progresso e recuperar se trocar de celular ou reinstalar o jogo.',
                 'Sign in with Google Play Games to keep your progress and get it back if you change phones or reinstall the game.');
       btn = '<button id="cloudBtn" class="tog">' + (st.signingIn ? TX('Conectando…', 'Connecting…') : TX('Conectar', 'Connect')) + '</button>';
     }
-    if (!st.signedIn && st.loginErr && !st.err) info += ' <span style="color:#ff9a9a">' + esc(withCode(L('O login automático falhou.', 'Automatic sign-in failed.'), st.loginErr)) + '</span>';
+    if (!IOS && !st.signedIn && st.loginErr && !st.err) info += ' <span style="color:#ff9a9a">' + esc(withCode(L('O login automático falhou.', 'Automatic sign-in failed.'), st.loginErr)) + '</span>';
     if (st.err) info += ' <span style="color:#ff9a9a">' + esc(st.err) + '</span>';
     return '<div class="row"><div><b>' + TX('Progresso na nuvem', 'Cloud save') + '</b><small>' + info + '</small></div>' + btn + '</div>';
   }
@@ -318,7 +328,8 @@
     if (!ok) return;
     function show() {
       var t = document.createElement('div');
-      t.textContent = L('☁ Progresso recuperado da sua conta Google Play Games', '☁ Progress restored from your Google Play Games account');
+      t.textContent = IOS ? L('☁ Progresso recuperado do seu iCloud', '☁ Progress restored from your iCloud')
+        : L('☁ Progresso recuperado da sua conta Google Play Games', '☁ Progress restored from your Google Play Games account');
       t.style.cssText = 'position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;' +
         'background:rgba(20,26,52,.94);color:#fff;font:600 14px Rubik,system-ui,sans-serif;padding:10px 16px;border-radius:12px;' +
         'box-shadow:0 6px 24px rgba(0,0,0,.35);transition:opacity .5s;pointer-events:none;max-width:90vw;text-align:center';
@@ -351,6 +362,12 @@
   if (App) {
     App.addListener('pause', function () { if (st.dirty) saveNow(); });
     App.addListener('resume', function () { if (st.signedIn && st.loaded) syncDown(); });
+  }
+
+  // iPhone: o iCloud avisa quando chega uma versão mais nova (outro aparelho, ou o primeiro download num iPhone novo).
+  // Junta de novo e reenvia, porque a Apple descarta o que foi gravado antes desse primeiro download.
+  if (IOS && PG.addListener) {
+    try { PG.addListener('changed', function () { if (st.signedIn) { st.dirty = true; syncDown(); } }); } catch (e) {}
   }
 
   PG.status().then(function (r) {
