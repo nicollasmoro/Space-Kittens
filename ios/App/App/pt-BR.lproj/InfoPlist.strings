@@ -1,0 +1,2 @@
+/* Texto da pergunta da Apple "permitir rastreamento?" (App Tracking Transparency), mostrada uma vez antes dos anúncios. */
+"NSUserTrackingUsageDescription" = "Assim mostramos anúncios mais do seu interesse. O jogo funciona igual com ou sem permissão.";

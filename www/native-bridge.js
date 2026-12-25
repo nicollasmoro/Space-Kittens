@@ -1,6 +1,10 @@
 /* =====================================================================
-   Space Kittens — ponte com o app nativo (Capacitor / Android)
+   Space Kittens — ponte com o app nativo (Capacitor / Android e iPhone)
    ---------------------------------------------------------------------
+   iPhone: os plugins do iOS (pasta ios/App/App) têm os mesmos nomes e
+   respondem igual aos do Android. Só o que está marcado com IOS muda;
+   no Android tudo segue como antes.
+
    Só faz alguma coisa dentro do app. No navegador nada aqui roda e o
    jogo funciona igual a antes.
 
@@ -25,6 +29,10 @@
     // Nunca publique na loja com anúncios de teste.
     admobRewardedId: 'ca-app-pub-4425166655677728/1382783599',
 
+    // iPhone: ID do bloco "Premiado" do app iOS no AdMob (é outro, criado no app iOS do AdMob).
+    // Enquanto estiver vazio, o iPhone usa o anúncio de TESTE do Google.
+    admobRewardedIdIos: '',
+
     // Loja de faíscas vermelhas (Google Play Billing). Ela só aparece no jogo quando a chave de licença
     // (play_license_key em android/app/src/main/res/values/strings.xml) estiver preenchida e os pacotes
     // abaixo estiverem criados e ativos na Play Console, com os mesmos IDs.
@@ -34,6 +42,7 @@
 
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  var IOS = !!(Cap.getPlatform && Cap.getPlatform() === 'ios');
 
   function plugin(name) {
     try {
@@ -97,14 +106,16 @@
     try { if (e) det = [e.code, e.message || e.errorMessage, e.data && JSON.stringify(e.data)].filter(function (x) { return x != null && x !== ''; }).join(' | '); } catch (x) {}
     try { console.log('[SK anúncio] ' + what + (det ? ': ' + det : '')); } catch (x) {}
   }
-  var TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917';
+  // anúncio premiado de TESTE do Google (um para Android, outro para iPhone)
+  var TEST_REWARDED = IOS ? 'ca-app-pub-3940256099942544/1712485313' : 'ca-app-pub-3940256099942544/5224354917';
+  var REAL_REWARDED = IOS ? CONFIG.admobRewardedIdIos : CONFIG.admobRewardedId;
   var ad = { loaded: false, loading: false, showing: false, retry: 0 };
 
   // no modo teste do jogo (menu de teste com senha) usa sempre o anúncio de TESTE do Google,
   // para dar para ver o vídeo mesmo enquanto a conta do AdMob está em análise
   function sandbox() { try { return localStorage.getItem('sk_sandbox') === '1'; } catch (e) { return false; } }
-  function isTest() { return !CONFIG.admobRewardedId || sandbox(); }
-  function adId() { return isTest() ? TEST_REWARDED : CONFIG.admobRewardedId; }
+  function isTest() { return !REAL_REWARDED || sandbox(); }
+  function adId() { return isTest() ? TEST_REWARDED : REAL_REWARDED; }
 
   function prepareAd() {
     if (!AdMob || ad.loaded || ad.loading) return;
@@ -135,15 +146,25 @@
   }
 
   if (CONFIG.adsEnabled && Cap.isPluginAvailable && !Cap.isPluginAvailable('AdMob')) adLog('plugin AdMob não está no app (falta npm install + npx cap sync android)');
-  if (CONFIG.adsEnabled && AdMob) {
-    AdMob.initialize({
+  // iPhone: antes de iniciar o AdMob, a Apple exige perguntar se o jogador deixa rastrear (App Tracking Transparency).
+  // A pergunta aparece uma vez só; com "não", os anúncios continuam, só que não personalizados.
+  function askTracking() {
+    return AdMob.trackingAuthorizationStatus()
+      .then(function (r) { if (r && r.status === 'notDetermined') return AdMob.requestTrackingAuthorization(); })
+      .catch(function (e) { adLog('pergunta de rastreamento falhou', e); });
+  }
+  function initAds() {
+    return AdMob.initialize({
       // público 13+ na Play Console: os anúncios não são marcados como para crianças.
       // O conteúdo dos anúncios continua limitado a "para todos" (General).
       tagForChildDirectedTreatment: false,
       tagForUnderAgeOfConsent: false,
       maxAdContentRating: 'General',
       initializeForTesting: isTest()
-    }).then(function () { adLog('AdMob iniciou' + (isTest() ? ' (modo de teste)' : '')); prepareAd(); })
+    });
+  }
+  if (CONFIG.adsEnabled && AdMob) {
+    (IOS ? askTracking().then(initAds) : initAds()).then(function () { adLog('AdMob iniciou' + (isTest() ? ' (modo de teste)' : '')); prepareAd(); })
       .catch(function (e) { adLog('AdMob não iniciou', e); });
     // detalhes do Google quando o vídeo não carrega ou não abre (código do erro do AdMob)
     try {
@@ -234,7 +255,8 @@
 
   if (CONFIG.shopEnabled && Billing) {
     Billing.addListener('purchase', function (ev) { if (deliver(ev && ev.purchases)) refreshGame(); });
-    Billing.init({ ids: CONFIG.redPacks })
+    // no iPhone o método se chama "start" (o Swift não aceita "init" como nome); faz a mesma coisa
+    Billing[IOS ? 'start' : 'init']({ ids: CONFIG.redPacks })
       .then(function (r) {
         (r.products || []).forEach(function (p) { shop.prices[p.id] = p.price; });
         shop.ready = !!r.ok;

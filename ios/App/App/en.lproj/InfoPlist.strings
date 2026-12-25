@@ -1,0 +1,2 @@
+/* Text of Apple's "allow tracking?" question (App Tracking Transparency), shown once before ads start. */
+"NSUserTrackingUsageDescription" = "This lets us show you ads that are more relevant to you. The game works the same either way.";

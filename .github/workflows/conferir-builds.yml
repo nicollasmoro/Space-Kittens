@@ -1,0 +1,52 @@
+# Confere se o Android e o iPhone compilam. Só compila: não assina, não gera bundle de loja e não envia nada.
+# Roda nas PRs e quando você aperta "Run workflow" na aba Actions do GitHub.
+name: Conferir builds (sem assinar nem enviar)
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android (debug, sem assinatura)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Dependências (npm ci)
+        run: npm ci --no-audit --no-fund
+      - name: Sincronizar o Capacitor (só Android)
+        run: npx --no-install cap sync android
+      - name: Compilar o app Android (debug)
+        working-directory: android
+        # o gradlew está no Git sem permissão de execução (projeto feito no Windows); roda pelo bash
+        run: bash ./gradlew assembleDebug --no-daemon
+
+  ios:
+    name: iPhone (simulador, sem assinatura)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dependências (npm ci)
+        run: npm ci --no-audit --no-fund
+      - name: Sincronizar o Capacitor (só iOS)
+        run: npx --no-install cap sync ios
+      - name: Compilar o app iOS para o simulador
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
