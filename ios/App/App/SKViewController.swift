@@ -6,7 +6,8 @@ import Capacitor
  * Tela principal do app no iPhone (troca o CAPBridgeViewController padrão do Capacitor).
  * Faz no iOS o que a MainActivity.java faz no Android:
  *  - registra os plugins próprios do jogo (girar a tela, compras e save no iCloud);
- *  - tela cheia de jogo: sem barra de status e com a barrinha de "voltar para a tela inicial" discreta;
+ *  - tela cheia de jogo: a barra de status e a barrinha de baixo somem pelo SystemBars do Capacitor
+ *    (o native-bridge.js chama SystemBars.hide, igual no Android);
  *  - deixa o jogo travar a tela deitada só durante a partida (SKOrientation);
  *  - na primeira abertura de cada versão nova, limpa o cache de arquivos do navegador interno
  *    (o save, o iCloud e as compras não são tocados).
@@ -26,8 +27,6 @@ class SKViewController: CAPBridgeViewController {
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         return landscapeOnly ? .landscape : super.supportedInterfaceOrientations
     }
-
-    override var prefersHomeIndicatorAutoHidden: Bool { return true }
 
     // um deslize na borda de baixo não sai do jogo de primeira (o jogador desliza de novo para sair)
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { return .bottom }
