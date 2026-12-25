@@ -642,6 +642,55 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
   #menu.mn2 .mn-nav b{font-size:14px}#menu.mn2 .mn-nav small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 
+/* (25/12) fim de corrida com o celular deitado, refeito.
+   Antes os botões JOGAR DE NOVO e Menu eram mais largos que a coluna da esquerda: um vazava pela borda e o outro
+   ficava cortado pela divisória. Agora o cartão é uma grade de duas colunas (40% | 60%), os dois botões são mais
+   estreitos e cabem na coluna, as duas fileiras de botões ficam alinhadas embaixo e textos e quadros ficaram um
+   pouco menores (sem descer de 10 px). Só vale deitado; em pé nada muda. */
+@media (orientation:landscape) and (max-height:520px){
+  #over.overlay{padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));gap:0;justify-content:center}
+  #over .ov-card{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:0 14px;align-items:stretch;width:min(880px,100%);max-width:none;box-sizing:border-box;padding:10px 14px;border-radius:18px}
+  #over .ov-main{min-width:0;flex:none;gap:4px;justify-content:flex-start}
+  #over .ov-lbl{font-size:9px;letter-spacing:2px}
+  #over .big{font-size:clamp(28px,9vh,38px)}
+  #over #oMsg{font-size:11.5px;max-width:100%;min-height:0}#over #oMsg.rec{font-size:13px}
+  #over .ov-kill{width:100%;max-width:100%;box-sizing:border-box;gap:6px;padding:4px 7px;margin-top:0}
+  #over .ov-kill canvas{width:24px;height:24px;flex-basis:24px}#over .ov-kill b{font-size:11.5px}
+  #over .ov-kill small{font-size:10.5px;-webkit-line-clamp:2}
+  #over .ov-miss{max-width:100%;width:100%;margin-top:0;padding:3px 8px;font-size:10.5px;gap:1px}
+  #over .adDbl{min-height:28px;padding:2px 12px;font-size:11.5px;margin-top:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #over .overBtns{margin-top:auto;padding-top:6px;width:100%;justify-content:center;gap:6px}
+  #over .againBtn,#over .ovHome{height:40px;min-height:40px;font-size:13px;letter-spacing:.2px;gap:6px;box-sizing:border-box}
+  #over .againBtn{flex:0 1 auto;min-width:0;padding:0 14px}
+  #over .ovHome{flex:0 0 auto;padding:0 12px}
+  #over .againBtn span{overflow:hidden;text-overflow:ellipsis}
+  #over .ov-side{min-width:0;gap:6px;padding-left:14px;justify-content:flex-start}
+  #over .ov-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-self:stretch;align-content:start}
+  #over .st-bio{padding:0 0 1px;gap:8px}#over .st-bio .ic{font-size:11px}#over .st-bio .v.sm{font-size:14px}
+  #over .st{padding:4px 8px;border-radius:10px}
+  #over .st .ic{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #over .st .v{font-size:15px}
+  #over .st .sub{font-size:10px;line-height:1.2}
+  #over .ov-acts{margin-top:auto;gap:6px}
+  #over .ov-acts>button{height:40px;min-height:40px;padding:2px 8px;border-radius:12px;font-size:12.5px;box-sizing:border-box}
+  #over .ov-acts b{white-space:nowrap}#over .ov-acts small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+}
+/* tablets e telas deitadas mais altas: a coluna da esquerda fica larga o bastante para os dois botões */
+@media (orientation:landscape) and (min-height:521px){#over .ov-main{min-width:min(340px,40vw)}#over .overBtns{max-width:100%}#over .againBtn{flex:0 1 auto;min-width:0}}
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px){
+  #over .ov-card{grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:0 10px;padding:8px 10px}
+  #over .ov-side{padding-left:10px}
+  #over .againBtn{padding:0 10px;font-size:12px}#over .ovHome{padding:0 10px;font-size:12px}
+  #over .st{padding:3px 6px}#over .st .v{font-size:14px}
+  #over .st .ic{white-space:normal;line-height:1.1}
+}
+@media (orientation:landscape) and (max-height:370px){
+  #over .ov-card{padding:7px 12px}
+  #over .big{font-size:28px}
+  #over .st .sub{display:none}
+  #over .st-spk .sub{display:-webkit-box;-webkit-line-clamp:2}
+  #over .againBtn,#over .ovHome,#over .ov-acts>button{height:36px;min-height:36px}
+}
 </style>
 </head>
 <body>
@@ -1992,9 +2041,16 @@ function endRun(died){
   $('oPu').innerHTML=tile('◆','Power-ups',puRun);
   $('oNear').innerHTML=tile('😮',TX('Por um triz',"Close calls"),nearRun);
   $('oStar').innerHTML=tile('★',TX('Estrelas',"Stars"),starsRun||0,TX('escondidas achadas',"hidden ones found"));
+  ovPlace();
   setTimeout(()=>{if(state==='dead'){showOnly('over');ui.hud.classList.add('hidden')}},died?420:0);
   loadRecords();
 }
+// (25/12) com o celular deitado, as missões da corrida passam para a coluna da direita, embaixo dos números,
+// e as duas colunas da tela final ficam com alturas parecidas. Em pé continuam no lugar de sempre.
+const OV_LAND=matchMedia('(orientation:landscape) and (max-height:520px)');
+function ovPlace(){const m=$('oMiss'),main=document.querySelector('#over .ov-main'),side=document.querySelector('#over .ov-side'),acts=document.querySelector('#over .ov-acts');if(!m||!main||!side||!acts)return;
+  if(OV_LAND.matches){if(m.parentNode!==side)side.insertBefore(m,acts)}else if(m.parentNode!==main)main.insertBefore(m,$('oDbl'))}
+try{OV_LAND.addEventListener('change',ovPlace)}catch(e){try{OV_LAND.addListener(ovPlace)}catch(_){}}
 
 /* ---------- guia: cada item e perigo é apresentado na primeira vez que aparece ----------
    etiqueta presa ao objeto (ao lado, com setinha — nunca por cima), câmera lenta curta, uma por vez.
@@ -6159,8 +6215,11 @@ function drawBG(i,a,tm,lc){
   // Antes as peças pintadas iam se acumulando a cada mundo (de 8 MB no menu para 70+ MB depois de 10 mundos),
   // e o celular ficava lento até o app ser fechado (por isso limpar o cache "resolvia").
   function lruGet(m,k){const c=m.get(k);if(c){m.delete(k);m.set(k,c)}return c}
+  // (25/12) cver muda sempre que alguma peça pintada é solta: o pré-aquecimento usa isso para saber se um mundo já pronto
+  // precisa ser pintado de novo antes de aparecer
+  let cver=0;
   function lruSet(m,k,c,capMB){m.set(k,c);let tot=0;for(const v of m.values())tot+=(v.width*v.height*4)||0;
-    const cap=capMB*1e6;while(tot>cap&&m.size>1){const k0=m.keys().next().value;if(k0===k)break;const v=m.get(k0);tot-=(v.width*v.height*4)||0;m.delete(k0)}return c}
+    const cap=capMB*1e6;while(tot>cap&&m.size>1){const k0=m.keys().next().value;if(k0===k)break;const v=m.get(k0);tot-=(v.width*v.height*4)||0;m.delete(k0);cver++}return c}
 
   function load(dir,name){
     let o=IMG[name];if(o)return o;
@@ -6173,7 +6232,7 @@ function drawBG(i,a,tm,lc){
   function need(fams){
     for(const f of fams)if(KITS[f]&&!want.has(f)){want.add(f);for(const n of KITS[f].files)load(KITS[f].dir,n)}
     for(const f of [...want])if(!fams.includes(f)){ // solta o que não está mais perto
-      want.delete(f);ready[f]=false;
+      want.delete(f);ready[f]=false;cver++;
       for(const n of KITS[f].files)delete IMG[n];
       // (1.101) solta só as peças pintadas dessa família; antes limpava tudo e o mundo da tela tinha de ser repintado
       // inteiro no quadro seguinte (uma travadinha a cada troca de família)
@@ -6211,11 +6270,16 @@ function drawBG(i,a,tm,lc){
   // stops: [[posição 0..1, cor], ...] aplicados pela luminância; o alfa original fica
   // (1.101) tBudget: quantas peças novas podem ser pintadas agora (-1 = sem limite). O pré-aquecimento usa 1 por quadro.
   let tBudget=-1;
-  function warm(fn){tBudget=1;try{fn()}finally{const fresh=tBudget===1;tBudget=-1;return fresh}}
+  // (25/12) wPend: durante o pré-aquecimento alguma imagem pedida ainda não tinha chegado (as peças "originais" dos
+  // fundos especiais, como as nebulosas da Supernova, só começam a carregar quando são desenhadas). Antes isso contava
+  // como "nada para pintar" e o mundo era dado como pronto; agora o pré-aquecimento espera a imagem e pinta depois.
+  let wPend=false;
+  const pend=o=>{if(tBudget>=0&&o&&!o.ok&&!o.err)wPend=true};
+  function warm(fn){tBudget=1;wPend=false;try{fn()}finally{const fresh=tBudget===1&&!wPend;tBudget=-1;return fresh}}
   function tinted(name,stops){
     const key=name+'|'+stops.map(s=>s[0]+':'+s[1]).join('|');
     let c=lruGet(TINT,key);if(c)return c;
-    const src=im(name);if(!src)return null;
+    const src=im(name);if(!src){pend(IMG[name]);return null}
     if(tBudget===0)return null;if(tBudget>0)tBudget--;
      // folga para todas as camadas de dois mundos (senão repinta a cada quadro)
     c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;
@@ -6225,7 +6289,12 @@ function drawBG(i,a,tm,lc){
     for(let v=0;v<256;v++){const t=v/255;let j=0;while(j<st.length-2&&t>st[j+1][0])j++;
       const a=st[j],b=st[j+1],k=Math.max(0,Math.min(1,(t-a[0])/((b[0]-a[0])||1)));
       for(let q=0;q<3;q++)lut[v*3+q]=a[1][q]+(b[1][q]-a[1][q])*k}
-    for(let i=0;i<p.length;i+=4){const v=Math.round(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=lut[v*3];p[i+1]=lut[v*3+1];p[i+2]=lut[v*3+2]}
+    // (25/12) mesma conta, umas 2 a 3 vezes mais rápida: cada pixel é lido e escrito de uma vez só (4 bytes juntos),
+    // com o brilho em conta de inteiros. Antes eram 3 escritas e uma conta com vírgula por pixel.
+    const p32=new Uint32Array(p.buffer,p.byteOffset,p.byteLength>>2),le=new Uint8Array(new Uint32Array([1]).buffer)[0]===1,L32=new Uint32Array(256);
+    for(let v=0;v<256;v++){const r=Math.round(lut[v*3]),g=Math.round(lut[v*3+1]),b=Math.round(lut[v*3+2]);L32[v]=le?(b<<16|g<<8|r)>>>0:(r<<24|g<<16|b<<8)>>>0}
+    if(le){for(let i=0;i<p32.length;i++){const q=p32[i];if(!(q>>>24))continue;const v=((q&255)*300+((q>>>8)&255)*590+((q>>>16)&255)*110+500)/1000|0;p32[i]=(q&0xff000000|L32[v])>>>0}}
+    else for(let i=0;i<p.length;i+=4){const v=Math.round(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=lut[v*3];p[i+1]=lut[v*3+1];p[i+2]=lut[v*3+2]}
     g.putImageData(d,0,0);lruSet(TINT,key,c,28);return c;
   }
 
@@ -6473,14 +6542,16 @@ function drawBG(i,a,tm,lc){
   // (1.103) peças avulsas dos pacotes Comuns e Extras (flutuantes, passagens, partículas, perigos, portais, rotas do céu e do subsolo):
   // cada uma carrega na primeira vez que aparece; até lá (ou no modo alto contraste) o desenho por código continua
   const artDir=n=>n.startsWith('extras-')?'extras/':n.startsWith('original-')?'originais/':'comum/';
-  function art(n){if(S.contrast)return null;const o=load(artDir(n),n);return o.ok?o.im:null}
+  function art(n){if(S.contrast)return null;const o=load(artDir(n),n);if(!o.ok)pend(o);return o.ok?o.im:null}
   function artTint(n,stops){if(S.contrast)return null;load(artDir(n),n);return tinted(n,stops)}
   // cópia escurecida, para o que passa longe no fundo
   const DIM=new Map();
   function artDim(n,a){const k=n+'|'+a;let c=lruGet(DIM,k);if(c)return c;const src=art(n);if(!src)return null;
     c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;const g=c.getContext('2d');g.drawImage(src,0,0);
     g.globalCompositeOperation='source-atop';g.fillStyle='rgba(14,10,34,'+a+')';g.fillRect(0,0,c.width,c.height);lruSet(DIM,k,c,8);return c}
-  window.SKKIT={tick,need,ok,warm,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
+  // (25/12) o kit do mundo já chegou (ou o mundo não tem kit e é desenhado por código)?
+  const wready=f=>!S.contrast&&(!KITS[f]||ok(f))&&comOk();
+  window.SKKIT={tick,need,ok,warm,wready,ver:()=>cver,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
 })();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
@@ -7947,17 +8018,31 @@ function drawGateObs(o,P,tm){
 }
 /* (1.101) pré-aquecimento do fundo: as peças desenhadas (silhuetas, céu, planetas) são pintadas com as cores de cada mundo
    na primeira vez que aparecem, e isso pesa (dava uma travadinha ao chegar num mundo novo). Agora o fundo do próximo mundo
-   é pintado aos poucos antes de chegar nele, uma peça por quadro, numa tela escondida de 4 × 4 pixels. */
+   é pintado aos poucos antes de chegar nele, uma peça por quadro, numa tela escondida de 4 × 4 pixels.
+   (25/12) Corrigido: o pré-aquecimento dava o mundo como pronto mesmo quando as imagens do kit ainda não tinham chegado
+   (nada era pintado, mas contava como feito). Aí o mundo novo era pintado inteiro no primeiro quadro em que aparecia:
+   uma travada a cada troca, e no buraco de minhoca, que troca de mundo a cada poucos segundos, várias seguidas.
+   Agora ele espera o kit chegar, só dá uma posição por pronta quando não sobrou peça nem cópia lisa para fazer,
+   olha até dois trechos à frente (túnel e destino do buraco de minhoca), lembra dos mundos já prontos e também funciona
+   no céu e no subsolo (antes ficava desligado lá). */
 const WARMC=document.createElement('canvas');WARMC.width=WARMC.height=4;const wctx=WARMC.getContext('2d');wctx.drawImage=bgDraw; // (1.115) o pré-aquecimento já faz as cópias lisas do fundo (bgDraw)
-let warmW=-1,warmK=0;
+let warmW=-1,warmK=0;const WARM_OK=new Map(); // mundo -> versão do cache quando ficou pronto
 function bgWarm(){
-  if(S.contrast||!window.SKKIT||!SKKIT.warm||BON||LV)return;
-  const xref=camX+W*.28,nb=bounds(xref)[1];if(nb-xref>5000||nb>=BIO_LEN*(W_END+1))return;
-  const wi=worldAt(nb+1);if(wi!==warmW){warmW=wi;warmK=0}
-  if(warmK>=4)return;
+  // (25/12) também roda no céu e no subsolo: o fundo do mundo continua sendo desenhado por trás deles, e antes as trocas
+  // de mundo feitas lá (ou a volta para o centro) chegavam com nada pintado
+  if(S.contrast||!window.SKKIT||!SKKIT.warm||BON)return;
+  const xref=camX+W*.28,ver=SKKIT.ver();let b=bounds(xref)[1],wi=-1;
+  for(let n=0;n<2;n++){if(b-xref>6000||b>=BIO_LEN*(W_END+1))break;const w=worldAt(b+1);if(WARM_OK.get(w)!==ver){wi=w;break}b=bounds(b+1)[1]}
+  if(wi<0)return;
+  if(wi!==warmW){warmW=wi;warmK=0}
+  if(!SKKIT.wready(BIOMES[wi].fam))return; // as imagens do kit ainda estão chegando: espera
   const sv=ctx,lq=LMQ;ctx=wctx;let fresh=false;
-  try{wctx.setTransform(scale*bpr,0,0,scale*bpr,0,0);fresh=SKKIT.warm(()=>drawBG(wi,1,gameT,warmK*W*1.3+1))}catch(e){}finally{ctx=sv;LMQ=lq;GA=1}
-  if(fresh)warmK++;
+  // no máximo uma cópia lisa por quadro no pré-aquecimento (junto com no máximo uma peça pintada): ele não pode virar
+  // a própria travada que veio evitar
+  const bf=BG_FIT;BG_FIT=Math.min(bf,1);let used=0;
+  try{wctx.setTransform(scale*bpr,0,0,scale*bpr,0,0);fresh=SKKIT.warm(()=>drawBG(wi,1,gameT,warmK*W*1.3+1))}catch(e){}finally{ctx=sv;LMQ=lq;GA=1;used=Math.min(bf,1)-BG_FIT;BG_FIT=bf-used}
+  if(fresh&&!used)warmK++; // nenhuma peça nova nem cópia lisa nova: esta posição está pronta
+  if(warmK>=4){WARM_OK.set(wi,ver);if(WARM_OK.size>12)WARM_OK.delete(WARM_OK.keys().next().value)}
 }
 function render(){
   if(window.SKKIT)SKKIT.tick();
