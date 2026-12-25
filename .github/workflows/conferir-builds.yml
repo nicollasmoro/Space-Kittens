@@ -30,7 +30,8 @@ jobs:
         run: npx --no-install cap sync android
       - name: Compilar o app Android (debug)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        # o gradlew está no Git sem permissão de execução (projeto feito no Windows); roda pelo bash
+        run: bash ./gradlew assembleDebug --no-daemon
 
   ios:
     name: iPhone (simulador, sem assinatura)
