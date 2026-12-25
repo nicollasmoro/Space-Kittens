@@ -48,7 +48,7 @@ window.SK_VER='1.127';
 #inv button{position:relative;width:54px;height:54px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(10,12,28,.72);padding:0;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #inv button canvas{width:40px;height:40px;display:block}
 #inv button b{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#1a1426;font:900 12px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px}
-#inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}#inv button.pas{border-style:dashed}
+#inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}#inv button.pas{border-style:dashed}#inv button.run{border-style:dotted;border-width:3px}#inv button.run b{background:#6dffb0}
 #sbxTag{position:fixed;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));right:max(14px,env(safe-area-inset-right));z-index:50;pointer-events:none;background:#ff4d6d;color:#fff;font:900 11px Rubik,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #gravDbg{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;pointer-events:none;opacity:.55;background:rgba(10,12,28,.35);color:#fff;font:700 11px/1.45 Rubik,sans-serif;padding:5px 10px;border-radius:8px;border:1px solid #ff4d6d;white-space:pre;max-width:92vw;overflow:hidden}
 #miss,#dbg{justify-content:flex-start;background:rgba(8,10,22,.95)}
@@ -850,7 +850,7 @@ let totalSparks=store.get('sparks',0),runsTotal=store.get('runs',0);
 // cada habilidade tem duas partes (metade do efeito cada). max 0 = infinita: [custo base, crescimento]
 const pct=x=>Math.round(x*100)+'%',fmt=x=>(Math.round(x*10)/10).toString().replace('.',LANG==='en'?'.':',');
 const P2=[
- ['helmet',0,0,1,1,[40],null,TX('Capacete Reforçado',"Reinforced Helmet"),TX('Capacete Blindado',"Armored Helmet"),'⬡',E=>pct(E)+TX(' de chance de começar a corrida com escudo.'," chance to start the run with a shield.")],
+ ['helmet',0,0,1,1,[40],null,TX('Capacete Reforçado',"Reinforced Helmet"),TX('Capacete Blindado',"Armored Helmet"),'⬡',E=>pct(E)+TX(' de chance de ganhar um escudo no inventário da corrida, para usar quando quiser.'," chance to get a shield in your run inventory, to use whenever you want.")],
  ['dshield',0,1,0,1,[120],'helmet',TX('Escudo Duplo',"Double Shield"),TX('Escudo Selado',"Sealed Shield"),'⬡⬡',E=>pct(E)+TX(' de chance de cada escudo aguentar 2 batidas.'," chance for each shield to take 2 hits.")],
  ['diamond',0,1,2,2,[90,180],'helmet',TX('Pelagem de Diamante',"Diamond Fur"),TX('Pelagem Lapidada',"Cut Fur"),'◇',E=>TX('Área de colisão ',"Collision area ")+fmt(E*12)+TX('% menor.',"% smaller.")],
  ['revive',0,2,0,2,[250,500],'dshield',TX('Sete Vidas',"Seven Lives"),TX('Oito Vidas',"Eight Lives"),'✚',E=>'Revive '+fmt(E)+TX('× por corrida (a parte quebrada é chance), com explosão.',"× per run (the fraction is a chance), with an explosion.")],
@@ -862,7 +862,7 @@ const P2=[
  ['laser2',1,1,2,2,[90,180],'dur',TX('Laser Turbo',"Turbo Laser"),TX('Laser Perfurante',"Piercing Laser"),'⌖',E=>'Laser '+fmt(25*E)+TX('% mais rápido; cada tiro atravessa ',"% faster; each shot pierces ")+fmt(1+E)+TX(' obstáculos.'," obstacles.")],
  ['starplus',1,2,0,2,[200,350],'luck',TX('Estrela Cadente',"Shooting Star"),TX('Chuva de Estrelas',"Star Shower"),'★',E=>TX('Energia da Estrela dura +',"Star Energy lasts +")+fmt(2*E)+' s.'],
  ['bigmag',1,2,2,2,[150,280],'laser2',TX('Ímã Gigante',"Giant Magnet"),TX('Ímã de Neodímio',"Neodymium Magnet"),'U',E=>TX('Ímã com +',"Magnet with +")+fmt(50*E)+TX('% de alcance e +',"% range and +")+fmt(3*E)+' s.'],
- ['startpu',1,3,0,1,[450],'starplus',TX('Kit Inicial',"Starter Kit"),TX('Kit de Luxo',"Deluxe Kit"),'▣',E=>pct(E)+TX(' de chance de começar com um power-up aleatório.'," chance to start with a random power-up.")],
+ ['startpu',1,3,0,1,[450],'starplus',TX('Kit Inicial',"Starter Kit"),TX('Kit de Luxo',"Deluxe Kit"),'▣',E=>pct(E)+TX(' de chance de ganhar um power-up aleatório no inventário da corrida, para usar quando quiser.'," chance to get a random power-up in your run inventory, to use whenever you want.")],
  ['combopu',1,3,2,1,[450],'bigmag',TX('Combo Energético',"Energy Combo"),TX('Sobrecarga',"Overload"),'⚑',E=>TX('Ganha um power-up a cada ',"Get a power-up every ")+Math.round(20-10*E)+TX(' flips perfeitos.'," perfect flips.")],
  ['reactor',1,4,1,0,[300,1.32],'startpu',TX('Reator Quântico',"Quantum Reactor"),TX('Reator de Fusão',"Fusion Reactor"),'∞',E=>pct(1-Math.pow(.97,E))+TX(' de chance de cada power-up pego ativar mais um, aleatório.'," chance for each power-up you grab to trigger a random extra one.")],
  ['reach',2,0,1,3,[30,60,110],null,TX('Bigodes Sensíveis',"Sensitive Whiskers"),TX('Bigodes Longos',"Long Whiskers"),'◎',E=>TX('Alcance para pegar faíscas +',"Spark pickup range +")+fmt(35*E)+'%.'],
@@ -874,14 +874,14 @@ const P2=[
  ['greed',2,4,1,0,[250,1.3],'smashgold',TX('Ganância Cósmica',"Cosmic Greed"),TX('Tesouro Infinito',"Infinite Treasure"),'∞',E=>'+'+fmt(2*E)+TX(' faíscas a cada power-up que você pega.'," sparks for each power-up you grab.")],
  ['agile',3,0,1,2,[40,90],null,TX('Flip Ágil',"Agile Flip"),TX('Flip Relâmpago',"Lightning Flip"),'↕',E=>TX('Troca de lado ',"Switches sides ")+fmt(10*E)+TX('% mais rápido.',"% faster.")],
  ['window',3,1,0,2,[90,170],'agile',TX('Reflexo Felino',"Feline Reflex"),TX('Olhos de Gato',"Cat Eyes"),'◐',E=>TX('Janela do flip perfeito ',"Perfect flip window ")+fmt(30*E)+TX('% maior.',"% larger.")],
- ['launch',3,1,2,2,[100,200],'agile',TX('Lançamento',"Launch"),TX('Foguete Auxiliar',"Booster Rocket"),'»',E=>TX('Começa a corrida com ',"Starts the run with ")+fmt(1+2*E)+TX(' s de Cometa.'," s of Comet.")],
+ ['launch',3,1,2,2,[100,200],'agile',TX('Lançamento',"Launch"),TX('Foguete Auxiliar',"Booster Rocket"),'»',E=>TX('Ganha um Cometa de ',"Get a Comet of ")+fmt(1+2*E)+TX(' s no inventário da corrida, para usar quando quiser.'," s in your run inventory, to use whenever you want.")],
  ['keeper',3,2,0,2,[160,300],'window',TX('Foco Total',"Total Focus"),TX('Mente Zen',"Zen Mind"),'◉',E=>TX('O combo aguenta ',"The combo survives ")+fmt(E)+TX(' flip(s) comum(ns) sem zerar (a parte quebrada é chance).'," normal flip(s) without resetting (the fraction is a chance).")],
  ['tailwind',3,2,2,2,[140,260],'launch',TX('Vento a Favor',"Tailwind"),TX('Aerodinâmica',"Aerodynamics"),'≋',E=>TX('Rajadas contrárias ',"Headwind gusts ")+fmt(35*E)+TX('% mais fracas.',"% weaker.")],
  ['focus',3,3,1,1,[500],'keeper',TX('Tempo de Bala',"Bullet Time"),TX('Tempo Congelado',"Frozen Time"),'⧗',E=>TX('Câmera lenta do flip perfeito +',"Perfect flip slow motion +")+fmt(100*E)+'% e '+pct(E)+TX(' de chance de +1 faísca.'," chance of +1 spark.")],
  ['precision',3,4,1,0,[280,1.3],'focus',TX('Precisão Absoluta',"Absolute Precision"),TX('Precisão Cirúrgica',"Surgical Precision"),'∞',E=>pct(1-Math.pow(.97,E))+TX(' de chance de o flip perfeito deixar você invencível por 1 s.'," chance for a perfect flip to make you invincible for 1 s.")],
  ['tourist',4,0,1,2,[60,140],null,TX('Turista Espacial',"Space Tourist"),TX('Guia Turístico',"Tour Guide"),'⌂',E=>'+'+Math.round(3*E)+TX(' faíscas ao entrar em cada mundo novo.'," sparks when entering each new world.")],
  ['antenna',4,1,0,2,[120,240],'tourist',TX('Antena de Faíscas',"Spark Antenna"),TX('Parabólica',"Satellite Dish"),'⟟',E=>TX('Faíscas aparecem com ',"Sparks appear with ")+fmt(15*E)+TX('% mais frequência.',"% more often.")],
- ['warp',4,1,2,3,[150,300,500],'tourist',TX('Motor de Dobra',"Warp Drive"),TX('Hiperpropulsor',"Hyperthruster"),'⇥',E=>TX('Começa a corrida ',"Starts the run ")+Math.round(100*E)+TX(' m à frente.'," m ahead.")],
+ ['warp',4,1,2,3,[150,300,500],'tourist',TX('Motor de Dobra',"Warp Drive"),TX('Hiperpropulsor',"Hyperthruster"),'⇥',E=>TX('Ganha um mini propulsor no inventário da corrida: toque nele quando quiser para avançar ',"Get a mini thruster in your run inventory: tap it whenever you want to move ")+Math.round(100*E)+TX(' m.'," m ahead.")],
  ['lunar',4,2,0,1,[200],'antenna',TX('Botas Lunares',"Moon Boots"),TX('Botas Antigravidade',"Antigravity Boots"),'⊥',E=>TX('Gravidade pesada ',"Heavy gravity ")+pct(E)+TX(' normalizada (Gigante Gasoso e outros).'," normalized (Gas Giant and others).")],
  ['portalfriend',4,2,2,1,[250],'warp',TX('Amigo dos Portais',"Portal Friend"),TX('Mestre dos Portais',"Portal Master"),'◌',E=>'+'+Math.round(5*E)+TX(' faíscas a cada portal do Buraco de Minhoca.'," sparks for each Wormhole portal.")],
  ['explorer',4,3,1,0,[300,1.3],'lunar',TX('Explorador Eterno',"Eternal Explorer"),TX('Cartógrafo Cósmico',"Cosmic Cartographer"),'∞',E=>'+'+fmt(2*E)+TX(' faíscas cada vez que você entra no céu ou no subsolo.'," sparks each time you enter the sky or the underground.")],
@@ -1917,27 +1917,23 @@ function start(){
   runLegit=!S.daily&&seenW.has(Math.floor(runStart/BIO_LEN));
   computeSKV();
   newSeed();resetWorld();loadRecords();
-  // Motor de Dobra (habilidade da árvore): começa 50 a 300 m à frente. (1.107) O trecho onde ele chega fica livre, logo abaixo.
-  ball={x:runStart+(S.daily?0:(SKV.warp||0)*100*M),y:BOT-BR,vy:0,dir:1};catFlip=1;catRoll=0;catTilt=0;
+  // (1.128) o Motor de Dobra não empurra mais a largada: virou o mini propulsor do inventário da corrida (runInvFill)
+  ball={x:runStart,y:BOT-BR,vy:0,dir:1};catFlip=1;catRoll=0;catTilt=0;
   gameT=0;rec=[];recAcc=0;combo=0;perfects=0;grzReset();sparksRun=0;flipsRun=0;curBiome=0;maxBiome=0;invuln=0;hits=0;slowT=0;
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
-  shield=Math.random()<(SKV.helmet||0)?shieldCap():0;revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;lnX=ball.x;lnChg=0;lnSky=0;lnSub=0;BLK=null;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];evtReset();cometT=SKV.launch?1+2*SKV.launch:0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
+  shield=0;runInvFill();revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];nineLife=0;nineSpawned=false;warpQ=0;puGot=0;lnX=ball.x;lnChg=0;lnSky=0;lnSub=0;BLK=null;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];evtReset();cometT=0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
   secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=CATK;starT=0;warpT=0;
   ARENA=null;VOFF=0;dOff=0;bossIntro=null;curBiome=worldAt(ball.x);maxBiome=linWorld(ball.x);nextMile=Math.floor((HARD?ball.x-runStart:ball.x)/M/100)*100+100;if(ball.x>0)ghost=null;
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
   missiles=[];missileT=8;blackT=28;blackOn=0;blackA=0;curDanger=dangerAt(ball.x);maxDanger=curDanger;curHz=hzAt(ball.x);updDanger();
   setSong(Math.floor(Math.floor(ball.x/BIO_LEN)/5));
-  regenT=0;droneT=1;meowPullT=0;idleT=0;idleNote=false;armorCd=0;meowT=SKV.meow?26-6*SKV.meow:0;if(SKV.warp){invuln=1.5;warpT=.7}
+  regenT=0;droneT=1;meowPullT=0;idleT=0;idleNote=false;armorCd=0;meowT=SKV.meow?26-6*SKV.meow:0;
   genWinds(runStart+4000);gen(ball.x+W+1200);
-  // (1.107) com o Motor de Dobra o gatinho começa à frente: deixa livre o trecho onde ele chega, do mesmo tamanho do começo em 0 m
-  // (o 1º obstáculo da largada normal fica a uns 50 m). Antes o mundo só era gerado até runStart+W+1200 e o resto aparecia em cima dele.
-  if(ball.x>runStart){const a=ball.x-60,b=ball.x+50*M,out=o=>o.x+(o.w||0)<a||o.x>b;keepIf(obs,out);keepIf(drops,out);keepIf(mines,out);keepIf(holes,out)}
   state='play';showOnly();ui.hud.classList.remove('hidden');
   $('combo').textContent='';banner(curBiome);starsRun=0;ball.lane=0;ball.sw=-1;updStars();
   $('hint').classList.toggle('hidden',runsTotal>=3);tutStart();
   tone(520,.12,'triangle',.1,1.5);
-  if(Math.random()<(SKV.startpu||0)){const pl=['shield','magnet','comet','clock','laser','mini','x2','star'];activatePU(pl[Math.floor(Math.random()*pl.length)],ball.x,ball.y)}
   if(canBoost())askBoost();
 }
 /* ---------- propulsor ultrassônico ----------
@@ -2001,7 +1997,7 @@ function drawBoostFX(catX,catY,tm){if(!BOOST)return;const B=BOOST,ig=Math.min(1,
   ctx.restore()}
 function drawBoostHUD(cw,ch){if(!BOOST)return;const B=BOOST,ig=Math.min(1,B.t/B.ign),done=Math.max(0,Math.round((ball.x-B.x0)/M)),sf=B.t<B.ign?0:Math.max(0,Math.min(1,curSpeed/9000));
   if(!S.reduce&&sf>0){ctx.save();ctx.strokeStyle='rgba(220,250,255,'+(.5*sf).toFixed(2)+')';ctx.lineWidth=2;const cx=cw*.3,cy=ch/2;for(let i=0;i<46;i++){const an=h01(i+11)*Math.PI*2,ph=(performance.now()/1000*2.2+h01(i+7))%1,d0=60+ph*Math.max(cw,ch)*.7,d1=d0+40+120*sf;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*d0,cy+Math.sin(an)*d0*.6);ctx.lineTo(cx+Math.cos(an)*d1,cy+Math.sin(an)*d1*.6);ctx.stroke()}ctx.restore()}
-  const a=Math.min(1,ig*2);ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';ctx.fillStyle='#7cf7ff';ctx.font='900 14px Rubik,sans-serif';ctx.fillText(B.warp?TX('🌀 DOBRA ESPACIAL',"🌀 SPACE FOLD"):TX('🚀 PROPULSOR ULTRASSÔNICO',"🚀 ULTRASONIC THRUSTER"),cw/2,ch*.2);
+  const a=Math.min(1,ig*2);ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';ctx.fillStyle='#7cf7ff';ctx.font='900 14px Rubik,sans-serif';ctx.fillText(B.warp?TX('🌀 DOBRA ESPACIAL',"🌀 SPACE FOLD"):B.mini?TX('🚀 MINI PROPULSOR',"🚀 MINI THRUSTER"):TX('🚀 PROPULSOR ULTRASSÔNICO',"🚀 ULTRASONIC THRUSTER"),cw/2,ch*.2);
   ctx.font='900 '+Math.round(Math.min(56,cw*.07))+'px Rubik,sans-serif';ctx.fillStyle='#ffffff';ctx.shadowColor='#7cf7ff';ctx.shadowBlur=18;ctx.fillText('+'+fmtN(Math.min(B.m,done))+' m',cw/2,ch*.2+Math.min(56,cw*.07)+6);ctx.restore()}
 
 
@@ -2020,7 +2016,7 @@ function endRun(died){
   {const b=$('oDbl');const ok=!HARD&&lastEarn>0&&ADS.ready('double');b.classList.toggle('hidden',!ok);b.disabled=false;b.textContent=(noAds()?TX('★ Dobrar fagulhas (+','★ Double sparks (+'):TX('▶ Vídeo: dobrar fagulhas (+','▶ Video: double sparks (+'))+lastEarn+' ✦)'}
   const mk=recKey();
   const isRec=(runStart===0||HARD)&&dist>best;
-  if(isRec){best=dist;store.set('best_'+mk,best);const flat=[];for(const p of rec.slice(0,7200))flat.push(p[0],p[1]);if(!SKV.warp&&S.daily)store.set('ghost_'+mk,flat);}
+  if(isRec){best=dist;store.set('best_'+mk,best);const flat=[];for(const p of rec.slice(0,7200))flat.push(p[0],p[1]);if(S.daily)store.set('ghost_'+mk,flat);}
   if(died&&S.daily){lastDeath={x:Math.round(ball.x),y:Math.round(ball.y)};store.set('death_'+mk,lastDeath)}
   $('hint').classList.add('hidden');
   $('oDist').textContent=dist+' m';
@@ -4538,7 +4534,8 @@ const sparkSpr=()=>spr('spark',28,28,g=>{g.translate(14,14);const gg=g.createRad
 // ícones desenhados dos power-ups (kit Comuns, medalhão 128x128 em kits/comum/comum-poder-*.webp).
 // Enquanto a imagem não carrega, ou se faltar, o jogo usa o desenho por código de iconArt.
 const PU_ART={shield:'escudo',magnet:'ima',comet:'cometa',clock:'camera-lenta',laser:'laser',nova:'supernova',mini:'mini',x2:'faiscas-duplas',star:'estrela',
-  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas',quant:'salto-quantico',brood:'ninhada',prop:'propulsor-retorno'};
+  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas',quant:'salto-quantico',brood:'ninhada',prop:'propulsor-retorno',
+  miniprop:'mini-propulsor'}; // (1.128) mini propulsor do inventário da corrida: enquanto o arquivo não existir, usa o desenho do propulsor de retorno
 const PUI={};
 for(const k in PU_ART){try{const im=new Image();im.onload=()=>{PUI[k]=im;invKey=''};im.src='kits/comum/comum-poder-'+PU_ART[k]+'.webp'}catch(e){}}
 function iconArt(g,t,s){
@@ -8495,11 +8492,37 @@ const INV_RUN=1;
 function invUse(t){const I=invLoad();if(!(I[t]>0)||!invCan(t))return;
   if((invRun[t]||0)>=INV_RUN){if(ball)pops.push({t:PU[t].name+TX(' · 1 por corrida',' · 1 per run'),x:ball.x,y:200,life:1.3,max:1.3,c:PU[t].c,f:20});return}
   I[t]--;if(!I[t])delete I[t];store.set('inv',I);invUsed++;invRun[t]=(invRun[t]||0)+1;activatePU(t,ball.x,ball.y);invKey=''}
-function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,ks=Object.keys(I).filter(k=>I[k]>0),pn=propN(),key=on?ks.map(k=>k+I[k]+((invRun[k]||0)>=INV_RUN?'u':'')).join(',')+'|'+(BOOST?1:0)+'|p'+pn:'';
-  if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!(ks.length||pn));if(!on)return;el.innerHTML='';
+/* (1.128) itens da corrida: as habilidades de início da árvore (Capacete, Kit Inicial, Lançamento e Motor de Dobra) não agem mais
+   sozinhas na largada. Elas dão um item que fica no inventário só desta corrida; o jogador toca nele quando quiser. Some no fim da corrida.
+   O sorteio (chance do Capacete e do Kit) acontece na largada, como antes. Não contam no limite de 1 por corrida dos pacotes da loja. */
+const RUN_KIT=['shield','magnet','comet','clock','laser','mini','x2','star'],MINI_PROP_C='#7cf7ff';
+let runInv=[];
+function runInvFill(){runInv=[];
+  if(Math.random()<(SKV.helmet||0))runInv.push({k:'helmet',t:'shield'});
+  if(Math.random()<(SKV.startpu||0))runInv.push({k:'startpu',t:RUN_KIT[Math.floor(Math.random()*RUN_KIT.length)]});
+  if(SKV.launch)runInv.push({k:'launch',t:'comet',d:1+2*SKV.launch});
+  // no desafio diário a largada sempre foi igual para todos; o mini propulsor continua fora dele
+  if(SKV.warp&&!S.daily)runInv.push({k:'warp',t:'prop',m:Math.max(1,Math.round(100*SKV.warp))});
+  invKey=''}
+// mini propulsor: o mesmo voo do propulsor ultrassônico, curto. Não pega faíscas e não bate em nada; na chegada a pista fica livre (arrivalSafe)
+function miniPropGo(m){if(state!=='play'||BOOST||PITF||boss||ARENA||secIn||SUCK||bossIntro||bossDeath||BON||boostAsk||TUT.on)return false;
+  BOOST={x0:ball.x,x1:ball.x+m*M,m,t:0,ign:.25,dur:Math.min(1.2,.5+.002*m),boom:false,mini:true};$('hint').classList.add('hidden');tone(110,.4,'sawtooth',.05,2.5);nz(.4,.08,'lowpass',250,1500);return true}
+function runInvUse(i){const it=runInv[i];if(!it||!ball)return;
+  if(it.k==='warp'){if(!miniPropGo(it.m)){pops.push({t:TX('Mini propulsor · agora não dá','Mini thruster · not now'),x:ball.x,y:200,life:1.3,max:1.3,c:MINI_PROP_C,f:20});return}}
+  else{if(!invCan(it.t))return;const c0=cometT;activatePU(it.t,ball.x,ball.y);
+    if(it.k!=='startpu')puRun--; // (o Kit Inicial já contava como power-up antes; escudo e cometa das habilidades não)
+    if(it.k==='launch')cometT=Math.max(c0,it.d)}
+  runInv.splice(i,1);invKey=''}
+function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,ks=Object.keys(I).filter(k=>I[k]>0),pn=propN(),key=on?ks.map(k=>k+I[k]+((invRun[k]||0)>=INV_RUN?'u':'')).join(',')+'|'+(BOOST?1:0)+'|p'+pn+'|r'+runInv.map(r=>r.k+r.t).join(','):'';
+  if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!(ks.length||pn||runInv.length));if(!on)return;el.innerHTML='';
   // (1.113) propulsor de retorno: não se toca, é usado sozinho na queda
   if(pn){const b=document.createElement('button');b.type='button';b.className='pas';b.setAttribute('aria-label',PU.prop.name);b.style.borderColor=PU.prop.c;b.appendChild(iconCanvas('prop',40));const n=document.createElement('b');n.textContent=pn;b.appendChild(n);
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(ball)pops.push({t:PU.prop.name+TX(' · automático',' · automatic'),x:ball.x,y:200,life:1.4,max:1.4,c:PU.prop.c,f:20})});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}
+  // (1.128) itens desta corrida, dados pelas habilidades de início: borda pontilhada e selo verde "1" (o mini propulsor mostra os metros)
+  runInv.forEach((it,i)=>{const b=document.createElement('button');b.type='button';b.className='run';const nm=it.k==='warp'?TX('MINI PROPULSOR','MINI THRUSTER'):PU[it.t].name;
+    b.setAttribute('aria-label',TX('Usar ','Use ')+nm);b.style.borderColor=it.k==='warp'?MINI_PROP_C:PU[it.t].c;b.appendChild(iconCanvas(it.k==='warp'&&PUI.miniprop?'miniprop':it.t,40));
+    const n=document.createElement('b');n.textContent=it.k==='warp'?it.m+'m':it.k==='launch'?fmt(it.d)+'s':'1';b.appendChild(n);if(BOOST)b.classList.add('off');
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();runInvUse(i)});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)});
   for(const k of ks){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',TX('Usar ','Use ')+PU[k].name);b.style.borderColor=PU[k].c;b.appendChild(iconCanvas(k,40));
     const n=document.createElement('b');n.textContent=I[k];b.appendChild(n);if(BOOST||(invRun[k]||0)>=INV_RUN)b.classList.add('off');
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();invUse(k)});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}}
