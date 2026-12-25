@@ -96,7 +96,8 @@ html,body{margin:0;height:100%;background:#0b0d1a;color:var(--ink);overflow:hidd
 #grz{font-weight:900;font-size:16px;color:#ffffff;letter-spacing:.03em}#grz:empty{display:none}#grz.hot{color:#ff9df5}#grz.fade{opacity:.55}
 .right{display:flex;gap:10px;align-items:center}
 #spk{font-weight:700;font-size:18px;color:var(--gold)}
-#evtHud{display:flex;gap:8px;align-items:center;font-weight:900;font-size:15px}#evtHud:empty{display:none}#evtHud span{display:flex;align-items:center;gap:2px}#evtHud canvas{width:24px;height:24px}#evtHud .ev-r{color:#ff9db0}#evtHud .ev-k{color:#cfefff}
+#evtHud{display:flex;gap:8px;align-items:center;font-weight:900;font-size:15px}#evtHud:empty{display:none}#evtHud span{display:flex;align-items:center;gap:2px}#evtHud canvas{width:24px;height:24px}
+#evtHud small{font-size:11px;font-weight:800;opacity:.85;margin-left:2px}#evtHud .ev-r{color:#ff9db0}#evtHud .ev-k{color:#cfefff}
 .st-spk{position:relative}.okit{position:absolute;right:5px;top:4px;width:clamp(26px,8vh,40px);height:clamp(26px,8vh,40px);pointer-events:none}
 @media (orientation:portrait){.okit{top:auto;bottom:4px;right:4px;width:26px;height:26px}}
 #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1a;color:var(--ink);font:700 15px Rubik,sans-serif;cursor:pointer}
@@ -2012,7 +2013,7 @@ function endRun(died){
   runsTotal++;store.set('runs',runsTotal);if(!HARD)store.set('bestWorld',Math.max(store.get('bestWorld',0),maxBiome));
   const run=Math.max(0,runX()-runStart)/M,odo=SKV.odometer?Math.floor(run/(100/Math.pow(SKV.odometer,.75))):0,expl=0;
   sparksRun+=odo+expl;
-  const kitB=evtSaved*EVT.kitRew;sparksRun+=kitB; // filhotes salvos
+  const kitPc=Math.round(evtSaved*EVT.kitPct*100),kitB=evtSaved?Math.round(sparksRun*kitPc/100):0;sparksRun+=kitB; // filhotes salvos: +5% das faíscas da corrida por filhote
   const intr=Math.round(sparksRun*(.1*(SKV.interest||0)+.1*maxDanger));sparksRun+=intr;const bonusT=odo+expl+intr;
   const hardB=HARD?Math.round(sparksRun*.5):0;sparksRun+=hardB;
   totalSparks+=sparksRun;const msGot=safe(missEnd,'missões')||0;store.set('sparks',totalSparks);updSpk();updUpg();lastEarn=sparksRun;
@@ -2033,8 +2034,8 @@ function endRun(died){
     if(E&&E.tip){kE.innerHTML='<canvas width="72" height="72"></canvas><div><b>'+TX('O que te pegou: ',"What got you: ")+'<span style="color:'+gdCol(E)+'">'+(killBy==='boss'&&killBoss?killBoss:E.n)+'</span></b><small>'+E.tip+'</small></div>';kE.classList.remove('hidden');gdIcon(kE.querySelector('canvas'),killBy)}
     else kE.classList.add('hidden')}
   const tile=(ic,lbl,v,sub,sm)=>'<span class="ic">'+ic+' '+lbl+'</span><span class="v'+(sm?' sm':'')+'">'+v+'</span>'+(sub?'<span class="sub">'+sub+'</span>':'');
-  $('oSpk').innerHTML=tile('✦',TX('Faíscas',"Sparks"),'+'+sparksRun,(kitB?'+'+kitB+(evtSaved>1?TX(' filhotes',' kittens'):TX(' filhote',' kitten'))+' · ':'')+(msGot?'+'+msGot+TX(' missão',' missions')+' · ':'')+(bonusT||hardB?'+'+(bonusT+hardB)+TX(' bônus'," bonus")+(hardB?' (×1,5)':'')+' · ':'')+'total '+totalSparks);
-  if(kitB){$('oSpk').insertAdjacentHTML('beforeend','<canvas id="oKitC" width="92" height="92" class="okit"></canvas>');requestAnimationFrame(evtEndAnim)}
+  $('oSpk').innerHTML=tile('✦',TX('Faíscas',"Sparks"),'+'+sparksRun,(evtSaved?evtSaved+(evtSaved>1?TX(' filhotes',' kittens'):TX(' filhote',' kitten'))+' +'+kitPc+'% · ':'')+(msGot?'+'+msGot+TX(' missão',' missions')+' · ':'')+(bonusT||hardB?'+'+(bonusT+hardB)+TX(' bônus'," bonus")+(hardB?' (×1,5)':'')+' · ':'')+'total '+totalSparks);
+  if(evtSaved){$('oSpk').insertAdjacentHTML('beforeend','<canvas id="oKitC" width="92" height="92" class="okit"></canvas>');requestAnimationFrame(evtEndAnim)}
   $('oBio').innerHTML=TX('<span class="ic">🪐 Chegou até</span><span class="v sm">',"<span class=\"ic\">🪐 Reached</span><span class=\"v sm\">")+BIOMES[maxBiome].name+'</span>';
   $('oDanger').innerHTML=tile('⚠',TX('Bônus de perigo',"Danger bonus"),'+'+(maxDanger||0)*10+'%',TX('nas faíscas',"on sparks"));
   $('oPerf').innerHTML=tile('⚡',TX('Flips perfeitos',"Perfect flips"),perfects);
@@ -7183,7 +7184,8 @@ function drawEntrances(tm){
 }
 /* ---------- eventos da corrida: filhote perdido e rato espacial ladrão ----------
    Filhote perdido: um filhote numa bolha de ar aparece parado numa altura da faixa (chão, meio ou teto).
-     Encostou na bolha, ele vai para a mochila; cada filhote salvo dá EVT.kitRew faíscas no fim da corrida.
+     Encostou na bolha, ele vai para a mochila; cada filhote salvo soma +5% (EVT.kitPct) às faíscas da corrida, no fim dela.
+     Aparece várias vezes na mesma corrida: até 2 por mundo (EVT.kitP e EVT.kitP2), fora dos mundos de chefe.
      Passou direto, ele fica para trás (a Patrulha busca) e some.
    Rato ladrão: chega voando, rouba parte das faíscas da corrida e foge pelo resto do mundo, sempre à frente,
      trocando de chão/teto e pulando para desviar dos obstáculos. A distância até ele diminui sozinha; se o
@@ -7197,7 +7199,7 @@ function drawEntrances(tm){
      o jogo usa eles; enquanto não existirem, desenha uma versão provisória por código, com os mesmos quadros e tempos. */
 // tamanho na tela: o rato fica do tamanho do gatinho; o filhote, um pouco mais da metade
 const EVT_K={filhote:1.2,rato:1.8};
-const EVT={kitP:.22,ratP:.16,minW:1,kitRew:100,ratMin:20,ratCut:.35,ratBack:1.5,catchD:40,kitR:22};
+const EVT={kitP:.7,kitP2:.35,ratP:.16,minW:1,kitPct:.05,ratMin:20,ratCut:.35,ratBack:1.5,catchD:40,kitR:22};
 // [quadros, fps, loop]
 const EVT_ANIM={filhote:{aparecer:[6,12,0],flutuar:[8,8,1],ajuda:[6,10,1],pego:[8,14,0],perdeu:[6,8,0],comemorar:[8,10,1],icone:[1,1,1]},
   rato:{roubar:[8,14,0],correr:[8,18,1],provocar:[8,18,1],pular:[6,12,0],susto:[4,16,1],pego:[8,12,0],vergonha:[6,14,1],escapar:[6,14,0],giro:[2,1,0],icone:[1,1,1]}};
@@ -7386,13 +7388,13 @@ function ratProc(an,f){
     ratDraw({look:f<=1?-1:1,eyes:f===0?'c':'n',mouth:f<=1?'o':'n',tongue:f===1,jet:f>=2?(f>=3?1:.5):0,by:f>=3?8:0,st:f>=3?1.12:1,legs:f>=3?[-6,-6,6,6]:[0,0,0,0],lift0:f>=3?9:0,lift1:f>=3?9:0,lift2:f>=3?9:0,lift3:f>=3?9:0,sack:1});return}}
 
 /* --- estado --- */
-let RAT=null,KIT=null,evtSaved=0,evtW=-1,evtPlan=null,KITFLY=[],evtHudK='',evtLastX=0,evtDone={kit:0,rat:0}; // evtDone: cada evento acontece no máximo uma vez por partida
-function evtReset(){RAT=null;KIT=null;evtSaved=0;evtW=-1;evtPlan=null;evtDone={kit:0,rat:0};KITFLY=[];EVT_FX=[];evtHudK='';evtArtLoad();evtFxLoad();try{evtHud()}catch(e){}}
+let RAT=null,KIT=null,evtSaved=0,evtW=-1,evtPlan=null,evtPlanK=[],KITFLY=[],evtHudK='',evtLastX=0,evtDone={kit:0,rat:0}; // evtDone: o rato aparece no máximo uma vez por partida; o filhote pode voltar várias vezes (evtPlanK: onde ele aparece neste mundo)
+function evtReset(){RAT=null;KIT=null;evtSaved=0;evtW=-1;evtPlan=null;evtPlanK=[];evtDone={kit:0,rat:0};KITFLY=[];EVT_FX=[];evtHudK='';evtArtLoad();evtFxLoad();try{evtHud()}catch(e){}}
 const evtBossW=w=>w<=W_END&&(w+1)%5===0;
 // trechos em que o evento fica congelado (não anda, não aparece)
 function evtFrozen(){return !!(BON||secIn||PITF||SUCK||BOOST)}
 function evtBlocked(){return !ball||TUT.on||boss||bossIntro||bossDeath||(ARENA&&ARENA.live)}
-function evtBoss(){RAT=null;KIT=null;evtPlan=null;KITFLY=[];evtHud()}
+function evtBoss(){RAT=null;KIT=null;evtPlan=null;evtPlanK=[];KITFLY=[];evtHud()}
 function evtStart(k,dbg){if(evtBlocked()||evtFrozen()||state!=='play')return false;
   const w=Math.floor(ball.x/BIO_LEN);if(!dbg&&evtBossW(w))return false;
   if(k==='rat'){if(RAT)return false;if(!dbg&&(sparksRun<EVT.ratMin||connNear(ball.x)||BLK))return false;
@@ -7432,14 +7434,17 @@ function evtTick(h){
   if(evtFrozen()){const dx=ball.x-evtLastX;if(RAT){RAT.x0+=dx;RAT.x1+=dx;RAT.x+=dx}evtLastX=ball.x;return}
   evtLastX=ball.x;
   if(evtBlocked()){if(RAT||KIT)evtBoss();return}
-  // sorteio: no máximo um evento por mundo, decidido ao entrar nele
+  // sorteio ao entrar em cada mundo: o rato (uma vez por partida, a partir do 2º mundo) e até 2 filhotes por mundo
   const wI=Math.floor(ball.x/BIO_LEN);
-  if(wI!==evtW){evtW=wI;evtPlan=null;
-    if(wI>=EVT.minW&&!evtBossW(wI)){const r=Math.random(),ws=wI*BIO_LEN,pr=evtDone.rat?0:EVT.ratP,pk=evtDone.kit?0:EVT.kitP;
-      if(r<pr)evtPlan={k:'rat',x:ws+BIO_LEN*(.22+.1*Math.random())};
-      else if(r<pr+pk)evtPlan={k:'kit',x:ws+BIO_LEN*(.3+.4*Math.random())}}}
-  if(evtPlan&&!RAT&&!KIT&&ball.x>=evtPlan.x-(evtPlan.k==='kit'?W*1.2:0)){
-    if(evtStart(evtPlan.k,false)){evtDone[evtPlan.k]=1;evtPlan=null}else{evtPlan.x+=500;if(evtPlan.x>(wI+1)*BIO_LEN-(evtPlan.k==='rat'?7000:2500))evtPlan=null}}
+  if(wI!==evtW){evtW=wI;evtPlan=null;evtPlanK=[];
+    if(!evtBossW(wI)){const ws=wI*BIO_LEN;
+      if(wI>=EVT.minW&&!evtDone.rat&&Math.random()<EVT.ratP)evtPlan={k:'rat',x:ws+BIO_LEN*(.22+.1*Math.random())};
+      if(Math.random()<EVT.kitP)evtPlanK.push(ws+BIO_LEN*(.25+.2*Math.random()));
+      if(Math.random()<EVT.kitP2)evtPlanK.push(ws+BIO_LEN*(.6+.25*Math.random()))}}
+  if(evtPlan&&!RAT&&ball.x>=evtPlan.x){
+    if(evtStart('rat',false)){evtDone.rat=1;evtPlan=null}else{evtPlan.x+=500;if(evtPlan.x>(wI+1)*BIO_LEN-7000)evtPlan=null}}
+  if(evtPlanK.length&&!KIT&&ball.x>=evtPlanK[0]-W*1.2){
+    if(evtStart('kit',false))evtPlanK.shift();else{evtPlanK[0]+=500;if(evtPlanK[0]>(wI+1)*BIO_LEN-2500)evtPlanK.shift()}}
   // filhote
   const K=KIT;if(K){K.t+=h;
     if(K.lv!==LV)KIT=null;
@@ -7474,18 +7479,23 @@ function evtTick(h){
   if(R.ph==='shame'){R.x-=(curSpeed*.3+120)*h;if(R.x<camX-90)RAT=null;return}
   if(R.ph==='escape'){R.x=ball.x+gap;if(R.at>=6/14+.12){RAT=null;evtHud()}return}}
 // desenho no mundo (chamado depois do gatinho da Ninhada, antes do gatinho)
-function evtDraw(tm){
+// lit=1: segunda passada depois do escuro do subsolo e do apagão, para o rato e o filhote não sumirem no escuro (luz própria)
+function evtLight(x,y,r,c){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.restore()}
+function evtDark(){return (LV===-1&&!S.contrast)||blackA>.01}
+function evtDraw(tm,lit){
+  if(lit){ctx.save();ctx.globalAlpha*=.95}
   const K=KIT;if(K&&K.ph!=='wait'&&K.lv===LV&&!evtFrozen()){
     const an=K.ph==='in'?'aparecer':K.ph==='idle'?'flutuar':K.ph==='help'?'ajuda':K.ph==='got'?'pego':'perdeu';
+    if(lit&&K.ph!=='got')evtLight(K.x,K.y,44,'rgba(150,215,255,.22)');
     const f=evtFr('filhote',an,an==='flutuar'||an==='ajuda'?gameT:K.t);evtSpr('filhote',an,f,K.x,K.y)}
   // aviso na borda: filhote chegando
   if(K&&K.ph==='wait'&&K.lv===LV&&K.x<camX+W*2.4&&!evtFrozen()){const ex=camX+W-22,p=.75+.25*Math.sin(gameT*8);ctx.save();ctx.globalAlpha*=.9;
     ctx.fillStyle='rgba(10,12,28,.55)';ctx.beginPath();ctx.arc(ex,K.y,15,0,7);ctx.fill();ctx.strokeStyle='rgba(207,239,255,'+p+')';ctx.lineWidth=2;ctx.stroke();
     evtSpr('filhote','icone',0,ex,K.y,{s:.42});ctx.fillStyle='rgba(207,239,255,'+p+')';ctx.beginPath();ctx.moveTo(ex+17,K.y-5);ctx.lineTo(ex+23,K.y);ctx.lineTo(ex+17,K.y+5);ctx.closePath();ctx.fill();ctx.restore()}
-  for(const q of KITFLY){const e=clamp01((gameT-q.t0)/.45),x=q.x+(ball.x-q.x)*e,y=q.y+(ball.y-q.y)*e-30*Math.sin(Math.PI*e);
+  if(!lit)for(const q of KITFLY){const e=clamp01((gameT-q.t0)/.45),x=q.x+(ball.x-q.x)*e,y=q.y+(ball.y-q.y)*e-30*Math.sin(Math.PI*e);
     ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,240,200,.8)';ctx.beginPath();ctx.arc(x,y,6*(1-e*.5),0,7);ctx.fill();ctx.restore()}
-  if(!evtFrozen())evtFxDraw();
-  const R=RAT;if(!R||evtFrozen())return;
+  if(!lit&&!evtFrozen())evtFxDraw();
+  const R=RAT;if(!R||evtFrozen()){if(lit)ctx.restore();return}
   const side=R.side;let an='correr',f=0,y=ratSurf(R.x,side),o={fy:side===-1};
   if(R.ph==='steal'){an='roubar';f=evtFr('rato',an,R.t);const e=clamp01(R.t/.9);y=y-side*45*Math.sin(Math.PI*Math.min(1,e*1.15))}
   else if(R.ph==='run'){
@@ -7501,12 +7511,13 @@ function evtDraw(tm){
   else if(R.ph==='escape'){an='escapar';f=evtFr('rato','escapar',R.at)}
   // halo do saco: ajuda a ver o rato de longe
   if(R.ph==='run'||R.ph==='steal'){ctx.save();ctx.globalCompositeOperation='lighter';const hy=y-side*30,g=ctx.createRadialGradient(R.x-8,hy,1,R.x-8,hy,28);g.addColorStop(0,'rgba(255,216,77,'+(.28+.1*Math.sin(gameT*7))+')');g.addColorStop(1,'rgba(255,216,77,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(R.x-8,hy,28,0,7);ctx.fill();ctx.restore()}
-  evtSpr('rato',an,f,R.x,y,o)}
+  if(lit)evtLight(R.x,y-side*20,58,'rgba(255,225,150,.16)');
+  evtSpr('rato',an,f,R.x,y,o);if(lit)ctx.restore()}
 // HUD: ícone do rato com as faíscas roubadas e ícone do filhote com quantos foram salvos
 function evtIcon(cv,ch){const g=cv.getContext('2d'),w=cv.width;g.clearRect(0,0,w,w);const sv=ctx;ctx=g;try{ctx.setTransform(w/60,0,0,w/60,w/2,w/2);evtSpr(ch,'icone',0,0,0)}catch(e){}finally{ctx=sv}}
 function evtHud(){const el=$('evtHud');if(!el)return;const R=RAT,ratOn=R&&(R.ph==='steal'||R.ph==='run'),k=(ratOn?'r'+R.n:'')+(evtSaved?'k'+evtSaved:'');
   if(k===evtHudK)return;evtHudK=k;
-  el.innerHTML=(ratOn?'<span class="ev-r"><canvas width="44" height="44"></canvas>−'+R.n+'</span>':'')+(evtSaved?'<span class="ev-k"><canvas width="44" height="44"></canvas>×'+evtSaved+'</span>':'');
+  el.innerHTML=(ratOn?'<span class="ev-r"><canvas width="44" height="44"></canvas>−'+R.n+'</span>':'')+(evtSaved?'<span class="ev-k"><canvas width="44" height="44"></canvas>×'+evtSaved+' <small>+'+Math.round(evtSaved*EVT.kitPct*100)+'%</small></span>':'');
   const cs=el.querySelectorAll('canvas');let i=0;if(ratOn)evtIcon(cs[i++],'rato');if(evtSaved)evtIcon(cs[i],'filhote')}
 // fim da corrida: filhote comemorando ao lado das faíscas
 function evtEndAnim(){const c=$('oKitC');if(!c||state!=='dead')return;const g=c.getContext('2d'),w=c.width,sv=ctx;ctx=g;
@@ -8312,6 +8323,8 @@ function render(){
   if(LV===-1&&!S.contrast&&ball){const g=ctx.createRadialGradient(catX,catY,50,catX,catY,330);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(4,2,6,.8)');ctx.fillStyle=g;ctx.fillRect(camX-300,-600,W+600,1600)}
   // (1.123) o bloqueio de faixa e as entradas largas têm luz própria: aparecem mesmo no escuro do subsolo, de longe
   if(LV===-1&&!S.contrast&&BLK){ctx.globalAlpha=.6;drawEntrances(tm);ctx.globalAlpha=.75;drawBlk(tm,L,Rr);ctx.globalAlpha=1}
+  // o rato ladrão e o filhote perdido também têm luz própria: sem isso somem no escuro antes do gatinho chegar
+  if(state!=='menu'&&ball&&evtDark())evtDraw(tm,1);
   // partículas
   // (1.09) partículas em duas passadas: primeiro as de mistura normal, depois todas as que somam luz ('lighter') de uma vez.
   // Antes o modo de mistura mudava 2 vezes por partícula (centenas de trocas por quadro), o que pesa na placa de vídeo do celular.
