@@ -5547,6 +5547,13 @@ const HELM={spr:{s:1.08,rin:14.8,out:15.9},retro:{rin:11.6,out:15},ears:{rin:11.
 // cabeça desenhada continua quase em pé, então eles giram só ~30° (o enfeite de cima não fica deitado de lado). A bolha desenhada
 // gira com a gola, porque a base dela fica embaixo da imagem e precisa ficar escondida dentro do anel.
 for(const k in HELM)if(HELM[k].s==null)HELM[k].s=HELM.spr.out*HELM.spr.s/HELM[k].out; // capacetes de aro: mesmo tamanho de fora que a bolha
+// (1.129) bolha do escudo da corrida, por capacete: [x, y] do centro e raio, em unidades do gatinho na tela (vezes o tamanho dele).
+// Medido desenhando todas as raças com cada capacete na corrida (8 fases do galope), no ar, no susto e na virada, juntando tudo
+// numa imagem só e achando a menor bolha (com a mesma forma de antes, 4% mais alta que larga) que cobre tudo, mais 1,5 de folga.
+// Antes era uma bolha só ([-7,-9.5] e raio 35), que cobria a bolha simples mas deixava orelhas, chapéus, coroas e chifres para fora.
+const SHIELD_FIT={bubble:[-8.5,-12.5,37.5],retro:[-7,-17.5,42],ears:[-5,-16,42.5],visor:[-7.5,-18,42],diving:[-8,-15,39.5],cyber:[-6.5,-11.5,38.5],
+  wizard:[-6,-23.5,47],crown:[-9.5,-19,41.5],'antena-cometa':[-8.5,-19,42],'orelhas-raposa':[-8.5,-20,43],'coroa-rubi':[-9,-14.5,38.5],
+  'tiara-cristal':[-10,-17,40],'chifres-dragao':[-9.5,-22.5,44.5],'aureola-solar':[-8.5,-16.5,40.5]};
 const helmGeo=HT=>isBubble(HT)?HELM.spr:HELM[HT]||HELM.ears,baseOf=g=>({x:g.x,y:g.y,r:g.r,hr:g.hr,a:g.a*HB.k,b:g.b*HB.kb});
 // so = só acima da borda de trás do anel (o que vai na frente da cabeça: nada dele pode passar por cima do queixo)
 // so = 2: vidro da frente da bolha, que termina GLASS_UP mais acima, para a faixa de baixo do vidro não passar por cima do queixo da cabeça assentada
@@ -8306,8 +8313,9 @@ function render(){
     if(state!=='menu'&&SKV.drone){const dx=catX-24*catScale,dy=catY-30*catScale*(ball?ball.dir:1)+Math.sin(tm*5)*3;ctx.fillStyle='#9aa3c7';ctx.beginPath();ctx.ellipse(dx,dy,9,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8ecff';ctx.beginPath();ctx.ellipse(dx-2,dy-2,5,2.5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c9d0ec';ctx.lineWidth=1.5;const pw=Math.abs(Math.sin(tm*40))*9;ctx.beginPath();ctx.moveTo(dx-pw,dy-8);ctx.lineTo(dx+pw,dy-8);ctx.stroke();ctx.fillStyle='#7cf7ff';ctx.beginPath();ctx.arc(dx+5,dy,2,0,Math.PI*2);ctx.fill()}
     if(state!=='menu'){
       // escudo (1.110: maior e um pouco para trás, para cobrir cauda, patas e chama em todas as poses, tamanhos e com a gravidade invertida)
-      if(shield){const T=gameT,cs=catScale,R0=35*cs,pu=.5+.5*Math.sin(T*5);
-        ctx.save();ctx.translate(catX,catY);if(PORT)ctx.rotate(Math.PI/2);ctx.scale(PORT?-catFlip:1,PORT?1:catFlip);ctx.translate(-7*cs,-9.5*cs);
+      // (1.129) centro e raio por capacete (SHIELD_FIT), para a bolha cobrir também o capacete inteiro (orelhas, chapéu, coroa, chifres)
+      if(shield){const T=gameT,cs=catScale,SF=SHIELD_FIT[LOOK.h]||SHIELD_FIT.bubble,R0=SF[2]*cs,pu=.5+.5*Math.sin(T*5);
+        ctx.save();ctx.translate(catX,catY);if(PORT)ctx.rotate(Math.PI/2);ctx.scale(PORT?-catFlip:1,PORT?1:catFlip);ctx.translate(SF[0]*cs,SF[1]*cs);
         ctx.globalCompositeOperation='lighter';
         const g=ctx.createRadialGradient(0,0,R0*.35,0,0,R0);g.addColorStop(0,'rgba(90,176,255,0)');g.addColorStop(.72,'rgba(90,176,255,.07)');g.addColorStop(1,'rgba(140,215,255,'+(.3+.12*pu).toFixed(3)+')');
         ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,R0,R0*1.04,0,0,Math.PI*2);ctx.fill();
