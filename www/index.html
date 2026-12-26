@@ -5305,6 +5305,15 @@ const HEAD_FIT={'phoebe':[128,128,.125],'tita':[131.4,120,.105],'sphynx':[131.1,
   // (1.120) raças novas: 6 por faíscas e 4 lendárias, todas com cabeça própria também na virada
   'filhote':[127.5,121.5,.105],'curl':[127.5,114,.105],'rex':[128,121.5,.105],'manul':[127.5,101,.112],'lobinho':[128,122,.105],'caracal':[128,122,.105],'joey':[126,96,.105],'johanna':[123,100,.105],
   'coruja':[128,122,.105],'axolote':[128,98,.112],'robo':[128,122.5,.105],'cervo':[128,122.5,.105]},HEADIMG={};
+// (1.128) cabeça assentada na gola: cada desenho de cabeça termina numa altura diferente (uns têm pescoço, outros acabam no queixo),
+// então com o mesmo ponto de encaixe umas ficavam no anel e outras flutuavam dentro do capacete. HEAD_QB = onde termina a parte cheia
+// da cabeça (queixo/pescoço, sem contar tufos soltos), em unidades do gatinho, medido na expressão normal com a cabeça no ponto de
+// encaixe (sem subir). '_' = cabeça do atlas (Gatinho Clássico e cores dele). Cada cabeça é posta de modo que esse fim fique em
+// HEAD_SEAT, a mesma altura para todas, dentro do anel da base do capacete (o anel vai de 2,3 a 6,5; centro 4,4).
+const HEAD_SEAT=5,HEAD_QB={'_':5.17,'phoebe':5.17,'tita':5,'sphynx':5.5,'maine-coon':5,'oriental':4.67,'exotico':5.92,'rubi':6.58,'gelo':6.58,'holo':6.17,
+  'leao':6,'vazio':6.58,'dragao':6,'filhote':5,'curl':5.17,'rex':5.85,'manul':5.33,'lobinho':4.75,'caracal':6.75,'joey':7.58,'johanna':7.55,'coruja':5.58,
+  'axolote':5.25,'robo':4.92,'cervo':4.25};
+const seatDy=B=>HEAD_SEAT-(B.head&&HEAD_QB[B.head]!=null?HEAD_QB[B.head]:HEAD_QB._);
 for(const b in HEAD_FIT)for(let k=0;k<5;k++){const im=new Image();im.onload=()=>{HEADIMG[b+k]=im};im.src='kits/racas/'+b+'-cabeca-'+k+'.webp'}
 // (1.121) cores novas dos rostos desenhados: pinta o pelo da imagem desenhada usando a máscara do pelo (feita uma vez e guardada).
 // A cor de cada pixel do pelo sai da claridade dele (suavizada 3x3, para não realçar a compressão), num degradê sombra → meio → luz.
@@ -5510,7 +5519,9 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
   helmBase(GOLA_GIRO[k],U,OL,HT);
   helmRimAt(HT,GOLA_GIRO[k],hr,U,OL,o,t);
   let bh=B.head&&GIRO[B.head+k];if(bh&&B.tint)bh=tintImg(bh,B,'giro-'+k)||bh;
-  {const g=GOLA_GIRO[k];ctx.save();ctx.translate(Math.sin(g.r)*HB.up,-Math.cos(g.r)*HB.up)} // cabeça um pouco acima do anel, como em pé
+  // quadro de 45°: cabeça assentada no anel, como em pé. Quadro de 90°: a cabeça desenhada continua quase em pé e o anel fica de lado,
+  // então "descer até o anel" a empurraria para dentro do corpo; nele a cabeça fica como antes (HB.up afastada do anel).
+  {const g=GOLA_GIRO[k],dy=k===2?-HB.up:seatDy(B);ctx.save();ctx.translate(-Math.sin(g.r)*dy,Math.cos(g.r)*dy)}
   if(bh){const f=HEAD_FIT[B.head],u=f[2];drawSm(bh,0,0,256,256,1.5+D[0]-f[0]*u,-4.7+D[1]-f[1]*u,256*u,256*u,'GH')}
   else drawSm(giroLayer(hl,hi,'g'+k),0,0,512,512,-32,-32,64,64,'G');
   ctx.restore();
@@ -5520,7 +5531,7 @@ function drawGiro(o,B,U,HT,t,gnd,OL,sl,hl){
 // Antes o vidro ia até uns 4 pontos abaixo da gola (a base laranja ficava solta em cima do peito) e balançava com a cabeça.
 // Agora o capacete é posto a partir da gola: a gola de cada pose tem centro (x, y), inclinação (r) e meia largura/altura da boca (a, b).
 // Em cima da gola do traje vai o anel da base do capacete (helmBase), mais largo que a gola (HB.k vezes; HB.kb na altura), e a cabeça
-// fica HB.up pontos acima do anel, para o rosto inteiro caber dentro do vidro com folga. O vidro desce até o anel com a mesma largura
+// fica assentada no anel (HEAD_SEAT/HEAD_QB; antes ficava HB.up pontos acima e flutuava; HB.up agora só vale no quadro de 90° da virada). O vidro desce até o anel com a mesma largura
 // do anel (o anel não passa da base do vidro) e o que passaria do anel para baixo é cortado (golaClip).
 // O capacete segue o corpo, não a cabeça (a cabeça continua balançando por dentro do vidro). Na virada a gola está inclinada e o capacete gira junto.
 // HELM: tamanho de cada capacete (s) e raios de dentro do vidro/aro (rin) e de fora (out), nas unidades do desenho do capacete.
@@ -5538,7 +5549,9 @@ const HELM={spr:{s:1.08,rin:14.8,out:15.9},retro:{rin:11.6,out:15},ears:{rin:11.
 for(const k in HELM)if(HELM[k].s==null)HELM[k].s=HELM.spr.out*HELM.spr.s/HELM[k].out; // capacetes de aro: mesmo tamanho de fora que a bolha
 const helmGeo=HT=>isBubble(HT)?HELM.spr:HELM[HT]||HELM.ears,baseOf=g=>({x:g.x,y:g.y,r:g.r,hr:g.hr,a:g.a*HB.k,b:g.b*HB.kb});
 // so = só acima da borda de trás do anel (o que vai na frente da cabeça: nada dele pode passar por cima do queixo)
-function golaClip(g,so){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);ctx.beginPath();ctx.rect(-60,-80,120,so?80-g.b*.6:80);if(!so)ctx.ellipse(0,0,g.a,g.b,0,0,Math.PI*2);ctx.restore();ctx.clip()}
+// so = 2: vidro da frente da bolha, que termina GLASS_UP mais acima, para a faixa de baixo do vidro não passar por cima do queixo da cabeça assentada
+const GLASS_UP=2.2;
+function golaClip(g,so){ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.r);ctx.beginPath();ctx.rect(-60,-80,120,so?80-g.b*.6-(so===2?GLASS_UP:0):80);if(!so)ctx.ellipse(0,0,g.a,g.b,0,0,Math.PI*2);ctx.restore();ctx.clip()}
 // leva o desenho para o centro do capacete encaixado no anel g; depois disso o capacete é desenhado em (0, 0)
 function helmAt(HT,g){const G=helmGeo(HT),S=G.s,R=G.out*S,d=Math.sqrt(Math.max(0,R*R-g.a*g.a));
   ctx.translate(g.x+Math.sin(g.r)*d,g.y-Math.cos(g.r)*d);ctx.rotate(isBubble(HT)||g.hr==null?g.r:g.hr);ctx.scale(S,S)}
@@ -5548,7 +5561,7 @@ function helmBack(HT,g,hr){g=baseOf(g);ctx.save();golaClip(g,1);helmAt(HT,g);
   ctx.restore()}
 // helmRimAt vai antes da cabeça (aro e enfeites dos capacetes de aro); helmFrontAt vai depois (vidro da bolha ou só o vidro dos de aro)
 function helmRimAt(HT,g,hr,U,OL,o,t){if(isBubble(HT))return;g=baseOf(g);ctx.save();golaClip(g,1);helmAt(HT,g);HELM_RIM=true;try{helmFront(0,0,hr,HT,U,OL,o,t)}finally{HELM_RIM=false}ctx.restore()}
-function helmFrontAt(HT,g,hr,U,OL,o,t){g=baseOf(g);ctx.save();golaClip(g,1);helmAt(HT,g);
+function helmFrontAt(HT,g,hr,U,OL,o,t){g=baseOf(g);ctx.save();golaClip(g,isBubble(HT)?2:1);helmAt(HT,g);
   if(isBubble(HT)){catSpr(catAtlas,'hf',0,0);if(o.big){ctx.strokeStyle='rgba(10,8,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,hr+.9,0,Math.PI*2);ctx.stroke()}if(g.hr!=null)ctx.rotate(g.hr-g.r);hornDraw(HT,0,0,hr,t)}
   else helmGlass(0,0,hr,HT,t);
   ctx.restore()}
@@ -5595,7 +5608,7 @@ function drawCatImg(o,B,U,HT,t,gnd,OL){
   suitFxSpr(U,sl,'s'+f,1,4.4+(f===12?1.5:0),t);
   helmBase(G,U,OL,HT);
   helmRimAt(HT,G,hr,U,OL,o,t);
-  ctx.save();ctx.translate(hx,hy+hbob-bob-HB.up);ctx.rotate(hrot);ctx.translate(-hx,-hy);
+  ctx.save();ctx.translate(hx,hy+hbob-bob+seatDy(B));ctx.rotate(hrot);ctx.translate(-hx,-hy);
   if(!headDraw(B,hd,hx+.5,hy+.3))catSpr(hl,'h'+hd,hx+.5,hy+.3);
   ctx.restore();
   // capacete (frente): preso ao corpo, cortado na gola
