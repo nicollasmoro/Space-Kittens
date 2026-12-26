@@ -2804,7 +2804,15 @@ Object.assign(BOSS_SPR,{"26":{"mz":[-77.7,-13.8],"size":150,"w":300.0,"cut":0,"b
 const bossImgs={};
 function bossImg(ty){const d=BOSS_SPR[ty];if(!d)return null;let o=bossImgs[ty];
   if(!o){{const ks=Object.keys(bossImgs);if(ks.length>=3){const cur=boss&&boss.type;for(const k of ks){if(String(k)!==String(cur)&&String(k)!==String(ty)){delete bossImgs[k];break}}}} // (1.108) guarda só 3 chefes na memória
-    o=bossImgs[ty]={im:new Image(),ok:false,wh:null};o.im.onload=()=>{const c=document.createElement('canvas');c.width=o.im.width;c.height=o.im.height;const x=c.getContext('2d');x.drawImage(o.im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);o.wh=c;const c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const x2=c2.getContext('2d');x2.filter='brightness(.66)';x2.drawImage(o.im,0,0);o.dk=c2;o.ok=true};o.im.src=d.src}
+    o=bossImgs[ty]={im:new Image(),ok:false,wh:null};
+    // (preparo) antes as duas cópias (clarão branco e machucado) eram feitas num quadro só, com a imagem ainda por decodificar
+    // e um filtro lento: 45 a 95 ms de travada bem na troca de mundo. Agora a imagem é decodificada fora do jogo (decode),
+    // a cópia escura sai de uma camada preta por cima (o mesmo brilho de 66%, umas 10 vezes mais rápido) e, se a abertura
+    // da Moonkit estiver animando, espera ela acabar.
+    const mk=()=>{if(bossImgs[ty]!==o)return;if(window.SK_INTRO===2){setTimeout(mk,150);return}
+      const c=document.createElement('canvas');c.width=o.im.width;c.height=o.im.height;const x=c.getContext('2d');x.drawImage(o.im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);o.wh=c;
+      const c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const x2=c2.getContext('2d');x2.drawImage(o.im,0,0);x2.globalCompositeOperation='source-atop';x2.fillStyle='rgba(0,0,0,.34)';x2.fillRect(0,0,c2.width,c2.height);o.dk=c2;o.ok=true};
+    o.im.onload=()=>{if(o.im.decode)o.im.decode().then(mk,mk);else mk()};o.im.src=d.src}
   return o.ok?o:null}
 // as imagens dos chefes ficam em arquivos separados (boss/bNN.webp) e só são baixadas perto da hora: o chefe deste trecho de 5 mundos e o do próximo
 function bossPre(lw){const k=Math.floor((lw+1)/5);for(const q of [k,k+1])if(q>=1)bossImg(BOSS_ORDER[(q-1)%NBOSS])}
@@ -6300,10 +6308,15 @@ function drawBG(i,a,tm,lc){
   // antes só valia o mundo do meio da tela: quando o meio passava a linha da troca, o kit do mundo que
   // ainda aparecia na metade esquerda era solto e o chão dele piscava para o desenho por código
   const AHEAD=2400; // trechos à frente já carregados (nos ciclos do buraco de minhoca os trechos são curtos)
+  // (preparo) famílias que o menu deixa carregadas para a largada (ex.: onde o propulsor vai deixar o gatinho).
+  // Valem no menu, na oferta do propulsor e durante o voo; na primeira volta de corrida sem propulsor são soltas.
+  let KEEP=[];
+  function keep(fs){KEEP=fs||[]}
   function tick(){
     try{
       const x=camX+W*.5,i=linWorld(x),fs=[BIOMES[worldAt(Math.min(W_END,i+1)*BIO_LEN+1)].fam];
       const add=f=>{if(!fs.includes(f))fs.push(f)};
+      if(KEEP.length){if(state==='play'&&!BOOST)KEEP=[];else for(const f of KEEP)add(f)}
       let px=camX-80,guard=0;const end=camX+W+80+AHEAD;
       while(px<end&&guard++<12){add(BIOMES[worldAt(px)].fam);px=bounds(px)[1]+1}
       need(fs);
@@ -6596,7 +6609,7 @@ function drawBG(i,a,tm,lc){
     g.globalCompositeOperation='source-atop';g.fillStyle='rgba(14,10,34,'+a+')';g.fillRect(0,0,c.width,c.height);lruSet(DIM,k,c,8);return c}
   // (25/12) o kit do mundo já chegou (ou o mundo não tem kit e é desenhado por código)?
   const wready=f=>!S.contrast&&(!KITS[f]||ok(f))&&comOk();
-  window.SKKIT={tick,need,ok,warm,wready,ver:()=>cver,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
+  window.SKKIT={tick,keep,need,ok,warm,wready,ver:()=>cver,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
 })();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
@@ -8089,19 +8102,58 @@ function bgWarm(){
   const xref=camX+W*.28,ver=SKKIT.ver();let b=bounds(xref)[1],wi=-1;
   for(let n=0;n<2;n++){if(b-xref>6000||b>=BIO_LEN*(W_END+1))break;const w=worldAt(b+1);if(WARM_OK.get(w)!==ver){wi=w;break}b=bounds(b+1)[1]}
   if(wi<0)return;
+  warmStep(wi);
+}
+// um passo do pré-aquecimento do mundo wi (no máximo uma peça pintada e uma cópia lisa); true quando ele ficou pronto
+function warmStep(wi){
+  if(S.contrast||!window.SKKIT||!SKKIT.warm)return true;
+  if(WARM_OK.get(wi)===SKKIT.ver())return true;
   if(wi!==warmW){warmW=wi;warmK=0}
-  if(!SKKIT.wready(BIOMES[wi].fam))return; // as imagens do kit ainda estão chegando: espera
+  if(!SKKIT.wready(BIOMES[wi].fam))return false; // as imagens do kit ainda estão chegando: espera
+  const ver=SKKIT.ver();
   const sv=ctx,lq=LMQ;ctx=wctx;let fresh=false;
   // no máximo uma cópia lisa por quadro no pré-aquecimento (junto com no máximo uma peça pintada): ele não pode virar
   // a própria travada que veio evitar
   const bf=BG_FIT;BG_FIT=Math.min(bf,1);let used=0;
   try{wctx.setTransform(scale*bpr,0,0,scale*bpr,0,0);fresh=SKKIT.warm(()=>drawBG(wi,1,gameT,warmK*W*1.3+1))}catch(e){}finally{ctx=sv;LMQ=lq;GA=1;used=Math.min(bf,1)-BG_FIT;BG_FIT=bf-used}
   if(fresh&&!used)warmK++; // nenhuma peça nova nem cópia lisa nova: esta posição está pronta
-  if(warmK>=4){WARM_OK.set(wi,ver);if(WARM_OK.size>12)WARM_OK.delete(WARM_OK.keys().next().value)}
+  if(warmK>=4){WARM_OK.set(wi,ver);if(WARM_OK.size>12)WARM_OK.delete(WARM_OK.keys().next().value);return true}
+  return false
+}
+/* (preparo) o que dá para deixar pronto antes de apertar Jogar, enquanto a abertura da Moonkit toca e o jogador está no menu.
+   Medido no navegador (26/12): a largada normal já era lisa; o que travava era o voo do propulsor (23 a 27 quadros acima de 33 ms,
+   o pior entre 236 e 273 ms, quase todos nos últimos mundos, quando o voo desacelera) e o chefe novo chegando (45 a 95 ms).
+   - durante a abertura: começam a baixar (e a decodificar fora do jogo) as peças dos mundos da chegada do propulsor e os chefes
+     do começo da corrida e da chegada; nada é pintado enquanto a abertura anima, para ela não engasgar;
+   - no menu: um passo por quadro, no mesmo ritmo do pré-aquecimento da corrida (uma peça pintada e uma cópia lisa):
+     as camadas do gatinho equipado e os fundos do mundo da chegada e do anterior a ele.
+   Só dois mundos: o cache das peças pintadas guarda com folga dois mundos; mais que isso, um soltaria o outro. */
+let PREP=null;
+function prepInit(){
+  const P={ws:[],i:0,cat:[],done:false};PREP=P;
+  const x0=(S.daily?dailyStartWorld():DEV_START_SEL?Math.min(NW-1,S.startAt||0):SBX?Math.min(W_END,S.startAt||0):0)*BIO_LEN;
+  bossPre(linWorld(x0));
+  // o recorde (best) só é lido ao começar a corrida: aqui a conta do propulsor usa o recorde salvo
+  let bm=0;try{bm=S.daily?0:Math.floor(store.get('best_'+recKey(),0)/BOOST_REC)*1000}catch(e){}
+  if(bm>0&&totalSparks>=BOOST_COST){const xL=x0+bm*M,add=x=>{x=Math.max(0,Math.min(BIO_LEN*(W_END+1)-1,x));const w=worldAt(x);if(!P.ws.includes(w))P.ws.push(w)};
+    add(xL+1);add(bounds(xL)[0]-1); // o mundo da chegada e o que vem logo antes (o voo desacelera nele)
+    bossPre(linWorld(xL))}
+  else if(x0>0)P.ws.push(worldAt(x0+1)); // corrida do desafio diário (ou do modo teste) que começa adiante
+  if(window.SKKIT&&SKKIT.keep){SKKIT.keep([...new Set(P.ws.map(w=>BIOMES[w].fam))]);SKKIT.tick()} // tick: já começa a baixar
+  // camadas do gatinho equipado (antes eram pintadas nos primeiros quadros da corrida: 75 a 110 ms ao todo)
+  try{const U=LOOK.s,B=LOOK.b,ks=Object.keys(CAT_ATLAS.r),ph=U&&U.tex&&!U.still?SUIT_PH:1;
+    for(let q=0;q<ph;q++)for(const n of ks)if(n[0]==='s')P.cat.push(()=>layerRect(suitLayer(U,q/3+.001),n));
+    for(const n of ks)if(n[0]==='h')P.cat.push(()=>layerRect(headLayer(B),n))}catch(e){}
+}
+function prepTick(){
+  if(!PREP)prepInit();const P=PREP;if(P.done)return;
+  if(P.cat.length){if(catAtlas){try{P.cat.shift()()}catch(e){}}if(P.cat.length||P.ws.length)return}
+  if(P.i>=P.ws.length){P.done=true;return}
+  if(warmStep(P.ws[P.i]))P.i++;
 }
 function render(){
   if(window.SKKIT)SKKIT.tick();
-  if(state==='play')bgWarm();
+  if(state==='play')bgWarm();else if(state==='menu')prepTick();
   if(BON&&ball&&state!=='menu'){bonusRender();return}
   const P=palette();
   const tm=state==='menu'?performance.now()/1000:gameT;
@@ -9026,7 +9078,7 @@ function openWorlds(){audio();const ws=[...seenW].filter(w=>w<STAR_W&&w<BIOMES.l
   $('wList').innerHTML=ws.length?ws.map(w=>{const B=BIOMES[w],got=[1,0,2].map(k=>starGot.has(starKey(w,k)));const n=got.filter(Boolean).length;tot+=n;
     return '<div class="wrow'+(n===3?' full':'')+'" style="--wc:'+B.edge+'"><div class="wnum">'+(w+1)+'</div><div class="wname">'+B.name+'</div><div class="wst">'+['☁','●','🔥'].map((ic,i)=>'<span><b class="'+(got[i]?'on':'')+'">★</b>'+ic+'</span>').join('')+'</div></div>'}).join(''):TX('<p style="color:#9aa3c7">Jogue no Modo Normal para registrar as fases que você passou.</p>',"<p style=\"color:#9aa3c7\">Play in Normal Mode to record the stages you've cleared.</p>");
   $('wCount').textContent=ws.length+TX(' fases · ★ '," stages · ★ ")+tot+'/'+ws.length*3;ui.worlds.classList.remove('hidden')}
-function goMenu(){TUT.on=false;TUT.hold=false;tutHide();state='menu';menuX=0;camX=0;ball=null;boss=null;bossDeath=null;particles=[];pops=[];rings=[];novas=[];missiles=[];
+function goMenu(){PREP=null;TUT.on=false;TUT.hold=false;tutHide();state='menu';menuX=0;camX=0;ball=null;boss=null;bossDeath=null;particles=[];pops=[];rings=[];novas=[];missiles=[];
   if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}newSeed();resetWorld();gen(4000);
   showOnly('menu');ui.hud.classList.add('hidden');updModeSw();buildStarts();loadRecords();updStarTot();safe(missNavUpd,'missões');setTimeout(()=>safe(()=>drOpen(true),'prêmio diário'),400);tone(600,.06,'triangle',.05)}
 document.querySelectorAll('.homeBtn').forEach(b=>b.addEventListener('click',goMenu));
