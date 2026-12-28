@@ -221,8 +221,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .citem.eq{border-color:var(--cyan)}.citem.eq .ct{color:var(--cyan)}.citem.own .ct{color:var(--ink)}
 .citem.lock{opacity:.55}.citem.lock .ct,.citem.poor .ct{color:var(--muted)}.citem.claim .ct{color:#6dffb0}
 .citem.sel{outline:3px solid #fff;outline-offset:1px}
-.cgrid .csec,.cgrid .cback{grid-column:1/-1}.csec{font:800 14px Rubik,sans-serif;color:var(--gold);padding:8px 4px 0;text-align:left}
-.cback{display:flex;align-items:center;gap:10px;min-height:40px;border:0;border-radius:12px;padding:6px 12px;color:var(--ink);font:700 13px Rubik,sans-serif;cursor:pointer;text-align:left;background:#151a36}.cback span{color:var(--cyan)}.cback b{font-size:15px}.cback small{color:var(--muted);font-weight:600}
+.cgrid .csec{grid-column:1/-1}.csec{font:800 14px Rubik,sans-serif;color:var(--gold);padding:8px 4px 0;text-align:left}
+/* (1.137) ficha por cima da Coleção: tocar num item abre esta ficha; trocar de cor ou comprar só muda o conteúdo, sem fechar */
+#cSheet{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));background:rgba(5,6,14,.78);animation:csIn .15s}
+@keyframes csIn{from{opacity:0}}
+.cs-card{position:relative;width:min(680px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:linear-gradient(180deg,#1d2348,#141a3a);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.65)}
+.cs-x{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:var(--ink);font:800 20px Rubik,sans-serif;cursor:pointer}
+#csPrev{display:block;width:100%;max-width:220px;aspect-ratio:1;height:auto;border-radius:18px;margin:0 auto}
+.cs-head h3{margin:0;padding-right:46px;font:900 22px Rubik,sans-serif}
+.cs-sub{color:var(--muted);font:600 13.5px Rubik,sans-serif}
+.cs-lab{font:800 12.5px Rubik,sans-serif;color:var(--muted)}
+.cs-note{font-size:13.5px;color:var(--muted);margin:4px 0 8px}
+.cs-card .buy{width:100%;min-height:48px;border-radius:999px;font-size:16px}
+.cs-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px}
+.cs-chip{flex:0 0 auto;width:66px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;color:var(--ink);font:700 11.5px Rubik,sans-serif;cursor:pointer}
+.cs-chip .cc{position:relative;width:56px;height:56px;border-radius:50%;background:#262d5c;border:3px solid transparent;overflow:hidden}
+.cs-chip canvas{width:100%;height:100%;transform:scale(1.25) translateY(6%)}
+.cs-chip.on .cc{border-color:#fff}.cs-chip.eq .cc{box-shadow:0 0 0 2px var(--cyan)}
+.cs-chip .cl{line-height:1.1;text-align:center}
+.cs-chip .cp{font-size:11px;font-weight:800;color:var(--gold)}
+.cs-chip.own .cp{color:var(--ink)}.cs-chip.eq .cp{color:var(--cyan)}.cs-chip.needface .cp,.cs-chip.poor .cp,.cs-chip.lock .cp{color:var(--muted)}
+.cs-chip.needface canvas,.cs-chip.lock canvas{opacity:.55}
+.cs-chip .lk{position:absolute;right:2px;bottom:2px;width:20px;height:20px;border-radius:50%;background:rgba(11,13,26,.8);display:grid;place-items:center;font-size:11px;font-style:normal}
+@media (orientation:portrait){#cSheet{align-items:flex-end;padding:0}.cs-card{border-radius:22px 22px 0 0;max-height:92dvh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}#csPrev{max-width:200px}}
+@media (orientation:landscape){.cs-card{grid-template-columns:minmax(0,210px) minmax(0,1fr);align-items:start}.cs-left{grid-row:span 2}#csPrev{max-width:210px}}
+@media (prefers-reduced-motion:reduce){#cSheet{animation:none}}
 .citem.needface{opacity:.62}.citem.needface .ct{color:var(--muted)}
 .panel{width:min(440px,100%);background:var(--panel);border-radius:20px;padding:20px;text-align:left;box-shadow:0 20px 60px #000a;max-height:90vh;overflow:auto}
 .panel h2{margin-bottom:6px}
@@ -781,9 +804,10 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
   <div class="tree-head"><h2>Coleção</h2><div class="tlv" id="cCount"></div><div class="bal">✦ <b id="cBal">0</b></div><div class="bal rbal hidden"><span class="rd"><i class="rdi"></i></span> <b class="rbalN">0</b></div><button class="gear skillsBtn tclose shopBtn shPlus hidden" aria-label="Loja">+ <span class="rd"><i class="rdi"></i></span></button><button id="cClose" class="gear skillsBtn tclose">Fechar</button></div>
   <div class="coll-body">
     <div class="coll-prev"><canvas id="cPrev" width="240" height="240" aria-label="Prévia do gatinho"></canvas><div id="cName"></div></div>
-    <div class="coll-right"><div class="ctabs"><button data-tab="b" class="on">Raças</button><button data-tab="s">Trajes</button><button data-tab="h">Capacetes</button><button data-tab="t">Rastros</button><button data-tab="c">Cores</button></div><div id="cGrid" class="cgrid"></div><div id="cInfo" class="tinfo"></div></div>
+    <div class="coll-right"><div class="ctabs"><button data-tab="b" class="on">Raças</button><button data-tab="s">Trajes</button><button data-tab="h">Capacetes</button><button data-tab="t">Rastros</button><button data-tab="c">Cores</button></div><div id="cGrid" class="cgrid"></div></div>
   </div>
 </div></div>
+<div id="cSheet" class="hidden"><div class="cs-card" role="dialog" aria-modal="true" aria-labelledby="csName"><button id="csX" class="cs-x" aria-label="Fechar">✕</button><div class="cs-left"><canvas id="csPrev" width="240" height="240"></canvas></div><div class="cs-head"><h3 id="csName"></h3><div id="csSub" class="cs-sub"></div></div><div id="csBody"></div></div></div>
 
 <div id="endc" class="overlay hidden"><div class="ec-card"><div class="ec-ic">🏆</div><h2 id="ecT">Você chegou ao fim… por enquanto!</h2><p id="ecP1"></p><p id="ecP2"></p><button id="ecGo" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg><span id="ecGoT">Continuar jogando</span></button></div></div>
 
@@ -9122,7 +9146,7 @@ $('tClose').addEventListener('click',closeTree);
 document.querySelectorAll('.skillsBtn:not(.tclose)').forEach(b=>b.addEventListener('click',openTree));
 safe(updSpk,'faíscas');
 /* ---------- tela de coleção ---------- */
-let cTab='b',cSel=null,cAnim=0,cFace=null;
+let cTab='b',cSel=null,cAnim=0,cFace=null; // cFace: rosto da ficha aberta
 const powerLv=()=>SK.reduce((a,k)=>a+lv(k.id),0);
 function condMet(it){if(!it.cond)return true;const [k,n]=it.cond;if(k==='world')return store.get('bestWorld',0)>=n-1;if(k==='power')return powerLv()>=n;return false}
 const condText=it=>it.cond[0]==='world'?TX('Chegue ao mundo ',"Reach world ")+it.cond[1]+' ('+BIOMES[it.cond[1]-1].name+')':TX('Alcance nível de poder ',"Reach power level ")+it.cond[1];
@@ -9150,15 +9174,14 @@ function thumbOn(cv,l){const wt=cTab==='t'||cTab==='c',por=cTab==='b',L=mkLook(l
     if(catAtlas&&(!L.b.head||HEADIMG[L.b.head+'0'])&&tintReady(L.b)){THUMB.set(k,th);if(THUMB.size>240)THUMB.delete(THUMB.keys().next().value)}
     else if(!thumbOn.t)thumbOn.t=setTimeout(()=>{thumbOn.t=0;if(!ui.coll.classList.contains('hidden'))renderColl()},300)}
   cv.getContext('2d').drawImage(th,0,0)}
-// (1.121) aba Raças: cards por rosto + "Gatinhos especiais" (faíscas vermelhas); abrindo um rosto, as cores dele
+// (1.121) aba Raças: cards por rosto + "Gatinhos especiais" (faíscas vermelhas)
 function citemHtml(it,label){const st=itemState(cTab,it);const tag=st==='eq'?TX('Equipado',"Equipped"):st==='own'?TX('Seu',"Your"):st==='claim'?TX('Liberado!',"Unlocked!"):st==='lock'?TX('Bloqueado',"Locked"):st==='needface'?'🔒 ✦ '+it.price:it.rp?'<span class="rd"><i class="rdi"></i> '+it.rp+'</span>':'✦ '+it.price;return'<button class="citem '+st+(it.rp?' ex':'')+(cSel===it.id?' sel':'')+'" data-id="'+it.id+'">'+(it.rp?'<i class="exb">'+TX('EXCLUSIVO','EXCLUSIVE')+'</i>':'')+'<canvas width="88" height="88"></canvas><span class="cn">'+label+'</span><span class="ct">'+tag+'</span></button>'}
+// (1.137) tocar num card abre a ficha por cima (cores do rosto numa fileira); a grade não troca mais de tela
 function breedGridHtml(){
-  if(cFace){const F=FACES.find(q=>q.id===cFace),cs=BREEDS.filter(B=>B.face===cFace&&collVis('b',B));
-    return '<button class="cback"><span>← '+TX('Rostos','Faces')+'</span><b>'+F.name+'</b><small>'+TX('escolha a cor','pick a color')+'</small></button>'+cs.map(it=>citemHtml(it,it.cname)).join('')}
   const fc=FACES.map(F=>{const cs=BREEDS.filter(B=>B.face===F.id&&collVis('b',B)),own=cs.filter(B=>owned.b.includes(B.id)),eq=cs.find(B=>B.id===look.b),
       o=cs.find(B=>B.id===F.orig),show=eq||own[0]||o,st=eq?'eq':own.length?'own':o.cond?'lock':totalSparks>=o.price?'can':'poor';
     const tag=eq?TX('Equipado','Equipped'):own.length?own.length+'/'+cs.length+TX(' cores',' colors'):'✦ '+o.price;
-    return '<button class="citem cface '+st+(cSel===F.id?' sel':'')+'" data-face="'+F.id+'" data-id="'+show.id+'"><canvas width="88" height="88"></canvas><span class="cn">'+F.name+'</span><span class="ct">'+tag+'</span></button>'}).join('');
+    return '<button class="citem cface '+st+(cFace===F.id?' sel':'')+'" data-face="'+F.id+'" data-id="'+show.id+'"><canvas width="88" height="88"></canvas><span class="cn">'+F.name+'</span><span class="ct">'+tag+'</span></button>'}).join('');
   const sp=BREEDS.filter(B=>B.rp&&collVis('b',B));
   return fc+(sp.length?'<div class="csec">'+TX('Gatinhos especiais','Special kittens')+'</div>'+sp.map(it=>citemHtml(it,it.name)).join(''):'')}
 function renderColl(){
@@ -9170,36 +9193,60 @@ function renderColl(){
   $('cGrid').querySelectorAll('.citem').forEach(b=>{const lk=Object.assign({},look,{[cTab]:b.dataset.id});if(cTab==='c'&&(lk.t==='none'||MULTI_TRAIL.has(lk.t)))lk.t='ribbon';thumbOn(b.querySelector('canvas'),lk)});
   renderCInfo();
 }
+// ficha aberta? (cSel = item mostrado nela; cFace = rosto, quando a ficha é de uma raça com cores)
+const sheetOpen=()=>!$('cSheet').classList.contains('hidden');
+function openSheet(){const sh=$('cSheet');if(sh.classList.contains('hidden')){sh.classList.remove('hidden');$('csX').setAttribute('aria-label',TX('Fechar','Close'))}renderCInfo();const on=sh.querySelector('.cs-chip.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'})}
+function closeSheet(){$('cSheet').classList.add('hidden');const f=cFace;cSel=null;cFace=null;renderColl();if(f){const c=$('cGrid').querySelector('[data-face="'+f+'"]');if(c)c.scrollIntoView({block:'nearest'})}}
+const chipTag=(st,it)=>st==='eq'?TX('✓ usando','✓ using'):st==='own'?TX('Sua','Owned'):st==='lock'?'🔒':st==='needface'?'🔒 ✦ '+it.price:st==='claim'?TX('Liberada!','Unlocked!'):'✦ '+it.price;
+// conteúdo da ficha: só o miolo é refeito; a ficha não fecha nem reabre ao trocar de cor ou ao comprar
 function renderCInfo(){
-  const set=CAT_SETS[cTab],it=set.find(q=>q.id===cSel);
-  if(!it){$('cInfo').innerHTML=TX('<span class="muted">Toque num item para ver a prévia e aperte Equipar para usar. Itens bloqueados são liberados por conquistas.</span>',"<span class=\"muted\">Tap an item to preview it, then press Equip to use it. Locked items are unlocked by achievements.</span>");return}
-  const st=itemState(cTab,it);let btn;
-  if(st==='eq')btn=TX('<button class="buy" disabled>Equipado</button>',"<button class=\"buy\" disabled>Equipped</button>");
-  else if(st==='own'||st==='claim')btn='<button class="buy" id="cAct">'+(st==='claim'?TX('Liberar e equipar',"Unlock and equip"):TX('Equipar',"Equip"))+'</button>';
-  else if(st==='lock')btn=TX('<button class="buy" disabled>Bloqueado</button>',"<button class=\"buy\" disabled>Locked</button>");
-  else if(st==='needface')btn=TX('<button class="buy" disabled>Compre o rosto primeiro</button>',"<button class=\"buy\" disabled>Buy the face first</button>");
-  else if(cTab==='b'&&it.face&&it.id===it.face)btn='<button class="buy" id="cAct"'+(st==='poor'?' disabled':'')+TX('>Comprar rosto · ✦ ',">Buy face · ✦ ")+it.price+'</button>';
-  else if(st==='canr')btn='<button class="buy redbuy" id="cAct">'+TX('Comprar · ✦ ',"Buy · ✦ ")+it.rp+TX(' vermelhas',' red')+'</button>';
-  else if(st==='poorr')btn=shopOn()?'<button class="buy redbuy" id="cRed">'+TX('Ver faíscas vermelhas',"Get red sparks")+'</button>':'<button class="buy redbuy" disabled>✦ '+it.rp+TX(' vermelhas',' red')+'</button>';
-  else btn='<button class="buy" id="cAct"'+(st==='poor'?' disabled':'')+TX('>Comprar · ✦ ',">Buy · ✦ ")+it.price+'</button>';
-  $('cInfo').innerHTML='<div class="ti-text"><b>'+it.name+'</b> <small>'+({b:TX('raça',"breed"),s:'traje',h:'capacete',t:'rastro',c:TX('cor do rastro',"trail color")})[cTab]+(cTab==='t'&&MULTI_TRAIL.has(it.id)?TX(' · cores próprias'," · own colors"):'')+'</small><div class="muted">'+(it.cond?(st==='lock'?TX('Como liberar: ',"How to unlock: ")+condText(it):TX('Prêmio de conquista: ',"Achievement reward: ")+condText(it)):it.rp&&(st==='canr'||st==='poorr')?TX('Exclusivo das faíscas vermelhas: só muda o visual. ',"Red-spark exclusive: it only changes the look. ")+(st==='poorr'?TX('Faltam ✦ ',"Need ✦ ")+(it.rp-redBal())+TX(' vermelhas.',' red.'):''):st==='needface'?TX('Compre o rosto ',"Buy the ")+(FACES.find(q=>q.id===it.face)||{}).name+TX(' (cor original) para liberar as outras cores. Cada cor custa ✦ '," face (original color) to unlock its other colors. Each color costs ✦ ")+it.price+'.':cTab==='b'&&it.face&&it.id===it.face&&(st==='can'||st==='poor')?TX('Comprar o rosto dá esta cor e libera as outras cores dele.',"Buying the face gives this color and unlocks its other colors.")+(st==='poor'?TX(' Faltam ✦ '," Need ✦ ")+(it.price-totalSparks)+'.':''):st==='poor'?TX('Faltam ✦ ',"Need ✦ ")+(it.price-totalSparks)+'.':TX('Toque em equipar para usar nas corridas.',"Tap equip to use it in your runs."))+'</div></div>'+btn;
+  if(!sheetOpen())return;
+  const set=CAT_SETS[cTab],it=set.find(q=>q.id===cSel);if(!it){$('cSheet').classList.add('hidden');return}
+  const st=itemState(cTab,it),F=cTab==='b'&&cFace?FACES.find(q=>q.id===cFace):null,orig=F&&BREEDS.find(B=>B.id===F.orig);let btn,txt;
+  if(st==='eq'){btn=TX('<button class="buy" disabled>Equipado</button>',"<button class=\"buy\" disabled>Equipped</button>");txt=TX('Já está no seu gatinho.','Your kitten is wearing it.')}
+  else if(st==='own'||st==='claim'){btn='<button class="buy" id="cAct">'+(st==='claim'?TX('Liberar e equipar',"Unlock and equip"):TX('Equipar',"Equip"))+'</button>';txt=st==='claim'?TX('Prêmio de conquista: ',"Achievement reward: ")+condText(it):TX('Você já tem. Toque em equipar para usar nas corridas.',"You own it. Tap equip to use it in your runs.")}
+  else if(st==='lock'){btn=TX('<button class="buy" disabled>Bloqueado</button>',"<button class=\"buy\" disabled>Locked</button>");txt=TX('Como liberar: ',"How to unlock: ")+condText(it)}
+  else if(st==='needface'){const pf=orig.price;btn='<button class="buy" id="cFaceBuy"'+(totalSparks<pf?' disabled':'')+'>'+TX('Comprar gatinho · ✦ ','Buy kitten · ✦ ')+pf+'</button>';
+    txt=TX('Primeiro compre o gatinho (vem na cor Original). Depois a cor ','First buy the kitten (it comes in the Original color). Then the ')+it.cname+TX(' sai por ✦ ',' color costs ✦ ')+it.price+'.'+(totalSparks<pf?TX(' Faltam ✦ ',' Need ✦ ')+(pf-totalSparks)+'.':'')}
+  else if(cTab==='b'&&it.face&&it.id===it.face){btn='<button class="buy" id="cAct"'+(st==='poor'?' disabled':'')+TX('>Comprar gatinho · ✦ ',">Buy kitten · ✦ ")+it.price+'</button>';txt=TX('Vem na cor Original e libera as outras cores dele, por ✦ ','Comes in the Original color and unlocks its other colors, at ✦ ')+COR_PRICE+TX(' cada.',' each.')+(st==='poor'?TX(' Faltam ✦ '," Need ✦ ")+(it.price-totalSparks)+'.':'')}
+  else if(st==='canr'){btn='<button class="buy redbuy" id="cAct">'+TX('Comprar · ✦ ',"Buy · ✦ ")+it.rp+TX(' vermelhas',' red')+'</button>';txt=TX('Exclusivo das faíscas vermelhas: só muda o visual.',"Red-spark exclusive: it only changes the look.")}
+  else if(st==='poorr'){btn=shopOn()?'<button class="buy redbuy" id="cRed">'+TX('Ver faíscas vermelhas',"Get red sparks")+'</button>':'<button class="buy redbuy" disabled>✦ '+it.rp+TX(' vermelhas',' red')+'</button>';txt=TX('Exclusivo das faíscas vermelhas: só muda o visual. Faltam ✦ ',"Red-spark exclusive: it only changes the look. Need ✦ ")+(it.rp-redBal())+TX(' vermelhas.',' red.')}
+  else{btn='<button class="buy" id="cAct"'+(st==='poor'?' disabled':'')+'>'+(F&&F.id!=='classico'?TX('Comprar cor ','Buy color ')+it.cname:TX('Comprar','Buy'))+' · ✦ '+it.price+'</button>';txt=st==='poor'?TX('Faltam ✦ ',"Need ✦ ")+(it.price-totalSparks)+'.':TX('Compra e já equipa.','Buys it and equips it.')}
+  const kind=({b:TX('raça',"breed"),s:TX('traje','suit'),h:TX('capacete','helmet'),t:TX('rastro','trail'),c:TX('cor do rastro',"trail color")})[cTab]+(cTab==='t'&&MULTI_TRAIL.has(it.id)?TX(' · cores próprias'," · own colors"):'');
+  let chips='';
+  if(F){const cs=BREEDS.filter(B=>B.face===F.id&&collVis('b',B)),n=cs.filter(B=>owned.b.includes(B.id)).length;
+    $('csName').textContent=F.name;$('csSub').textContent=(cs.length>1?TX('Cor: ','Color: ')+it.cname+' · '+TX('você tem ','you have ')+n+TX(' de ',' of ')+cs.length+TX(' cores',' colors'):kind);
+    if(cs.length>1)chips='<div class="cs-lab">'+TX('Cores','Colors')+'</div><div class="cs-chips">'+cs.map(B=>{const s2=itemState('b',B);return '<button class="cs-chip '+s2+(B.id===cSel?' on':'')+'" data-id="'+B.id+'"><span class="cc"><canvas width="88" height="88"></canvas>'+(s2==='needface'||s2==='lock'?'<i class="lk">🔒</i>':'')+'</span><span class="cl">'+B.cname+'</span><span class="cp">'+chipTag(s2,B)+'</span></button>'}).join('')+'</div>'}
+  else{$('csName').textContent=it.name;$('csSub').textContent=kind}
+  const body=$('csBody'),old=body.querySelector('.cs-chips'),sl=old?old.scrollLeft:0;
+  body.innerHTML=chips+'<p class="cs-note">'+txt+'</p>'+btn;
+  const nc=body.querySelector('.cs-chips');if(nc){nc.scrollLeft=sl;nc.querySelectorAll('.cs-chip').forEach(b=>thumbOn(b.querySelector('canvas'),Object.assign({},look,{b:b.dataset.id})))}
 }
 function prevLook(){const set=CAT_SETS[cTab],l=Object.assign({},look,cSel&&set.find(q=>q.id===cSel)?{[cTab]:cSel}:{});if(cTab==='c'&&(l.t==='none'||MULTI_TRAIL.has(l.t)))l.t='ribbon';return mkLook(l)}
-function collLoop(){if(ui.coll.classList.contains('hidden'))return;const t=performance.now()/1000;const pl=prevLook();drawOn($('cPrev'),pl,t,2.5,true,true);const nm=pl.b.name+' · '+pl.s.name+' · '+HELMS.find(q=>q.id===pl.h).name+' · '+TRAILS.find(q=>q.id===pl.t).name+' '+TCOLORS.find(q=>q.id===pl.c).name.toLowerCase();if(collLoop.nm!==nm){collLoop.nm=nm;$('cName').textContent=nm}cAnim=requestAnimationFrame(collLoop)}
-function openColl(){audio();cSel=null;cFace=null;ui.coll.classList.remove('hidden');renderColl();cancelAnimationFrame(cAnim);collLoop()}
-function closeColl(){ui.coll.classList.add('hidden');cancelAnimationFrame(cAnim);updSpk();safe(catTrim,'memória')}
+// a prévia grande da ficha anima no lugar da prévia do lado (só uma é desenhada por quadro)
+function collLoop(){if(ui.coll.classList.contains('hidden'))return;const t=performance.now()/1000;const pl=prevLook();
+  if(sheetOpen())drawOn($('csPrev'),pl,t,2.6,true,cTab==='t'||cTab==='c');
+  else{drawOn($('cPrev'),pl,t,2.5,true,true);const nm=pl.b.name+' · '+pl.s.name+' · '+HELMS.find(q=>q.id===pl.h).name+' · '+TRAILS.find(q=>q.id===pl.t).name+' '+TCOLORS.find(q=>q.id===pl.c).name.toLowerCase();if(collLoop.nm!==nm){collLoop.nm=nm;$('cName').textContent=nm}}
+  cAnim=requestAnimationFrame(collLoop)}
+function openColl(){audio();cSel=null;cFace=null;$('cSheet').classList.add('hidden');ui.coll.classList.remove('hidden');renderColl();cancelAnimationFrame(cAnim);collLoop()}
+function closeColl(){$('cSheet').classList.add('hidden');ui.coll.classList.add('hidden');cancelAnimationFrame(cAnim);updSpk();safe(catTrim,'memória')}
 $('cClose').addEventListener('click',closeColl);
-document.querySelector('.ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cTab=b.dataset.tab;cSel=null;cFace=null;renderColl()});
-// (1.121) tocar num item só seleciona e mostra a prévia; o visual só muda quando o jogador aperta Equipar (antes, item próprio já equipava no toque)
+document.querySelector('.ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cTab=b.dataset.tab;cSel=null;cFace=null;$('cSheet').classList.add('hidden');renderColl()});
+// (1.121) tocar num item só mostra a prévia; o visual só muda quando o jogador aperta Equipar
+// (1.137) o toque abre a ficha por cima; o card de rosto já abre na cor equipada (ou na que o jogador tem, ou na original)
 $('cGrid').addEventListener('click',e=>{
-  if(e.target.closest('.cback')){const f=cFace;cFace=null;cSel=null;tone(500,.05,'triangle',.05);renderColl();const c=$('cGrid').querySelector('[data-face="'+f+'"]');if(c)c.scrollIntoView({block:'nearest'});return}
   const b=e.target.closest('.citem');if(!b)return;
-  // (1.121) card de rosto: abre as cores dele, já mostrando a cor equipada (ou a original)
-  if(b.dataset.face){const F=FACES.find(q=>q.id===b.dataset.face);cFace=F.id;const eq=BREEDS.find(B=>B.id===look.b&&B.face===F.id);cSel=eq?eq.id:F.orig;
-    for(const B of BREEDS)if(B.face===F.id)preTint(B);tone(700,.05,'triangle',.05);renderColl();$('cGrid').scrollTop=0;return}
-  cSel=b.dataset.id;tone(700,.05,'triangle',.05);renderColl()});
-$('cInfo').addEventListener('click',e=>{
+  if(b.dataset.face){const F=FACES.find(q=>q.id===b.dataset.face);cFace=F.id;cSel=b.dataset.id||F.orig;for(const B of BREEDS)if(B.face===F.id)preTint(B)}
+  else{cFace=null;cSel=b.dataset.id}
+  tone(700,.05,'triangle',.05);openSheet()});
+$('cSheet').addEventListener('click',e=>{
+  if(e.target.id==='cSheet'||e.target.closest('#csX')){tone(500,.05,'triangle',.05);closeSheet();return}
+  const ch=e.target.closest('.cs-chip');if(ch){if(ch.dataset.id!==cSel){cSel=ch.dataset.id;tone(700,.05,'triangle',.05);renderCInfo()}return}
   if(e.target.closest('#cRed')){openShop();return}
+  // gatinho sem rosto comprado: compra o rosto (cor original) e a ficha continua na cor que o jogador estava olhando
+  if(e.target.closest('#cFaceBuy')){const F=FACES.find(q=>q.id===cFace),O=F&&BREEDS.find(B=>B.id===F.orig);if(!O||itemState('b',O)!=='can')return;
+    totalSparks-=O.price;store.set('sparks',totalSparks);if(!owned.b.includes(O.id))owned.b.push(O.id);look.b=O.id;store.set('owned',owned);store.set('look',look);LOOK=mkLook(look);
+    tone(660,.1,'square',.06);tone(990,.18,'square',.06,0,.09);renderColl();return}
   if(!e.target.closest('#cAct'))return;const it=CAT_SETS[cTab].find(q=>q.id===cSel),st=itemState(cTab,it);
   if(st==='can'){totalSparks-=it.price;store.set('sparks',totalSparks)}
   else if(st==='canr'){if(!redSpend('i:'+cTab+':'+it.id,it.rp))return}
@@ -9221,7 +9268,7 @@ $('wClose').addEventListener('click',()=>ui.worlds.classList.add('hidden'));
 document.querySelectorAll('.guideBtn').forEach(b=>b.addEventListener('click',openGuide));
 $('ecGo').addEventListener('click',closeEnd);
 document.querySelectorAll('.shopBtn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openShop()}));
-$('shClose').addEventListener('click',()=>{$('shop').classList.add('hidden');updSpk();if(!ui.tree.classList.contains('hidden'))renderTree()});
+$('shClose').addEventListener('click',()=>{$('shop').classList.add('hidden');updSpk();if(!ui.tree.classList.contains('hidden'))renderTree();if(!ui.coll.classList.contains('hidden'))renderColl()});
 $('shGrid').addEventListener('click',e=>{const b=e.target.closest('.shcard');if(b)shopBuy(b.dataset.id)});
 $('shSwap').addEventListener('click',e=>{const b=e.target.closest('.shsw');if(b&&!b.disabled)shopSwap(+b.dataset.n)});
 $('shPacks').addEventListener('click',e=>{const b=e.target.closest('.shsw');if(b&&!b.disabled)packBuy(+b.dataset.pk,!!b.dataset.red)});
@@ -9247,6 +9294,7 @@ window.SKBack=()=>{
   if(vis('miss'))return tap('msClose');
   if(vis('guide'))return tap('gClose');
   if(vis('shop'))return tap('shClose');
+  if(vis('cSheet'))return tap('csX');
   if(vis('coll'))return tap('cClose');
   if(vis('worlds'))return tap('wClose');
   if(vis('tree'))return tap('tClose');
