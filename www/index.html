@@ -751,7 +751,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
 
 <div id="pause" class="overlay hidden">
   <h2>Pausado</h2>
-  <div class="cta">TOQUE PARA CONTINUAR</div>
+  <button id="resumeBtn" type="button" class="againBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.2 1.2 0 0 0 1.8 1l10.2-6.5a1.2 1.2 0 0 0 0-2L9.8 4.5A1.2 1.2 0 0 0 8 5.5z" fill="currentColor"/></svg><span>CONTINUAR</span></button>
   <div id="pausePerks" class="pk-d" style="max-width:520px"></div>
   <div id="pauseLag" class="pause-lag hidden"></div>
   <div id="pauseDbg" class="pause-dbg hidden"></div>
@@ -823,7 +823,7 @@ function safe(fn,where){try{return fn()}catch(e){if(window.skErr)window.skErr(e,
 /* ---------- idioma (pt/en): textos trocados por L(pt,en); muda pelo menu Ajustes (recarrega a página) ---------- */
 const LANG=(()=>{try{const o=JSON.parse(localStorage.getItem((localStorage.getItem('sk_sandbox')==='1'?'flipsbx_':'flip_')+'settings')||'{}');if(o.lang)return o.lang}catch(e){}return /^pt/i.test(navigator.language||'pt')?'pt':'en'})();
 const TX=(p,e)=>LANG==='en'?e:p;
-if(LANG==='en'){document.documentElement.lang='en';const HT={"JOGAR":"PLAY","JOGAR DE NOVO":"PLAY AGAIN","Ajustes": "Settings", "CHEFE DERROTADO!": "BOSS DEFEATED!", "Capacetes": "Helmets", "Coleção": "Collection", "Começar em (teste)": "Start at (test)", "Cores": "Colors", "DISTÂNCIA": "DISTANCE", "Encerrar corrida": "End run", "Escolha um bônus": "Choose a bonus", "Fases": "Stages", "Fechar": "Close", "Gire o celular 🐱": "Turn your phone 🐱", "Habilidades": "Skills", "Pausado": "Paused", "Rastros": "Trails", "Raças": "Breeds", "Space Kittens é jogado na horizontal. Vire o celular para continuar.": "Space Kittens is played in landscape. Turn your phone to continue.", "TOQUE PARA CONTINUAR": "TAP TO CONTINUE", "Trajes": "Suits", "fica com você até o fim desta corrida": "stays with you until the end of this run", "mundos e chefes": "worlds and bosses", "recorde 0 m": "record 0 m", "skins e rastros": "skins and trails", "som, velocidade…": "sound, speed…", "toque para inverter ↕": "tap to flip ↕", "← Voltar ao menu": "← Back to menu", "▶ JOGAR": "▶ PLAY", "▶ JOGAR DE NOVO": "▶ PLAY AGAIN", "◉ Coleção": "◉ Collection", "☁ Céu · ● Centro · 🔥 Subsolo — cada nível guarda 1 estrela escondida": "☁ Sky · ● Center · 🔥 Underground — each level hides 1 star", "★ Habilidades": "★ Skills", "⚙ Ajustes": "⚙ Settings", "🎲 Modo Normal": "🎲 Normal Mode", "🔥 Desafio Diário": "🔥 Daily Challenge", "🗺 Fases": "🗺 Stages"};
+if(LANG==='en'){document.documentElement.lang='en';const HT={"JOGAR":"PLAY","JOGAR DE NOVO":"PLAY AGAIN","Ajustes": "Settings", "CHEFE DERROTADO!": "BOSS DEFEATED!", "Capacetes": "Helmets", "Coleção": "Collection", "Começar em (teste)": "Start at (test)", "Cores": "Colors", "DISTÂNCIA": "DISTANCE", "Encerrar corrida": "End run", "Escolha um bônus": "Choose a bonus", "Fases": "Stages", "Fechar": "Close", "Gire o celular 🐱": "Turn your phone 🐱", "Habilidades": "Skills", "Pausado": "Paused", "Rastros": "Trails", "Raças": "Breeds", "Space Kittens é jogado na horizontal. Vire o celular para continuar.": "Space Kittens is played in landscape. Turn your phone to continue.", "TOQUE PARA CONTINUAR": "TAP TO CONTINUE", "CONTINUAR": "CONTINUE", "Trajes": "Suits", "fica com você até o fim desta corrida": "stays with you until the end of this run", "mundos e chefes": "worlds and bosses", "recorde 0 m": "record 0 m", "skins e rastros": "skins and trails", "som, velocidade…": "sound, speed…", "toque para inverter ↕": "tap to flip ↕", "← Voltar ao menu": "← Back to menu", "▶ JOGAR": "▶ PLAY", "▶ JOGAR DE NOVO": "▶ PLAY AGAIN", "◉ Coleção": "◉ Collection", "☁ Céu · ● Centro · 🔥 Subsolo — cada nível guarda 1 estrela escondida": "☁ Sky · ● Center · 🔥 Underground — each level hides 1 star", "★ Habilidades": "★ Skills", "⚙ Ajustes": "⚙ Settings", "🎲 Modo Normal": "🎲 Normal Mode", "🔥 Desafio Diário": "🔥 Daily Challenge", "🗺 Fases": "🗺 Stages"};
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);
   for(const n of ns){const t=n.nodeValue.trim();if(t&&HT[t])n.nodeValue=n.nodeValue.replace(t,HT[t])}
   document.querySelectorAll('[aria-label],[title]').forEach(e=>{for(const at of ['aria-label','title']){const v=e.getAttribute(at);if(v&&HT[v])e.setAttribute(at,HT[v])}})}
@@ -832,7 +832,7 @@ if(LANG==='en'){document.documentElement.lang='en';const HT={"JOGAR":"PLAY","JOG
 const $=id=>document.getElementById(id);
 // (1.09) as duas telas de desenho são opacas (o fundo é pintado inteiro a cada quadro); avisar isso ao navegador poupa trabalho do celular para juntar a imagem
 const cv=$('c');let ctx=cv.getContext('2d',{alpha:false});
-const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d',{alpha:false});let bpr=.5,autoLvl=0,perfAcc=0,perfN=0;
+const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d',{alpha:false});let bpr=.5,autoLvl=0,perfAcc=0,perfN=0,pauseDrawn=false,resumeAt=-1e9;
 // (1.108) gatinho 40% maior: desenho x1,4 e colisão 12→16 (cresce um pouco menos, continua com folga)
 const H=400,TOP=40,BOT=360,BR=16,CATK=1.4,BRX=2*(BR-12),M=20,BIO_LEN=800*M;
 
@@ -1827,7 +1827,7 @@ function baseT(kk,pr,sx,sy){if(PORT)ctx.setTransform(0,-kk,kk,0,offX*pr+sx,W*kk+
 function wtxt(str,x,y){if(ctx.getTransform().b!==0){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/2);ctx.fillText(str,0,0);ctx.restore()}else ctx.fillText(str,x,y)}
 
 function resize(){
-  const dev=window.devicePixelRatio||1;
+  const dev=window.devicePixelRatio||1;pauseDrawn=false;
   dpr=S.quality==='high'?Math.min(dev,2):S.quality==='low'?1:Math.min(dev,[1.5,1.25,1][autoLvl]);
   bpr=S.quality==='high'?dpr*.6:S.quality==='low'?.4:dpr*.45;
   const cw=ROT90?innerHeight:innerWidth,ch=ROT90?innerWidth:innerHeight;
@@ -6342,10 +6342,45 @@ function drawBG(i,a,tm,lc){
   // (1.13x) voo do propulsor: limite de peças novas pintadas por quadro (as que não couberem aparecem nos quadros seguintes)
   function budget(n){tBudget=n}
   function warm(fn){tBudget=1;wPend=false;try{fn()}finally{const fresh=tBudget===1&&!wPend;tBudget=-1;return fresh}}
+  // (1.133+) pintura fora do jogo: a conta pixel a pixel de cada peça (dezenas a centenas de ms no celular, por isso os
+  // picos com "preparou desenhos" no propulsor e no cometa) roda num worker, em paralelo ao jogo. A peça aparece uns quadros
+  // depois de pedida (como já acontecia no voo do propulsor) e o pré-aquecimento espera ela chegar. Sem OffscreenCanvas
+  // ou worker (aparelhos antigos), ou se o worker falhar, a pintura volta a ser feita no próprio quadro, como antes.
+  const TWJ=new Map();let TW=null,TWon=false;
+  const TW_CODE='self.onmessage=e=>{const m=e.data;try{const c=new OffscreenCanvas(m.bm.width,m.bm.height),g=c.getContext("2d",{willReadFrequently:true});'+
+    'g.drawImage(m.bm,0,0);if(m.bm.close)m.bm.close();const d=g.getImageData(0,0,c.width,c.height),p=d.data,lut=m.lut,L32=m.L32;'+
+    'if(m.le){const p32=new Uint32Array(p.buffer,p.byteOffset,p.byteLength>>2);for(let i=0;i<p32.length;i++){const q=p32[i];if(!(q>>>24))continue;'+
+    'const v=((q&255)*300+((q>>>8)&255)*590+((q>>>16)&255)*110+500)/1000|0;p32[i]=(q&0xff000000|L32[v])>>>0}}'+
+    'else for(let i=0;i<p.length;i+=4){const v=Math.round(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=lut[v*3];p[i+1]=lut[v*3+1];p[i+2]=lut[v*3+2]}'+
+    'g.putImageData(d,0,0);const out=c.transferToImageBitmap();self.postMessage({key:m.key,out},[out])}catch(err){self.postMessage({key:m.key,err:String(err)})}}';
+  function twOn(){
+    if(TW!==null)return TWon;TW=false;
+    try{if(typeof OffscreenCanvas==='undefined'||!window.Worker||!window.createImageBitmap||!new OffscreenCanvas(1,1).getContext('2d'))return false;
+      TW=new Worker(URL.createObjectURL(new Blob([TW_CODE],{type:'text/javascript'})));TWon=true;
+      TW.onmessage=e=>{const m=e.data,j=TWJ.get(m.key);TWJ.delete(m.key);
+        if(m.err||!m.out){TWon=false;return} // falhou: daqui em diante pinta no quadro, como antes
+        if(!j||IMG[j.name]!==j.o){m.out.close&&m.out.close();return} // a família foi solta enquanto pintava
+        lruSet(TINT,m.key,m.out,28)};
+      TW.onerror=()=>{TWon=false;TWJ.clear()};
+    }catch(e){TWon=false}
+    return TWon}
   function tinted(name,stops){
     const key=name+'|'+stops.map(s=>s[0]+':'+s[1]).join('|');
     let c=lruGet(TINT,key);if(c)return c;
     const src=im(name);if(!src){pend(IMG[name]);return null}
+    if(twOn()){
+      // já pedida, ou 3 já pintando: espera (o pré-aquecimento conta como "ainda não pronto")
+      if(TWJ.has(key)||TWJ.size>=3){if(tBudget>=0)wPend=true;return null}
+      const o=IMG[name],st=stops.map(s=>[s[0],rgbOf(s[1])]),lut=new Uint8ClampedArray(256*3);
+      for(let v=0;v<256;v++){const t=v/255;let j=0;while(j<st.length-2&&t>st[j+1][0])j++;
+        const a=st[j],b=st[j+1],k=Math.max(0,Math.min(1,(t-a[0])/((b[0]-a[0])||1)));
+        for(let q=0;q<3;q++)lut[v*3+q]=a[1][q]+(b[1][q]-a[1][q])*k}
+      const le=new Uint8Array(new Uint32Array([1]).buffer)[0]===1,L32=new Uint32Array(256);
+      for(let v=0;v<256;v++){const r=Math.round(lut[v*3]),g=Math.round(lut[v*3+1]),b=Math.round(lut[v*3+2]);L32[v]=le?(b<<16|g<<8|r)>>>0:(r<<24|g<<16|b<<8)>>>0}
+      const job={o,name};TWJ.set(key,job);
+      createImageBitmap(src).then(bm=>{if(!TWon||TWJ.get(key)!==job){bm.close&&bm.close();TWJ.delete(key);return}
+        TW.postMessage({key,bm,lut,L32,le},[bm])},()=>{TWJ.delete(key)});
+      if(tBudget>=0)wPend=true;return null}
     if(tBudget===0)return null;if(tBudget>0)tBudget--;
      // folga para todas as camadas de dois mundos (senão repinta a cada quadro)
     c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;
@@ -8129,7 +8164,7 @@ function lagCtx(){const t=[];
 function lagNote(gap,work){
   const pt=LAGP.t,pf=LAGP.f,pg=LAGP.g,pb=LAGP.b,prep=pt+pf+pg;LAGP.t=LAGP.f=LAGP.g=LAGP.b=0;
   if(state!=='play')return;LAG.n++;if(gap<34&&work<34)return;LAG.slow++;
-  let k=lagCtx();if(pb)k+=' · '+TX('mundo novo','new world');if(prep)k+=' · '+TX('preparou desenhos','prepared drawings');
+  let k=lagCtx();if(performance.now()-resumeAt<3000)k+=' · '+TX('logo depois da pausa','right after pause');if(pb)k+=' · '+TX('mundo novo','new world');if(prep)k+=' · '+TX('preparou desenhos','prepared drawings');
   let o=LAG.by.get(k);if(!o){o={n:0,gap:0,work:0};LAG.by.set(k,o)}o.n++;o.gap=Math.max(o.gap,gap);o.work=Math.max(o.work,work);
   const d=new Date(),hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
   const pr=[pt?pt+TX(' peças',' pieces'):'',pf?pf+TX(' cópias',' copies'):'',pg?pg+TX(' camadas',' layers'):''].filter(Boolean).join(', ');
@@ -8221,7 +8256,7 @@ function render(){
   const xref=camX+W*.28,bi=worldAt(xref),[b0,nb]=bounds(xref),pw=isPortal(nb)?120:450,tb=Math.max(0,Math.min(1,(xref-(nb-pw))/pw));
   // (1.13x) no voo do propulsor o gatinho atravessa um mundo a cada fração de segundo e cada um pintava todas as peças
   // de uma vez (quadros de 150 a 270 ms): agora no máximo 2 peças novas e 1 cópia lisa por quadro; o resto vem nos seguintes
-  const FLY=BOOST&&window.SKKIT&&SKKIT.budget;if(FLY){SKKIT.budget(2);BG_FIT=Math.min(BG_FIT,1)}
+  const FLY=(BOOST||cometT>0||warpT>0)&&window.SKKIT&&SKKIT.budget; // (1.133+) também no cometa e na dobra espacial, que passam por mundos muito rápidoif(FLY){SKKIT.budget(2);BG_FIT=Math.min(BG_FIT,1)}
   SCN.x=xref;drawBG(bi,1,tm,camX+VOFF-b0);if(tb>0)drawBG(worldAt(nb+1),tb,tm,camX+VOFF-nb);
   if(FLY)SKKIT.budget(-1);
   if(!S.contrast){drawBGFX(P,tm);scenEvents(P,tm);scenLight()}
@@ -8874,7 +8909,9 @@ function frame(now){
   }
   blinkT-=rdt;if(blinkT<0)blinkT=2+Math.random()*3;
   if(state==='menu'&&!obs){resetWorld()}
-  invSync();{const r0=performance.now();render();RENDER_MS=performance.now()-r0}if(SBX&&lagOn())lagNote(gapMs,performance.now()-f0);requestAnimationFrame(frame);
+  // (1.133+) pausado, a cena é desenhada uma vez só: antes ela era redesenhada 60 vezes por segundo embaixo da tela de pausa
+  // (que borra o fundo), e o celular seguia trabalhando e esquentando parado
+  invSync();if(!(state==='paused'&&!boostAsk&&pauseDrawn)){const r0=performance.now();render();RENDER_MS=performance.now()-r0;if(state==='paused')pauseDrawn=true}if(SBX&&lagOn())lagNote(gapMs,performance.now()-f0);requestAnimationFrame(frame);
 }
 safe(()=>{if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}},'desafio');
 safe(()=>{newSeed();resetWorld();gen(4000)},'cenário do menu');
@@ -8890,7 +8927,7 @@ function press(e){
   if(state==='play'){flipSrc=e||null;flip();flipSrc=null}
   else if(state==='menu')start();
   else if(state==='dead'){if(performance.now()-deadAt>350)start()}
-  else if(state==='paused')resume();
+  // (1.133+) a pausa só continua pelo botão Continuar (ou P/Esc no teclado): tocar na tela não tira mais da pausa
 }
 addEventListener('pointerdown',e=>{if(e.target.closest('button,select,.panel,.tree-wrap,.coll-wrap'))return;if(state==='dead'||state==='menu')return;gravTouch={id:e.pointerId,flip:0};press(e)},{passive:false});
 // diagnóstico: o Android cancela toques de palma e gestos da borda depois de já entregar o início do toque
@@ -8912,13 +8949,14 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','Enter'].includes(e.code)){if(e.repeat||(document.activeElement&&document.activeElement.tagName==='SELECT'))return;if(document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();press(e)}
   else if(e.code==='KeyP'||e.code==='Escape'){if(state==='play')pause();else if(state==='paused')resume();else if(!ui.settings.classList.contains('hidden'))closeSettings()}
 });
-function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(dbgPause,'teste');safe(dbgPauseObs,'teste');safe(lagPause,'medidor')}
-function resume(){if(boostAsk)return;if(isPortrait()){checkRot();return}state='play';showOnly();last=performance.now()}
+function pause(){if(state!=='play')return;state='paused';pauseDrawn=false;showOnly('pause');safe(dbgPause,'teste');safe(dbgPauseObs,'teste');safe(lagPause,'medidor')}
+function resume(){if(boostAsk)return;if(isPortrait()){checkRot();return}state='play';showOnly();last=performance.now();resumeAt=last}
 // (1.110) o toque que despausa (na tela de pausa) não pode virar um clique no botão de pausa que aparece embaixo do dedo:
 // o botão só pausa se o toque começou nele mesmo (ou pelo teclado)
 let pauseDownAt=-1e9;$('pauseBtn').addEventListener('pointerdown',()=>{if(state==='play')pauseDownAt=performance.now()});
 $('pauseBtn').addEventListener('click',e=>{if(e.detail!==0&&performance.now()-pauseDownAt>1500)return;pauseDownAt=-1e9;pause()});
 $('endRun').addEventListener('click',()=>{endRun(false)});
+$('resumeBtn').addEventListener('click',e=>{e.stopPropagation();resume()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();if(AC){if(document.hidden)AC.suspend().catch(()=>{});else if(!ADMUTE)AC.resume().catch(()=>{})}});
 
 /* ---------- ajustes ---------- */
