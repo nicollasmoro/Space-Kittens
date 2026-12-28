@@ -2175,8 +2175,13 @@ function drawGuideTag(tm){const G=GD.cur;if(!G||!G.p)return;const E=GUIDE_BY[G.i
   const a=Math.max(0,Math.min(1,G.t/.2,(G.dur-G.t)/.35));if(a<=0)return;
   let [ox,oy,orr,mode,lane]=G.p;const col=gdCol(E);
   ctx.save();ctx.globalAlpha=a;
-  ctx.font='900 17px Rubik,sans-serif';const w1=ctx.measureText(E.n).width;ctx.font='800 11px Rubik,sans-serif';const wN=ctx.measureText(G.rew?TX('NOVO +',"NEW +")+GD_REW+' ✦':'').width;
-  ctx.font='600 14px Rubik,sans-serif';const w2=ctx.measureText(E.s).width;
+  // (1.137+) a caixa (fundo, borda e os três textos) é desenhada uma vez numa cópia e reaproveitada nos quadros seguintes;
+  // antes as três medidas e os três textos eram refeitos a cada quadro enquanto a etiqueta aparecia
+  const gk=G.id+'|'+(G.rew?1:0)+'|'+col+'|'+GD_REW;
+  if(GTC.k!==gk){GTC.k=gk;GTC.c=null;
+    ctx.font='900 17px Rubik,sans-serif';GTC.w1=ctx.measureText(E.n).width;ctx.font='800 11px Rubik,sans-serif';GTC.wN=ctx.measureText(G.rew?TX('NOVO +',"NEW +")+GD_REW+' ✦':'').width;
+    ctx.font='600 14px Rubik,sans-serif';GTC.w2=ctx.measureText(E.s).width}
+  const w1=GTC.w1,wN=GTC.wN,w2=GTC.w2;
   const bw=Math.max(w1+(wN?wN+22:0),w2)+26,bh=54,ex=PORT?bh/2:bw/2,ey=PORT?bw/2:bh/2;
   let top=laneC(ox,lane),bot=laneF(ox,lane);if(!(bot-top>40)){top=ceilY(ox);bot=floorY(ox)}
   const minX=camX+ex+8,maxX=camX+W-ex-8,AR=16;let lx,ly,tip,base;
@@ -2192,12 +2197,19 @@ function drawGuideTag(tm){const G=GD.cur;if(!G||!G.p)return;const E=GUIDE_BY[G.i
   ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-ux*11-uy*7,ty-uy*11+ux*7);ctx.lineTo(tx-ux*11+uy*7,ty-uy*11-ux*7);ctx.closePath();ctx.fill();
   // caixa
   ctx.translate(lx,ly);if(PORT)ctx.rotate(Math.PI/2);
-  const pop=G.t<.2?.85+.15*(G.t/.2):1;ctx.scale(pop,pop);
-  rr(-bw/2,-bh/2,bw,bh,11);ctx.fillStyle='rgba(10,12,30,.9)';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
-  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.font='900 17px Rubik,sans-serif';ctx.fillText(E.n,-bw/2+13,-11);
-  if(G.rew){ctx.font='800 11px Rubik,sans-serif';const nx=-bw/2+13+w1+10;rr(nx-5,-19,wN+10,16,8);ctx.fillStyle='rgba(255,216,77,.18)';ctx.fill();ctx.fillStyle='#ffd84d';ctx.fillText(TX('NOVO +',"NEW +")+GD_REW+' ✦',nx,-11)}
-  ctx.fillStyle='#e8ecff';ctx.font='600 14px Rubik,sans-serif';ctx.fillText(E.s,-bw/2+13,13);ctx.textBaseline='alphabetic';
+  const pop=G.t<.2?.85+.15*(G.t/.2):1;
+  const box=()=>{rr(-bw/2,-bh/2,bw,bh,11);ctx.fillStyle='rgba(10,12,30,.9)';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.font='900 17px Rubik,sans-serif';ctx.fillText(E.n,-bw/2+13,-11);
+    if(G.rew){ctx.font='800 11px Rubik,sans-serif';const nx=-bw/2+13+w1+10;rr(nx-5,-19,wN+10,16,8);ctx.fillStyle='rgba(255,216,77,.18)';ctx.fill();ctx.fillStyle='#ffd84d';ctx.fillText(TX('NOVO +',"NEW +")+GD_REW+' ✦',nx,-11)}
+    ctx.fillStyle='#e8ecff';ctx.font='600 14px Rubik,sans-serif';ctx.fillText(E.s,-bw/2+13,13);ctx.textBaseline='alphabetic'};
+  const mt=ctx.getTransform(),P=Math.ceil(Math.max(1,Math.hypot(mt.a,mt.b))*2)/2;
+  // só copia com a fonte do jogo já carregada (senão a cópia guardaria a fonte reserva)
+  if((!GTC.c||GTC.P!==P)&&(!document.fonts||document.fonts.check('900 17px Rubik'))){const c=document.createElement('canvas');c.width=Math.ceil((bw+6)*P);c.height=Math.ceil((bh+6)*P);
+    const g=c.getContext('2d'),sv=ctx;ctx=g;try{g.setTransform(P,0,0,P,c.width/2,c.height/2);box()}finally{ctx=sv}GTC.c=c;GTC.P=P}
+  ctx.scale(pop,pop);
+  if(GTC.c&&GTC.P===P){const c=GTC.c;ctx.drawImage(c,-c.width/2/P,-c.height/2/P,c.width/P,c.height/P)}else box();
   ctx.restore()}
+const GTC={k:null,c:null,P:0,w1:0,wN:0,w2:0};
 // ícones do guia (usa os mesmos desenhos do jogo quando dá)
 function gdIcon(cv2,id,dark){const g=cv2.getContext('2d'),Wc=cv2.width,Hc=cv2.height,tm=performance.now()/1000;g.clearRect(0,0,Wc,Hc);g.save();g.translate(Wc/2,Hc/2);const k=Wc/48;g.scale(k,k);
   const img=(c,w,h,flip)=>{const s=Math.min(36/w,36/h);g.save();if(flip)g.scale(1,-1);g.drawImage(c,-w*s/2,-h*s/2,w*s,h*s);g.restore()};
@@ -5418,7 +5430,9 @@ function drawSm(src,sx,sy,sw,sh,dx,dy,dw,dh,key){
   // (1.133+) enquanto o gatinho cresce ou encolhe (mini, gigante), cada tamanho de passagem fazia cópias novas de todas as
   // camadas (que ficavam guardadas): usa a cópia pronta mais próxima e só faz a do tamanho final, quando ele para de mudar
   if(!c&&CS_MOV&&state==='play')for(const d of [-3,3,-4,4,-6,6,-8,8]){const kk=k0+d;if(kk<0||kk>48)continue;const q=fitHas(src,key,kk);if(q){c=q;k=kk;break}}
-  if(!c){if(FIT_BUDGET<=0||(CS_MOV&&state==='play')){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}FIT_BUDGET--;c=fitOf(src,sx,sy,sw,sh,key,k0)}
+  if(!c){if(FIT_BUDGET<=0||(CS_MOV&&state==='play')){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}FIT_BUDGET--;
+    // (1.137+) na corrida, a cópia do gatinho no tamanho da tela (mini, gigante) também sai do navegador em paralelo
+    c=BGA_OK&&state==='play'?fitOfAsync(src,sx,sy,sw,sh,key,k0):fitOf(src,sx,sy,sw,sh,key,k0);if(!c){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}}
   const sc=Math.pow(2,-k/8);ctx.drawImage(c,0,0,sw*sc,sh*sc,dx,dy,dw,dh)}
 // (1.115) fundo liso: o fundo é pintado numa tela menor (camada do fundo) e cada peça desenhada (enfeites, silhuetas,
 // prédios, planetas, anéis, canos...) sai 4 a 9 vezes menor que a imagem. O drawImage reduz pegando só alguns pixels,
@@ -5446,6 +5460,14 @@ function bgDraw(src,a1,a2,a3,a4,a5,a6,a7,a8){
 // reduzir assim; senão segue a cópia feita no quadro (bgFit).
 let BGA_OK=false,BGA_N=0;
 try{if(window.createImageBitmap&&window.ImageData)createImageBitmap(new ImageData(8,8),{resizeWidth:2,resizeHeight:2,resizeQuality:'high'}).then(b=>{BGA_OK=b.width===2&&b.height===2;if(b.close)b.close()},()=>{})}catch(e){}
+function fitOfAsync(src,sx,sy,sw,sh,key,k){
+  let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}
+  const fk=key+'#'+k,pk=key+'p#'+k;if(M.get(pk)||BGA_N>=4)return null;M.set(pk,1);BGA_N++;
+  const sc=Math.pow(2,-k/8),rw=Math.max(1,Math.ceil(sw*sc)),rh=Math.max(1,Math.ceil(sh*sc));
+  createImageBitmap(src,sx,sy,sw,sh,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(bm=>{BGA_N--;M.delete(pk);
+    const c=document.createElement('canvas');c.width=rw+1;c.height=rh+1;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+    x.drawImage(bm,0,0,rw,rh,0,0,sw*sc,sh*sc);if(bm.close)bm.close();M.set(fk,c)},()=>{BGA_N--;M.delete(pk)});
+  return null}
 function bgFitAsync(src,iw,ih,k){
   let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}
   const pk='BGp#'+k;if(M.get(pk)||BGA_N>=4)return null;M.set(pk,1);BGA_N++;
@@ -8305,7 +8327,9 @@ function render(){
   const xref=camX+W*.28,bi=worldAt(xref),[b0,nb]=bounds(xref),pw=isPortal(nb)?120:450,tb=Math.max(0,Math.min(1,(xref-(nb-pw))/pw));
   // (1.13x) no voo do propulsor o gatinho atravessa um mundo a cada fração de segundo e cada um pintava todas as peças
   // de uma vez (quadros de 150 a 270 ms): agora no máximo 2 peças novas e 1 cópia lisa por quadro; o resto vem nos seguintes
-  const FLY=(BOOST||cometT>0||warpT>0)&&window.SKKIT&&SKKIT.budget; // (1.133+) também no cometa e na dobra espacial, que passam por mundos muito rápidoif(FLY){SKKIT.budget(2);BG_FIT=Math.min(BG_FIT,1)}
+  // (1.133+) também no cometa e na dobra espacial, que passam por mundos muito rápido
+  // (1.137+) o comentário acima estava na mesma linha do if e o desligava: desde a 1.135 o limite não valia nem no propulsor
+  const FLY=(BOOST||cometT>0||warpT>0)&&window.SKKIT&&SKKIT.budget;if(FLY){SKKIT.budget(2);BG_FIT=Math.min(BG_FIT,1)}
   SCN.x=xref;drawBG(bi,1,tm,camX+VOFF-b0);if(tb>0)drawBG(worldAt(nb+1),tb,tm,camX+VOFF-nb);
   if(FLY)SKKIT.budget(-1);
   if(!S.contrast){drawBGFX(P,tm);scenEvents(P,tm);scenLight()}
@@ -8971,7 +8995,9 @@ function frame(now){
   if(state==='menu'&&!obs){resetWorld()}
   // (1.133+) pausado, a cena é desenhada uma vez só: antes ela era redesenhada 60 vezes por segundo embaixo da tela de pausa
   // (que borra o fundo), e o celular seguia trabalhando e esquentando parado
-  invSync();if(!(state==='paused'&&!boostAsk&&pauseDrawn)){const r0=performance.now();render();RENDER_MS=performance.now()-r0;if(state==='paused')pauseDrawn=true}if(SBX&&lagOn())lagNote(gapMs,performance.now()-f0);requestAnimationFrame(frame);
+  invSync();if(!(state==='paused'&&!boostAsk&&pauseDrawn)){const r0=performance.now();render();RENDER_MS=performance.now()-r0;if(state==='paused')pauseDrawn=true}
+  // (1.137+) parado na pausa, aproveita para preparar o fundo do próximo mundo (fora da tela), e a volta já encontra ele pronto
+  else{RENDER_MS=0;safe(bgWarm,'preparo')}if(SBX&&lagOn())lagNote(gapMs,performance.now()-f0);requestAnimationFrame(frame);
 }
 safe(()=>{if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}},'desafio');
 safe(()=>{newSeed();resetWorld();gen(4000)},'cenário do menu');
