@@ -48,7 +48,7 @@ window.SK_VER='1.137';
 #inv button{position:relative;width:54px;height:54px;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(10,12,28,.72);padding:0;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #inv button canvas{width:40px;height:40px;display:block}
 #inv button b{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#1a1426;font:900 12px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px}
-#inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}#inv button.pas{border-style:dashed}#inv button.run{border-style:dotted;border-width:3px}#inv button.run b{background:#6dffb0}
+#inv button:active{transform:scale(.9)}#inv button.off{opacity:.4}#inv button.pas{border-style:dashed}#inv button.run{border-style:dotted;border-width:3px}#inv button.run b{background:#6dffb0}#inv button.run.mix b{background:var(--gold)}
 #sbxTag{position:fixed;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));right:max(14px,env(safe-area-inset-right));z-index:50;pointer-events:none;background:#ff4d6d;color:#fff;font:900 11px Rubik,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 #gravDbg{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;pointer-events:none;opacity:.55;background:rgba(10,12,28,.35);color:#fff;font:700 11px/1.45 Rubik,sans-serif;padding:5px 10px;border-radius:8px;border:1px solid #ff4d6d;white-space:pre;max-width:92vw;overflow:hidden}
 #miss,#dbg{justify-content:flex-start;background:rgba(8,10,22,.95)}
@@ -8742,7 +8742,9 @@ function invLoad(){if(!INV){const o=store.get('inv',{});INV={};for(const k in o)
 function invCan(t){return state==='play'&&!!ball&&!BON&&!BOOST&&!SUCK&&!PITF&&!boostAsk&&!TUT.on&&!(t==='warp'&&(boss||ARENA||secIn))}
 // (packs da loja) cada tipo de poder sai do inventário no máximo INV_RUN vez(es) por corrida, para a habilidade continuar decidindo
 const INV_RUN=1;
-function invUse(t){const I=invLoad();if(!(I[t]>0)||!invCan(t))return;
+// (1.137+) o mesmo poder aparece num botão só: o toque gasta primeiro o item desta corrida (que some no fim dela), depois o guardado
+function invUse(t){const j=runInv.findIndex(r=>RUN_JOIN(r)&&r.t===t);if(j>=0){runInvUse(j);return}
+  const I=invLoad();if(!(I[t]>0)||!invCan(t))return;
   if((invRun[t]||0)>=INV_RUN){if(ball)pops.push({t:PU[t].name+TX(' · 1 por corrida',' · 1 per run'),x:ball.x,y:200,life:1.3,max:1.3,c:PU[t].c,f:20});return}
   I[t]--;if(!I[t])delete I[t];store.set('inv',I);invUsed++;invRun[t]=(invRun[t]||0)+1;activatePU(t,ball.x,ball.y);invKey=''}
 /* (1.128) itens da corrida: as habilidades de início da árvore (Capacete, Kit Inicial, Lançamento e Motor de Dobra) não agem mais
@@ -8750,6 +8752,8 @@ function invUse(t){const I=invLoad();if(!(I[t]>0)||!invCan(t))return;
    O sorteio (chance do Capacete e do Kit) acontece na largada, como antes. Não contam no limite de 1 por corrida dos pacotes da loja. */
 const RUN_KIT=['shield','magnet','comet','clock','laser','mini','x2','star'],MINI_PROP_C='#7cf7ff';
 let runInv=[];
+// itens da corrida que se juntam ao botão do mesmo poder (o Lançamento tem duração própria e o mini propulsor tem metros: ficam à parte)
+const RUN_JOIN=r=>r.k==='helmet'||r.k==='startpu';
 function runInvFill(){runInv=[];
   if(Math.random()<(SKV.helmet||0))runInv.push({k:'helmet',t:'shield'});
   if(Math.random()<(SKV.startpu||0))runInv.push({k:'startpu',t:RUN_KIT[Math.floor(Math.random()*RUN_KIT.length)]});
@@ -8766,18 +8770,20 @@ function runInvUse(i){const it=runInv[i];if(!it||!ball)return;
     if(it.k!=='startpu')puRun--; // (o Kit Inicial já contava como power-up antes; escudo e cometa das habilidades não)
     if(it.k==='launch')cometT=Math.max(c0,it.d)}
   runInv.splice(i,1);invKey=''}
-function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,ks=Object.keys(I).filter(k=>I[k]>0),pn=propN(),key=on?ks.map(k=>k+I[k]+((invRun[k]||0)>=INV_RUN?'u':'')).join(',')+'|'+(BOOST?1:0)+'|p'+pn+'|r'+runInv.map(r=>r.k+r.t).join(','):'';
+function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state==='play'&&!!ball&&!TUT.on&&!boostAsk&&!PITF,RJ={};for(const r of runInv)if(RUN_JOIN(r))RJ[r.t]=(RJ[r.t]||0)+1;const ks=Object.keys(I).filter(k=>I[k]>0);for(const k in RJ)if(!ks.includes(k))ks.push(k);const pn=propN(),key=on?ks.map(k=>k+(I[k]||0)+'+'+(RJ[k]||0)+((invRun[k]||0)>=INV_RUN?'u':'')).join(',')+'|'+(BOOST?1:0)+'|p'+pn+'|r'+runInv.map(r=>r.k+r.t).join(','):'';
   if(key===invKey)return;invKey=key;el.classList.toggle('hidden',!on||!(ks.length||pn||runInv.length));if(!on)return;el.innerHTML='';
   // (1.113) propulsor de retorno: não se toca, é usado sozinho na queda
   if(pn){const b=document.createElement('button');b.type='button';b.className='pas';b.setAttribute('aria-label',PU.prop.name);b.style.borderColor=PU.prop.c;b.appendChild(iconCanvas('prop',40));const n=document.createElement('b');n.textContent=pn;b.appendChild(n);
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(ball)pops.push({t:PU.prop.name+TX(' · automático',' · automatic'),x:ball.x,y:200,life:1.4,max:1.4,c:PU.prop.c,f:20})});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}
   // (1.128) itens desta corrida, dados pelas habilidades de início: borda pontilhada e selo verde "1" (o mini propulsor mostra os metros)
-  runInv.forEach((it,i)=>{const b=document.createElement('button');b.type='button';b.className='run';const nm=it.k==='warp'?TX('MINI PROPULSOR','MINI THRUSTER'):PU[it.t].name;
+  runInv.forEach((it,i)=>{if(RUN_JOIN(it))return;const b=document.createElement('button');b.type='button';b.className='run';const nm=it.k==='warp'?TX('MINI PROPULSOR','MINI THRUSTER'):PU[it.t].name;
     b.setAttribute('aria-label',TX('Usar ','Use ')+nm);b.style.borderColor=it.k==='warp'?MINI_PROP_C:PU[it.t].c;b.appendChild(iconCanvas(it.k==='warp'&&PUI.miniprop?'miniprop':it.t,40));
     const n=document.createElement('b');n.textContent=it.k==='warp'?it.m+'m':it.k==='launch'?fmt(it.d)+'s':'1';b.appendChild(n);if(BOOST)b.classList.add('off');
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();runInvUse(i)});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)});
   for(const k of ks){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',TX('Usar ','Use ')+PU[k].name);b.style.borderColor=PU[k].c;b.appendChild(iconCanvas(k,40));
-    const n=document.createElement('b');n.textContent=I[k];b.appendChild(n);if(BOOST||(invRun[k]||0)>=INV_RUN)b.classList.add('off');
+    // com item desta corrida: borda pontilhada; só da corrida, selo verde como antes
+    const rj=RJ[k]||0,ik=I[k]||0;if(rj)b.className='run'+(ik?' mix':'');
+    const n=document.createElement('b');n.textContent=ik+rj;b.appendChild(n);if(BOOST||(!rj&&(invRun[k]||0)>=INV_RUN))b.classList.add('off');
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();invUse(k)});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});el.appendChild(b)}}
 
 /* tela de missões */
