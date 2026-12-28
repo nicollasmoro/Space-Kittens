@@ -75,6 +75,7 @@ window.SK_VER='1.132';
 .dbg-in{min-height:42px;width:min(260px,70vw);border-radius:12px;border:1px solid rgba(124,247,255,.45);background:#0b0d1a;color:var(--ink);font:700 18px Rubik,sans-serif;text-align:center;padding:4px 10px}
 .pause-obs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(680px,94vw);margin-top:6px}.pause-obs b{width:100%;text-align:center;font-size:12px;color:var(--muted);font-weight:800}.pause-obs button{height:34px;padding:0 11px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;font:800 12px Rubik,sans-serif;cursor:pointer}
 #panel .ver-btn,.ver-btn{background:none;border:0;color:var(--muted);font:800 15px Rubik,sans-serif;padding:8px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pause-lag{flex:none;min-height:96px;max-width:min(640px,94vw);width:94vw;max-height:40vh;overflow:auto;text-align:left;font:600 12px/1.45 Rubik,system-ui,sans-serif;color:#fff;background:#0a0c1ccc;border:1px solid #ffffff30;border-radius:12px;padding:8px 12px}.pause-lag ol,.pause-lag ul{margin:4px 0 6px;padding-left:18px}.pause-lag small{opacity:.7}.pause-lag button{margin-top:4px;font:700 12px Rubik,sans-serif;color:#fff;background:#ffffff18;border:1px solid #ffffff40;border-radius:10px;padding:6px 12px;cursor:pointer}
 .pause-dbg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(640px,94vw)}.pause-dbg button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff30;background:#ffffff14;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.pause-dbg canvas{width:30px;height:30px}
 #menu .mn-nav .guideBtn{grid-column:auto}#menu .mn-nav #shopNav{grid-column:1/-1}#menu .mn-nav #shopNav i{color:#ff4d6d;text-shadow:0 0 8px rgba(255,77,109,.6)}#menu .mn-nav #shopNav i.rdi{grid-row:auto;width:70%;height:70%;border-radius:0;background:url(kits/vermelhas/faisca-vermelha.webp) center/contain no-repeat}
 </style>
@@ -752,6 +753,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
   <h2>Pausado</h2>
   <div class="cta">TOQUE PARA CONTINUAR</div>
   <div id="pausePerks" class="pk-d" style="max-width:520px"></div>
+  <div id="pauseLag" class="pause-lag hidden"></div>
   <div id="pauseDbg" class="pause-dbg hidden"></div>
   <div id="pauseObs" class="pause-obs hidden"></div>
   <button id="endRun">Encerrar corrida</button>
@@ -5282,7 +5284,7 @@ function layerRect(L,n){
   const d=x.getImageData(0,0,r[2],r[3]),a=d.data,M=L.memo,fn=L.fn;
   for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}
     if(o&&o.length>3){const p=i>>2;texPix(L,a,i,o,p%r[2]-r[4],(p/r[2]|0)-r[5]);continue}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
-  x.putImageData(d,0,0);L.c[n]=c;return c}
+  x.putImageData(d,0,0);L.c[n]=c;LAGP.g++;return c}
 const cl8=v=>v<0?0:v>255?255:v|0,mixC=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],mulC=(c,k)=>[cl8(c[0]*k),cl8(c[1]*k),cl8(c[2]*k)];
 // (faíscas vermelhas) trajes animados: o tecido (as partes brancas do traje) vira a textura, que corre devagar.
 // SUIT_PH fases guardadas (cada uma é uma camada pronta); a textura fica presa ao corpo do gatinho, não ao quadro.
@@ -5409,7 +5411,7 @@ function bgFit(src,iw,ih,k){
     const x=nx.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch,0,0,cw/2,ch/2);cur=nx;cw/=2;ch/=2}
   const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(iw*sc))+1;c.height=Math.max(1,Math.ceil(ih*sc))+1;
   const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch,0,0,iw*sc,ih*sc);
-  M.set('BG#'+k,c);return c}
+  M.set('BG#'+k,c);LAGP.f++;return c}
 bctx.drawImage=bgDraw;
 function catSpr(img,n,x,y){const r=CAT_ATLAS.r[n],k=1/CAT_ATLAS.px;
   if(img.fn){const c=layerRect(img,n);drawSm(c,0,0,r[2],r[3],x-r[4]*k,y-r[5]*k,r[2]*k,r[3]*k,'L')}
@@ -5430,7 +5432,7 @@ function giroLayer(L,img,n){let c=L.c[n];if(c)return c;c=document.createElement(
   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height),a=d.data,M=L.memo,fn=L.fn;
   for(let i=0;i<a.length;i+=4){if(!a[i+3])continue;const k=a[i]<<16|a[i+1]<<8|a[i+2];let o=M.get(k);if(o===undefined){o=fn(a[i],a[i+1],a[i+2])||null;M.set(k,o)}
     if(o&&o.length>3){const p=i>>2;texPix(L,a,i,o,p%c.width-c.width/2,(p/c.width|0)-c.height/2);continue}if(o){a[i]=o[0];a[i+1]=o[1];a[i+2]=o[2]}}
-  x.putImageData(d,0,0);L.c[n]=c;return c}
+  x.putImageData(d,0,0);L.c[n]=c;LAGP.g++;return c}
 // (1.121) "tchan" dos trajes de faíscas vermelhas: cada traje com fx ganha um efeito animado só no tecido.
 // A máscara do tecido de cada quadro (s0..s12 e a virada g1, g2) é feita uma vez, em 1/4 do tamanho, e guardada.
 // A cada quadro o efeito é pintado numa tela pequena (no máximo 128x128), recortado pela máscara e colado por cima do traje.
@@ -6356,7 +6358,7 @@ function drawBG(i,a,tm,lc){
     for(let v=0;v<256;v++){const r=Math.round(lut[v*3]),g=Math.round(lut[v*3+1]),b=Math.round(lut[v*3+2]);L32[v]=le?(b<<16|g<<8|r)>>>0:(r<<24|g<<16|b<<8)>>>0}
     if(le){for(let i=0;i<p32.length;i++){const q=p32[i];if(!(q>>>24))continue;const v=((q&255)*300+((q>>>8)&255)*590+((q>>>16)&255)*110+500)/1000|0;p32[i]=(q&0xff000000|L32[v])>>>0}}
     else for(let i=0;i<p.length;i+=4){const v=Math.round(p[i]*.3+p[i+1]*.59+p[i+2]*.11);p[i]=lut[v*3];p[i+1]=lut[v*3+1];p[i+2]=lut[v*3+2]}
-    g.putImageData(d,0,0);lruSet(TINT,key,c,28);return c;
+    g.putImageData(d,0,0);LAGP.t++;lruSet(TINT,key,c,28);return c;
   }
 
   // ---------- fundo ----------
@@ -8097,6 +8099,41 @@ function drawGateObs(o,P,tm){
    olha até dois trechos à frente (túnel e destino do buraco de minhoca), lembra dos mundos já prontos e também funciona
    no céu e no subsolo (antes ficava desligado lá). */
 const WARMC=document.createElement('canvas');WARMC.width=WARMC.height=4;const wctx=WARMC.getContext('2d');wctx.drawImage=bgDraw; // (1.115) o pré-aquecimento já faz as cópias lisas do fundo (bgDraw)
+/* (1.13x) medidor de travadas, só no modo teste (liga no menu de teste, em Outros).
+   Conta os quadros da corrida e guarda os lentos: intervalo entre quadros acima de 34 ms (o celular perdeu pelo menos um quadro)
+   ou trabalho do jogo acima de 34 ms. Cada quadro lento é guardado junto com o que estava acontecendo (mundo, camada, chefe,
+   propulsor, Ninhada, filhote, rato, fase bônus, poderes ligados e se o jogo preparou desenhos naquele quadro).
+   A pausa mostra a lista; o botão Zerar começa de novo. Fica só na memória (fechar o app apaga). */
+const LAGP={t:0,f:0,g:0}; // peças pintadas, cópias lisas e camadas do gatinho preparadas neste quadro
+const LAG={n:0,slow:0,by:new Map(),last:[]};
+function lagOn(){try{return SBX&&localStorage.getItem('sk_lagm')==='1'}catch(e){return false}}
+function lagCtx(){const t=[];
+  try{const bx=ball?ball.x:camX;t.push(TX('Mundo ','World ')+(linWorld(bx)+1));if(worldAt(bx)===WH)t.push(TX('túnel do buraco de minhoca','wormhole tunnel'));else if(spanW(linWorld(bx))===WH)t.push(TX('destino do buraco de minhoca','wormhole destination'));
+    if(LV===1)t.push(TX('céu','sky'));else if(LV===-1)t.push(TX('subsolo','underground'));if(secIn)t.push(TX('passagem secreta','secret passage'));
+    if(BON)t.push(TX('fase bônus','bonus stage'));if(boss)t.push(TX('chefe','boss'));if(BOOST)t.push(TX('propulsor','thruster'));
+    if(broodN>0||broodFly.length)t.push(TX('Ninhada','Brood')+(broodN>0?' ×'+broodN:''));if(KIT)t.push(TX('filhote perdido','lost kitten'));if(RAT)t.push(TX('rato ladrão','thief rat'));
+    const P=[['magnet',magnetT],['ghost',ghostT],['mirror',mirrorT],['bhole',bhT],['fever',feverT],['giant',giantT],['rain',rainT],['star',starT],['mini',miniT],['laser',laserT],['quant',quantT],['warp',warpT],['comet',cometT],['clock',clockT]];
+    for(const [k,v] of P)if(v>0&&PU[k])t.push(PU[k].name);if(shield>0&&PU.shield)t.push(PU.shield.name)}catch(e){}
+  return t.join(' · ')}
+function lagNote(gap,work){
+  const pt=LAGP.t,pf=LAGP.f,pg=LAGP.g,prep=pt+pf+pg;LAGP.t=LAGP.f=LAGP.g=0;
+  if(state!=='play')return;LAG.n++;if(gap<34&&work<34)return;LAG.slow++;
+  let k=lagCtx();if(prep)k+=' · '+TX('preparou desenhos','prepared drawings');
+  let o=LAG.by.get(k);if(!o){o={n:0,gap:0,work:0};LAG.by.set(k,o)}o.n++;o.gap=Math.max(o.gap,gap);o.work=Math.max(o.work,work);
+  const d=new Date(),hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  const pr=[pt?pt+TX(' peças',' pieces'):'',pf?pf+TX(' cópias',' copies'):'',pg?pg+TX(' camadas',' layers'):''].filter(Boolean).join(', ');
+  LAG.last.push(hh+' · '+Math.round(gap)+' ms ('+TX('jogo ','game ')+Math.round(work)+')'+(pr?' · '+TX('preparou ','prepared ')+pr:'')+' · '+lagCtx());
+  if(LAG.last.length>8)LAG.last.shift();
+  try{console.log('[SK travada]',LAG.last[LAG.last.length-1])}catch(e){}}
+function lagPause(){const e=$('pauseLag');if(!e)return;if(!lagOn()){e.classList.add('hidden');return}
+  const esc=x=>String(x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+  const top=[...LAG.by.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,8);
+  e.innerHTML='<b>'+TX('Medidor de travadas','Stutter meter')+'</b> · '+LAG.slow+TX(' quadros lentos de ',' slow frames out of ')+LAG.n+(LAG.n?' ('+TX((100*LAG.slow/LAG.n).toFixed(1).replace('.',','),(100*LAG.slow/LAG.n).toFixed(1))+'%)':'')+
+    (top.length?'<ol>'+top.map(([k,o])=>'<li><b>'+o.n+'×</b> '+TX('pior ','worst ')+Math.round(o.gap)+' ms ('+TX('jogo ','game ')+Math.round(o.work)+') · '+esc(k)+'</li>').join('')+'</ol>':'<p>'+TX('Nenhum quadro lento ainda.','No slow frames yet.')+'</p>')+
+    (LAG.last.length?'<small>'+TX('Últimos:','Latest:')+'</small><ul>'+LAG.last.slice().reverse().map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+    '<button type="button" id="lagReset">'+TX('Zerar medidor','Reset meter')+'</button>';
+  e.classList.remove('hidden');
+  const r=$('lagReset');if(r)r.addEventListener('click',ev=>{ev.stopPropagation();LAG.n=0;LAG.slow=0;LAG.by.clear();LAG.last=[];lagPause()})}
 let warmW=-1,warmK=0,RENDER_MS=0,warmSkip=0;const WARM_OK=new Map(); // mundo -> versão do cache quando ficou pronto
 function bgWarm(){
   // (25/12) também roda no céu e no subsolo: o fundo do mundo continua sendo desenhado por trás deles, e antes as trocas
@@ -8694,7 +8731,7 @@ function dbgOpen(){closeSettings();const b=$('dbgBody');
    '<div class="dbg-sec"><h3>'+TX('Missões','Missions')+'</h3><div class="dbg-row">'+B('msdone',TX('Cumprir as 3 agora','Complete all 3 now'))+B('msnew',TX('Trocar as missões','New missions'))+B('mslv',TX('Nível das missões +5','Mission level +5'))+'</div></div>'+
    '<div class="dbg-sec"><h3>'+TX('Fases bônus','Bonus stages')+'</h3><div class="dbg-row">'+BON_KINDS.map((k,i)=>B('bon',BON_INFO[k][0],i)).join('')+B('bontut',TX('Ver as explicações de novo','Show the how-to screens again'))+'</div><small>'+TX('Começa uma corrida e entra direto na fase escolhida.','Starts a run and goes straight into the chosen stage.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Eventos da corrida','Run events')+'</h3><div class="dbg-row">'+B('evt',TX('Filhote perdido','Lost kitten'),0)+B('evt',TX('Rato ladrão','Thief rat'),1)+'</div><small>'+TX('Começa uma corrida e chama o evento logo no começo. Na corrida, a pausa também cria os dois.','Starts a run and calls the event right away. During a run, the pause screen can spawn both too.')+'</small></div>'+
-   '<div class="dbg-sec"><h3>'+TX('Outros','Other')+'</h3><div class="dbg-row">'+B('god',god?TX('Invencível: LIGADO','Invincible: ON'):TX('Invencível: desligado','Invincible: off'))+B('blkfast',blkFast()?TX('Bloqueio de faixa rápido: LIGADO','Fast lane block: ON'):TX('Bloqueio de faixa rápido: desligado','Fast lane block: off'))+B('gravlog',gravShow()?TX('Log de movimento na tela: LIGADO','On-screen movement log: ON'):TX('Log de movimento na tela: desligado','On-screen movement log: off'))+B('fresh',TX('Recomeçar com o save real','Start over from the real save'))+B('exit',TX('Sair do modo teste','Leave test mode'))+'</div></div>';
+   '<div class="dbg-sec"><h3>'+TX('Outros','Other')+'</h3><div class="dbg-row">'+B('god',god?TX('Invencível: LIGADO','Invincible: ON'):TX('Invencível: desligado','Invincible: off'))+B('blkfast',blkFast()?TX('Bloqueio de faixa rápido: LIGADO','Fast lane block: ON'):TX('Bloqueio de faixa rápido: desligado','Fast lane block: off'))+B('gravlog',gravShow()?TX('Log de movimento na tela: LIGADO','On-screen movement log: ON'):TX('Log de movimento na tela: desligado','On-screen movement log: off'))+B('lagm',lagOn()?TX('Medidor de travadas: LIGADO','Stutter meter: ON'):TX('Medidor de travadas: desligado','Stutter meter: off'))+B('fresh',TX('Recomeçar com o save real','Start over from the real save'))+B('exit',TX('Sair do modo teste','Leave test mode'))+'</div></div>';
   $('dbg').classList.remove('hidden')}
 function dbgAct(a,v){
   if(a==='enter')return sbxEnter(false);
@@ -8710,6 +8747,7 @@ function dbgAct(a,v){
   else if(a==='mslv'){msLoad();MS.L+=5;msSave()}
   else if(a==='god'){try{localStorage.setItem('sk_god',sbxGod()?'0':'1')}catch(e){}}
   else if(a==='blkfast'){try{localStorage.setItem('sk_blkfast',blkFast()?'0':'1')}catch(e){}} // (1.123) o bloqueio aparece na próxima passagem, sem esperar 2 mundos
+  else if(a==='lagm'){try{localStorage.setItem('sk_lagm',lagOn()?'0':'1')}catch(e){}}
   else if(a==='gravlog'){try{localStorage.setItem('sk_gravlog',gravShow()?'0':'1')}catch(e){}if(!gravShow()){const el=$('gravDbg');if(el)el.classList.add('hidden')}}
   else if(a==='bontut'){store.set('bonTut',{})}
   else if(a==='bon'){const k=BON_KINDS[v];if(!k)return;$('dbg').classList.add('hidden');start();
@@ -8780,12 +8818,13 @@ let last=performance.now(),lastDist=-1,lastSpk=-1,menuX=0;let orientWant=null;
 // Na qualidade Alta não há limite.
 let nextF=0;const FRAME_MS=1000/60;
 function frame(now){
+  const f0=performance.now();
   // (1.1) enquanto a abertura da Moonkit anima, o menu não é desenhado por trás dela (ela travava disputando o celular com o jogo)
   if(window.SK_INTRO===2){last=now;requestAnimationFrame(frame);return}
   if(S.quality!=='high'){if(now<nextF-4){requestAnimationFrame(frame);return}nextF=now-nextF>FRAME_MS?now+FRAME_MS:nextF+FRAME_MS}
   if(state==='play'&&last&&now-last>150)gravLog('· '+TX('tela travou ','screen froze ')+Math.round(now-last)+' ms');
   FIT_BUDGET=state==='play'?2:1e9;FX_BUDGET=state==='play'?1:1e9;BG_FIT=state==='play'?3:1e9;
-  let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
+  const gapMs=last?now-last:0;let rdt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=rdt;
   // app Android: tela deitada só durante a partida (e depois de girar o celular ao pedir para começar); nos menus segue o sensor
   {const ow=(state!=='menu'&&state!=='dead')||sideOK()||rotWait;if(ow!==orientWant){orientWant=ow;if(window.SKOrient)window.SKOrient.set(ow)}}
   MZ.mode=state==='play'||state==='paused'||state==='second'?(boss?'boss':'play'):'menu';
@@ -8824,7 +8863,7 @@ function frame(now){
   }
   blinkT-=rdt;if(blinkT<0)blinkT=2+Math.random()*3;
   if(state==='menu'&&!obs){resetWorld()}
-  invSync();{const r0=performance.now();render();RENDER_MS=performance.now()-r0}requestAnimationFrame(frame);
+  invSync();{const r0=performance.now();render();RENDER_MS=performance.now()-r0}if(SBX&&lagOn())lagNote(gapMs,performance.now()-f0);requestAnimationFrame(frame);
 }
 safe(()=>{if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}},'desafio');
 safe(()=>{newSeed();resetWorld();gen(4000)},'cenário do menu');
@@ -8862,7 +8901,7 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','Enter'].includes(e.code)){if(e.repeat||(document.activeElement&&document.activeElement.tagName==='SELECT'))return;if(document.activeElement&&document.activeElement.tagName==='BUTTON')document.activeElement.blur();press(e)}
   else if(e.code==='KeyP'||e.code==='Escape'){if(state==='play')pause();else if(state==='paused')resume();else if(!ui.settings.classList.contains('hidden'))closeSettings()}
 });
-function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(dbgPause,'teste');safe(dbgPauseObs,'teste')}
+function pause(){if(state!=='play')return;state='paused';showOnly('pause');safe(dbgPause,'teste');safe(dbgPauseObs,'teste');safe(lagPause,'medidor')}
 function resume(){if(boostAsk)return;if(isPortrait()){checkRot();return}state='play';showOnly();last=performance.now()}
 // (1.110) o toque que despausa (na tela de pausa) não pode virar um clique no botão de pausa que aparece embaixo do dedo:
 // o botão só pausa se o toque começou nele mesmo (ou pelo teclado)
