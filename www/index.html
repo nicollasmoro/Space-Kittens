@@ -5381,7 +5381,7 @@ function fitOf(src,sx,sy,sw,sh,key,k){
   return c}
 // (1.108) liso na corrida: cada cópia nova custa no celular. Se já existe uma cópia vizinha (±9%), usa ela;
 // durante a partida faz no máximo 2 cópias novas por quadro (o resto espera o próximo quadro), para não travar
-let FIT_BUDGET=1e9,VIG=null,TGR=null,CS_MOV=false;const GLOWS=new Map(),BEAMS=new Map();
+let FIT_BUDGET=1e9,VIG=null,TGR=null,CS_MOV=false,SHM=null;const GLOWS=new Map(),BEAMS=new Map();
 // brilho redondo pronto (cor no centro → transparente na borda); mid>0 põe um degrau no meio, como as nebulosas
 function glowSpr(col,mid){const k=col+'|'+mid;let c=GLOWS.get(k);if(c)return c;c=document.createElement('canvas');c.__smooth=1;c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,rgba(col,1));if(mid)g.addColorStop(.5,rgba(col,mid));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,128,128);if(GLOWS.size>64)GLOWS.clear();GLOWS.set(k,c);return c}
 function beamGrad(col){let g=BEAMS.get(col);if(g)return g;g=ctx.createLinearGradient(0,0,-120,H);g.addColorStop(0,rgba(col,1));g.addColorStop(1,rgba(col,0));if(BEAMS.size>32)BEAMS.clear();BEAMS.set(col,g);return g}
@@ -5414,8 +5414,22 @@ function bgDraw(src,a1,a2,a3,a4,a5,a6,a7,a8){
   if(!(f<.5)||f<=0)return DI0.apply(this,arguments); // até a metade o filtro simples ainda usa todos os pixels
   const k0=Math.min(48,Math.floor(-8*Math.log2(f)));let k=k0,c=fitHas(src,'BG',k0);
   if(!c)for(const d of [-1,1,-2,2]){const kk=k0+d;if(kk<0||kk>48)continue;const q=fitHas(src,'BG',kk);if(q){c=q;k=kk;break}}
-  if(!c){if(BG_FIT<=0)return DI0.apply(this,arguments);BG_FIT--;c=bgFit(src,iw,ih,k0)}
+  if(!c){if(BG_FIT<=0)return DI0.apply(this,arguments);BG_FIT--;c=BGA_OK?bgFitAsync(src,iw,ih,k0):bgFit(src,iw,ih,k0);if(!c)return DI0.apply(this,arguments)}
   const sc=Math.pow(2,-k/8);DI0.call(this,c,sx*sc,sy*sc,sw*sc,sh*sc,dx,dy,dw,dh)}
+// (1.136+) cópia lisa fora do quadro: a redução de cada peça (a parte cara, várias telas temporárias) é feita pelo próprio
+// navegador em paralelo (createImageBitmap com tamanho e suavização alta). Até ela chegar, a peça é desenhada direto da
+// imagem, como já acontecia quando o limite de cópias por quadro acabava. Só depois de confirmar que o navegador sabe
+// reduzir assim; senão segue a cópia feita no quadro (bgFit).
+let BGA_OK=false,BGA_N=0;
+try{if(window.createImageBitmap&&window.ImageData)createImageBitmap(new ImageData(8,8),{resizeWidth:2,resizeHeight:2,resizeQuality:'high'}).then(b=>{BGA_OK=b.width===2&&b.height===2;if(b.close)b.close()},()=>{})}catch(e){}
+function bgFitAsync(src,iw,ih,k){
+  let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}
+  const pk='BGp#'+k;if(M.get(pk)||BGA_N>=4)return null;M.set(pk,1);BGA_N++;
+  const sc=Math.pow(2,-k/8),rw=Math.max(1,Math.ceil(iw*sc)),rh=Math.max(1,Math.ceil(ih*sc));
+  createImageBitmap(src,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(bm=>{BGA_N--;M.delete(pk);
+    const c=document.createElement('canvas');c.width=rw+1;c.height=rh+1;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+    x.drawImage(bm,0,0,rw,rh,0,0,iw*sc,ih*sc);if(bm.close)bm.close();M.set('BG#'+k,c)},()=>{BGA_N--;M.delete(pk);BGA_OK=false});
+  return null}
 // cópia inteira no tamanho 2^(-k/8): reduz pela metade em telas temporárias (jogadas fora depois) e guarda só a cópia final,
 // para a memória extra ficar pequena (a cópia de uma peça reduzida 7 vezes tem ~2% dos pixels da imagem)
 function bgFit(src,iw,ih,k){
@@ -8484,9 +8498,20 @@ function render(){
         ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,R0,R0*1.04,0,0,Math.PI*2);ctx.fill();
         // malha hexagonal de energia com uma faixa de brilho passando
         ctx.save();ctx.beginPath();ctx.ellipse(0,0,R0-1,R0*1.04-1,0,0,Math.PI*2);ctx.clip();
+        // (1.136+) a malha parada (sem a faixa de brilho) sai de uma cópia pronta, feita uma vez por tamanho; a cada quadro só
+        // os hexágonos na faixa de brilho são traçados por cima. Com o modo 'lighter' as duas camadas somam exatamente o
+        // brilho de antes (base + faixa); antes eram ~60 hexágonos traçados por quadro, agora ~10
         const hs=6.5*cs,band=((T*.9)%1.6-.3)*R0*2.4-R0*1.2;ctx.lineWidth=.8;
-        for(let gy=-R0;gy<=R0;gy+=hs*1.5)for(let gx=-R0;gx<=R0;gx+=hs*1.732){const ox=gx+((Math.round(gy/(hs*1.5))&1)?hs*.866:0),d=Math.hypot(ox,gy)/R0,bb=Math.max(0,1-Math.abs(ox+gy*.4-band)/(hs*2.2));
-          const a=.05+.22*d*d+.45*bb;if(a<.06)continue;ctx.strokeStyle='rgba(150,220,255,'+a.toFixed(3)+')';ctx.beginPath();for(let k=0;k<6;k++){const an=Math.PI/6+k*Math.PI/3;ctx.lineTo(ox+Math.cos(an)*hs*.92,gy+Math.sin(an)*hs*.92)}ctx.closePath();ctx.stroke()}
+        const hex=(g,ox,gy,a)=>{g.strokeStyle='rgba(150,220,255,'+a.toFixed(3)+')';g.beginPath();for(let k=0;k<6;k++){const an=Math.PI/6+k*Math.PI/3;g.lineTo(ox+Math.cos(an)*hs*.92,gy+Math.sin(an)*hs*.92)}g.closePath();g.stroke()};
+        const mt=ctx.getTransform(),ps=Math.max(1,Math.hypot(mt.a,mt.b)),mk=Math.round(R0*4)+'|'+Math.round(ps*4)+'|'+LOOK.h;
+        if((!SHM||SHM.k!==mk)&&!(SHM&&CS_MOV)){const P=Math.ceil(ps*2)/2,sz=Math.ceil((R0*2+6)*P),c=SHM&&SHM.c.width>=sz&&SHM.c.width<sz*1.5?SHM.c:document.createElement('canvas');c.width=c.height=sz;
+          const g=c.getContext('2d');g.setTransform(P,0,0,P,sz/2,sz/2);g.lineWidth=.8;
+          g.beginPath();g.ellipse(0,0,R0-1,R0*1.04-1,0,0,Math.PI*2);g.clip();
+          for(let gy=-R0;gy<=R0;gy+=hs*1.5)for(let gx=-R0;gx<=R0;gx+=hs*1.732){const ox=gx+((Math.round(gy/(hs*1.5))&1)?hs*.866:0),d=Math.hypot(ox,gy)/R0,a0=.05+.22*d*d;if(a0>=.06)hex(g,ox,gy,a0)}
+          SHM={k:mk,c,P,R0}}
+        if(SHM){const k=R0/SHM.R0,hw=SHM.c.width/SHM.P/2*k;ctx.drawImage(SHM.c,-hw,-hw,hw*2,hw*2)}
+        const bh=hs*2.2;for(let gy=-R0;gy<=R0;gy+=hs*1.5){if(Math.abs(gy)>R0*1.04)continue;for(let gx=-R0;gx<=R0;gx+=hs*1.732){const ox=gx+((Math.round(gy/(hs*1.5))&1)?hs*.866:0),dd=Math.abs(ox+gy*.4-band);if(dd>=bh)continue;
+          const bb=1-dd/bh,d=Math.hypot(ox,gy)/R0,a0=.05+.22*d*d,a=a0+.45*bb;if(a<.06)continue;hex(ctx,ox,gy,a0>=.06&&SHM?.45*bb:a)}}
         ctx.restore();
         // borda que pulsa + arcos girando
         ctx.strokeStyle='rgba(170,230,255,'+(.55+.35*pu).toFixed(3)+')';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,R0,R0*1.04,0,0,Math.PI*2);ctx.stroke();
