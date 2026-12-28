@@ -1936,7 +1936,7 @@ function banner(i,portal){
   $('bName').textContent=BIOMES[i].name;$('bName').style.color=BIOMES[i].edge;$('bRule').textContent=''; // (1.123) sem a regra do mundo embaixo do nome: em alta velocidade não dá tempo de ler
 }
 
-function start(){runAt=performance.now();
+function start(){runAt=performance.now();lvSkip=null;
   if(isPortrait()){wantStart=true;checkRot();return}
   BOOST=null;boostAsk=false;$('boostAsk').classList.add('hidden');
   if(S.daily&&dailyState()){S.daily=false;store.set('settings',S);updModeSw()}
@@ -4852,9 +4852,13 @@ function update(h){
   // (1.123) com bloqueio armado nesta passagem, as entradas ficam largas (ENT_W)
   {const wI=Math.floor(ball.x/BIO_LEN);for(let w=wI-1;w<=wI;w++)for(const cx of connsFor(w)){const E=entOf(cx);if(boss||ball.x<cx+E.g0||ball.x>cx+E.g1)continue;
     const onC=ball.dir===-1&&ball.y-ceilY(ball.x)<BR+46,onF=ball.dir===1&&floorY(ball.x)-ball.y<BR+46;
-    if(LV===0){if(onC&&ball.x<=cx+E.u1){goLayer(1);break}if(onF&&ball.x>=cx+E.d0&&ball.x<=cx+E.d1){goLayer(-1);break}}
-    else if(LV===1){if(onF&&ball.x>=cx+E.e0&&ball.x<=cx+E.e1){goLayer(0,1);break}}
-    else{if(onC&&ball.x>=cx+E.e0&&ball.x<=cx+E.e1){goLayer(0,-1);break}}}}
+    // (1.139+) cada buraco tem o par do outro lado, no mesmo lugar e do mesmo tamanho: o do teto do centro é o do chão do céu,
+    // o do chão do centro é o do teto do subsolo. Quem acabou de sair por um buraco não entra de novo nele (lvSkip)
+    const sU=lvSkip&&lvSkip.cx===cx&&lvSkip.k==='u',sD=lvSkip&&lvSkip.cx===cx&&lvSkip.k==='d';
+    if(LV===0){if(!sU&&onC&&ball.x<=cx+E.u1){goLayer(1,0,cx,'u');break}if(!sD&&onF&&ball.x>=cx+E.d0&&ball.x<=cx+E.d1){goLayer(-1,0,cx,'d');break}}
+    else if(LV===1){if(!sU&&onF&&ball.x<=cx+E.u1){goLayer(0,1,cx,'u');break}}
+    else{if(!sD&&onC&&ball.x>=cx+E.d0&&ball.x<=cx+E.d1){goLayer(0,-1,cx,'d');break}}}
+    if(lvSkip&&(ball.x>lvSkip.cx+ENT_W.g1||ball.x<lvSkip.cx-1000))lvSkip=null}
   blkTick(hb);if(state!=='play')return;
   // estrelas escondidas
   {const w=Math.floor(ball.x/BIO_LEN);if(w!==ball.sw){ball.sw=w;updStars();markSeen(w)}}
@@ -7324,8 +7328,9 @@ function arrivalSafe(){
   for(let i=holes.length-1;i>=0;i--)if(holes[i].cx>x0&&holes[i].cx<x1)holes.splice(i,1);
   for(const q of pits)if(q.x<x1&&q.x+q.w>x0)q.dead=true;
 }
-function goLayer(lv,from){
-  BLK=null;lnX=ball.x;lnChg++; // (1.123) trocou de faixa: o bloqueio some e a conta dos 2 mundos recomeça
+let lvSkip=null; // passagem pela qual o gatinho acabou de chegar: o buraco de chegada não leva de volta
+function goLayer(lv,from,cx,k){
+  lvSkip=cx==null?null:{cx,k};BLK=null;lnX=ball.x;lnChg++; // (1.123) trocou de faixa: o bloqueio some e a conta dos 2 mundos recomeça
   // (1.092) a passagem (ou o chão rachado) ficou na camada de antes: ela é trocada por uma nova nesta camada
   const left=SECRETS.filter(z=>!z.done&&(z.lv||0)!==lv&&z.x1>ball.x);for(const z of left)z.done=true;
   switchLayer(lv);arrivalSafe();if(left.length)keepIf(pops,q=>!q.sec);
@@ -7370,8 +7375,9 @@ function drawEntrances(tm){
   for(let w=w0-1;w<=w0+1;w++)for(const cx of connsFor(w)){if(cx>camX+W+180||cx+780<camX-120)continue;
     const wd=entOf(cx)===ENT_W; // (1.123) faixa bloqueada à frente: entradas largas
     if(LV===0){drawVent(wd?cx-60:cx,true,TX('↑ CÉU',"↑ SKY"),'rgba(190,232,255,.85)','#bfe8ff',tm,wd?300:90);drawVent(wd?cx+290:cx+340,false,TX('↓ SUBSOLO',"↓ UNDERGROUND"),'rgba(30,8,0,.95)','#ff8a3d',tm,wd?300:90)}
-    else if(LV===1)drawVent(wd?cx+460:cx+520,false,TX('↓ CENTRO',"↓ CENTER"),'rgba(20,30,60,.9)','#9ad8ff',tm,wd?300:90);
-    else drawVent(wd?cx+460:cx+520,true,TX('↑ CENTRO',"↑ CENTER"),'rgba(255,200,140,.7)','#ffd9a0',tm,wd?300:90);
+    // (1.139+) o buraco do céu fica sob o buraco do teto do centro, e o do subsolo sobre o buraco do chão do centro
+    else if(LV===1)drawVent(wd?cx-60:cx,false,TX('↓ CENTRO',"↓ CENTER"),'rgba(20,30,60,.9)','#9ad8ff',tm,wd?300:90);
+    else drawVent(wd?cx+290:cx+340,true,TX('↑ CENTRO',"↑ CENTER"),'rgba(255,200,140,.7)','#ffd9a0',tm,wd?300:90);
   }
 }
 /* ---------- eventos da corrida: filhote perdido e rato espacial ladrão ----------
@@ -7728,7 +7734,7 @@ const BLK_N=2,                 // mundos inteiros na mesma faixa até aparecer o
   BLK_X0=800,BLK_X1=915,       // onde fica o bloqueio, contado do começo da passagem (as entradas largas acabam em +760)
   BLK_KINDS=['gas','fogo','eletrico','radiacao','parede'],
   BLK_C={gas:['#7dff6a','#d6ffb0'],fogo:['#ff7a2d','#ffd24d'],eletrico:['#6df0ff','#ffffff'],radiacao:['#d8ff3d','#fff27a'],parede:['#9aa3c7','#ffd24d']};
-// entradas: g0..g1 = trecho olhado; u = subir (centro, teto); d = descer (centro, chão); e = sair do céu/subsolo para o centro
+// entradas: g0..g1 = trecho olhado; u = subir (centro, teto) e descer do céu pelo mesmo buraco; d = descer (centro, chão) e subir do subsolo pelo mesmo buraco; e = antiga saída do céu/subsolo (antes da 1.139)
 const ENT_N={g0:-10,g1:620,u1:105,d0:325,d1:445,e0:505,e1:625},
   ENT_W={g0:-60,g1:760,u1:240,d0:290,d1:590,e0:460,e1:760};
 function entOf(cx){return BLK&&BLK.cx===cx&&BLK.lv===LV?ENT_W:ENT_N}
