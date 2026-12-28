@@ -856,7 +856,7 @@ if(LANG==='en'){document.documentElement.lang='en';const HT={"JOGAR":"PLAY","JOG
 const $=id=>document.getElementById(id);
 // (1.09) as duas telas de desenho são opacas (o fundo é pintado inteiro a cada quadro); avisar isso ao navegador poupa trabalho do celular para juntar a imagem
 const cv=$('c');let ctx=cv.getContext('2d',{alpha:false});
-const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d',{alpha:false});let bpr=.5,autoLvl=0,perfAcc=0,perfN=0,pauseDrawn=false,resumeAt=-1e9;
+const bgc=document.createElement('canvas'),bctx=bgc.getContext('2d',{alpha:false});let bpr=.5,autoLvl=0,perfAcc=0,perfN=0,pauseDrawn=false,resumeAt=-1e9,runAt=-1e9;
 // (1.108) gatinho 40% maior: desenho x1,4 e colisão 12→16 (cresce um pouco menos, continua com folga)
 const H=400,TOP=40,BOT=360,BR=16,CATK=1.4,BRX=2*(BR-12),M=20,BIO_LEN=800*M;
 
@@ -1936,7 +1936,7 @@ function banner(i,portal){
   $('bName').textContent=BIOMES[i].name;$('bName').style.color=BIOMES[i].edge;$('bRule').textContent=''; // (1.123) sem a regra do mundo embaixo do nome: em alta velocidade não dá tempo de ler
 }
 
-function start(){
+function start(){runAt=performance.now();
   if(isPortrait()){wantStart=true;checkRot();return}
   BOOST=null;boostAsk=false;$('boostAsk').classList.add('hidden');
   if(S.daily&&dailyState()){S.daily=false;store.set('settings',S);updModeSw()}
@@ -4595,6 +4595,13 @@ function sawSpr(r){return spr('saw'+r,r*2+4,r*2+4,g=>{g.translate(r+2,r+2);
   g.fillStyle='#2b3266';g.beginPath();g.arc(0,0,r*.27,0,7);g.fill();g.fillStyle='#ffcc33';g.beginPath();g.arc(0,0,r*.17,0,7);g.fill();
   g.fillStyle='#1a1a22';g.beginPath();g.moveTo(0,0);g.arc(0,0,r*.17,0,Math.PI/2);g.closePath();g.moveTo(0,0);g.arc(0,0,r*.17,Math.PI,Math.PI*1.5);g.closePath();g.fill()})}
 // brilho redondo das explosões, desenhado uma vez por cor (antes era um degradê novo por partícula a cada quadro)
+// (1.138+) faíscas redondas: cada cor vira uma bolinha pronta numa folha só, e o quadro só copia a bolinha. Antes cada faísca
+// era um círculo desenhado à parte (centenas por quadro na energia da estrela e na chuva de meteoros), pesado para a placa de vídeo.
+const EMB_C=24,EMB_N=16,EMB={c:null,x:null,m:new Map(),n:0};
+function embCell(col){let i=EMB.m.get(col);if(i!==undefined)return i;
+  if(!EMB.c){try{EMB.c=document.createElement('canvas');EMB.c.width=EMB_C*EMB_N;EMB.c.height=EMB_C*8;EMB.x=EMB.c.getContext('2d')}catch(e){EMB.n=1e9}}
+  if(!EMB.x||EMB.n>=EMB_N*8){EMB.m.set(col,-1);return -1}
+  i=EMB.n++;const X=EMB.x;X.fillStyle=col;X.beginPath();X.arc((i%EMB_N)*EMB_C+EMB_C/2,Math.floor(i/EMB_N)*EMB_C+EMB_C/2,EMB_C/2-1,0,Math.PI*2);X.fill();EMB.m.set(col,i);return i}
 const flashSpr=c=>spr('fl'+c,64,64,g=>{const gg=g.createRadialGradient(32,32,0,32,32,32);gg.addColorStop(0,'rgba(255,255,255,.95)');gg.addColorStop(.35,rgba(c,.6));gg.addColorStop(1,rgba(c,0));g.fillStyle=gg;g.fillRect(0,0,64,64)});
 const sparkSpr=()=>spr('spark',28,28,g=>{g.translate(14,14);const gg=g.createRadialGradient(0,0,0,0,0,14);gg.addColorStop(0,'rgba(255,240,160,.6)');gg.addColorStop(1,'rgba(255,216,77,0)');g.fillStyle=gg;g.beginPath();g.arc(0,0,14,0,7);g.fill();
   const st=()=>{g.beginPath();g.moveTo(0,-10);g.quadraticCurveTo(1.7,-1.7,10,0);g.quadraticCurveTo(1.7,1.7,0,10);g.quadraticCurveTo(-1.7,1.7,-10,0);g.quadraticCurveTo(-1.7,-1.7,0,-10);g.closePath()};
@@ -5459,22 +5466,27 @@ function bgDraw(src,a1,a2,a3,a4,a5,a6,a7,a8){
 // imagem, como já acontecia quando o limite de cópias por quadro acabava. Só depois de confirmar que o navegador sabe
 // reduzir assim; senão segue a cópia feita no quadro (bgFit).
 let BGA_OK=false,BGA_N=0;
+// (1.138+) cópias e peças que chegam prontas do navegador ou do worker entram numa fila e são colocadas em uso aos poucos
+// (1 por quadro no voo, 2 fora dele). Antes várias podiam chegar juntas entre dois quadros, e cada imagem nova pesa na
+// primeira vez que vai para a placa de vídeo. O medidor marca esses quadros como "imagens novas".
+const NEWQ=[];
+function newDrain(max){let n=0;while(NEWQ.length&&n<max){const f=NEWQ.shift();try{f()}catch(e){}n++}if(n)LAGP.n+=n}
 try{if(window.createImageBitmap&&window.ImageData)createImageBitmap(new ImageData(8,8),{resizeWidth:2,resizeHeight:2,resizeQuality:'high'}).then(b=>{BGA_OK=b.width===2&&b.height===2;if(b.close)b.close()},()=>{})}catch(e){}
 function fitOfAsync(src,sx,sy,sw,sh,key,k){
   let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}
   const fk=key+'#'+k,pk=key+'p#'+k;if(M.get(pk)||BGA_N>=4)return null;M.set(pk,1);BGA_N++;
   const sc=Math.pow(2,-k/8),rw=Math.max(1,Math.ceil(sw*sc)),rh=Math.max(1,Math.ceil(sh*sc));
-  createImageBitmap(src,sx,sy,sw,sh,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(bm=>{BGA_N--;M.delete(pk);
+  createImageBitmap(src,sx,sy,sw,sh,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(bm=>{NEWQ.push(()=>{BGA_N--;M.delete(pk);
     const c=document.createElement('canvas');c.width=rw+1;c.height=rh+1;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-    x.drawImage(bm,0,0,rw,rh,0,0,sw*sc,sh*sc);if(bm.close)bm.close();M.set(fk,c)},()=>{BGA_N--;M.delete(pk)});
+    x.drawImage(bm,0,0,rw,rh,0,0,sw*sc,sh*sc);if(bm.close)bm.close();M.set(fk,c)})},()=>{BGA_N--;M.delete(pk)});
   return null}
 function bgFitAsync(src,iw,ih,k){
   let M=MIPS.get(src);if(!M){M=new Map();MIPS.set(src,M)}
   const pk='BGp#'+k;if(M.get(pk)||BGA_N>=4)return null;M.set(pk,1);BGA_N++;
   const sc=Math.pow(2,-k/8),rw=Math.max(1,Math.ceil(iw*sc)),rh=Math.max(1,Math.ceil(ih*sc));
-  createImageBitmap(src,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(bm=>{BGA_N--;M.delete(pk);
+  createImageBitmap(src,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(bm=>{NEWQ.push(()=>{BGA_N--;M.delete(pk);
     const c=document.createElement('canvas');c.width=rw+1;c.height=rh+1;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-    x.drawImage(bm,0,0,rw,rh,0,0,iw*sc,ih*sc);if(bm.close)bm.close();M.set('BG#'+k,c)},()=>{BGA_N--;M.delete(pk);BGA_OK=false});
+    x.drawImage(bm,0,0,rw,rh,0,0,iw*sc,ih*sc);if(bm.close)bm.close();M.set('BG#'+k,c)})},()=>{BGA_N--;M.delete(pk);BGA_OK=false});
   return null}
 // cópia inteira no tamanho 2^(-k/8): reduz pela metade em telas temporárias (jogadas fora depois) e guarda só a cópia final,
 // para a memória extra ficar pequena (a cópia de uma peça reduzida 7 vezes tem ~2% dos pixels da imagem)
@@ -6428,11 +6440,12 @@ function drawBG(i,a,tm,lc){
     if(TW!==null)return TWon;TW=false;
     try{if(typeof OffscreenCanvas==='undefined'||!window.Worker||!window.createImageBitmap||!new OffscreenCanvas(1,1).getContext('2d'))return false;
       TW=new Worker(URL.createObjectURL(new Blob([TW_CODE],{type:'text/javascript'})));TWon=true;
-      TW.onmessage=e=>{const m=e.data,j=TWJ.get(m.key);TWJ.delete(m.key);
-        if(m.err||!m.out){TWon=false;return} // falhou: daqui em diante pinta no quadro, como antes
-        if(!j||IMG[j.name]!==j.o){m.out.close&&m.out.close();return} // a família foi solta enquanto pintava
-        lruSet(TINT,m.key,m.out,28)};
-      TW.onerror=()=>{TWon=false;TWJ.clear()};
+      TW.onmessage=e=>{const m=e.data,j=TWJ.get(m.key);
+        if(m.err||!m.out){TWJ.delete(m.key);TWon=false;return} // falhou: daqui em diante pinta no quadro, como antes
+        NEWQ.push(()=>{TWJ.delete(m.key);
+          if(!j||IMG[j.name]!==j.o){m.out.close&&m.out.close();return} // a família foi solta enquanto pintava
+          lruSet(TINT,m.key,m.out,28)})};
+      TW.onerror=()=>{TWon=false;TWJ.clear();NEWQ.length=0};
     }catch(e){TWon=false}
     return TWon}
   function tinted(name,stops){
@@ -8221,7 +8234,7 @@ const WARMC=document.createElement('canvas');WARMC.width=WARMC.height=4;const wc
    ou trabalho do jogo acima de 34 ms. Cada quadro lento é guardado junto com o que estava acontecendo (mundo, camada, chefe,
    propulsor, Ninhada, filhote, rato, fase bônus, poderes ligados e se o jogo preparou desenhos naquele quadro).
    A pausa mostra a lista; o botão Zerar começa de novo. Fica só na memória (fechar o app apaga). */
-const LAGP={t:0,f:0,g:0,b:0}; // peças pintadas, cópias lisas e camadas do gatinho preparadas neste quadro; b = entrou num mundo novo
+const LAGP={t:0,f:0,g:0,b:0,n:0}; // peças pintadas, cópias lisas e camadas do gatinho preparadas neste quadro; b = entrou num mundo novo
 const LAG={n:0,slow:0,by:new Map(),last:[]};
 function lagOn(){try{return SBX&&localStorage.getItem('sk_lagm')==='1'}catch(e){return false}}
 function lagCtx(){const t=[];
@@ -8233,13 +8246,13 @@ function lagCtx(){const t=[];
     for(const [k,v] of P)if(v>0&&PU[k])t.push(PU[k].name);if(shield>0&&PU.shield)t.push(PU.shield.name)}catch(e){}
   return t.join(' · ')}
 function lagNote(gap,work){
-  const pt=LAGP.t,pf=LAGP.f,pg=LAGP.g,pb=LAGP.b,prep=pt+pf+pg;LAGP.t=LAGP.f=LAGP.g=LAGP.b=0;
+  const pt=LAGP.t,pf=LAGP.f,pg=LAGP.g,pb=LAGP.b,pn=LAGP.n,prep=pt+pf+pg;LAGP.t=LAGP.f=LAGP.g=LAGP.b=LAGP.n=0;
   if(state!=='play')return;LAG.n++;if(gap<34&&work<34)return;LAG.slow++;
-  let k=lagCtx();if(performance.now()-resumeAt<3000)k+=' · '+TX('logo depois da pausa','right after pause');if(pb)k+=' · '+TX('mundo novo','new world');if(prep)k+=' · '+TX('preparou desenhos','prepared drawings');
+  let k=lagCtx();if(performance.now()-resumeAt<3000)k+=' · '+TX('logo depois da pausa','right after pause');if(pb)k+=' · '+TX('mundo novo','new world');if(performance.now()-runAt<3000)k+=' · '+TX('início da corrida','run start');if(prep)k+=' · '+TX('preparou desenhos','prepared drawings');if(pn)k+=' · '+TX('imagens novas','new images');
   let o=LAG.by.get(k);if(!o){o={n:0,gap:0,work:0};LAG.by.set(k,o)}o.n++;o.gap=Math.max(o.gap,gap);o.work=Math.max(o.work,work);
   const d=new Date(),hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
-  const pr=[pt?pt+TX(' peças',' pieces'):'',pf?pf+TX(' cópias',' copies'):'',pg?pg+TX(' camadas',' layers'):''].filter(Boolean).join(', ');
-  LAG.last.push(hh+' · '+Math.round(gap)+' ms ('+TX('jogo ','game ')+Math.round(work)+')'+(pr?' · '+TX('preparou ','prepared ')+pr:'')+' · '+lagCtx());
+  const pr=[pt?pt+TX(' peças',' pieces'):'',pf?pf+TX(' cópias',' copies'):'',pg?pg+TX(' camadas',' layers'):''].filter(Boolean).join(', ');const nw=pn?' · '+pn+TX(' imagens novas',' new images'):'';
+  LAG.last.push(hh+' · '+Math.round(gap)+' ms ('+TX('jogo ','game ')+Math.round(work)+')'+(pr?' · '+TX('preparou ','prepared ')+pr:'')+nw+' · '+lagCtx());
   if(LAG.last.length>8)LAG.last.shift();
   try{console.log('[SK travada]',LAG.last[LAG.last.length-1])}catch(e){}}
 function lagPause(){const e=$('pauseLag');if(!e)return;if(!lagOn()){e.classList.add('hidden');return}
@@ -8329,7 +8342,7 @@ function render(){
   // de uma vez (quadros de 150 a 270 ms): agora no máximo 2 peças novas e 1 cópia lisa por quadro; o resto vem nos seguintes
   // (1.133+) também no cometa e na dobra espacial, que passam por mundos muito rápido
   // (1.137+) o comentário acima estava na mesma linha do if e o desligava: desde a 1.135 o limite não valia nem no propulsor
-  const FLY=(BOOST||cometT>0||warpT>0)&&window.SKKIT&&SKKIT.budget;if(FLY){SKKIT.budget(2);BG_FIT=Math.min(BG_FIT,1)}
+  const FLY=(BOOST||cometT>0||warpT>0)&&window.SKKIT&&SKKIT.budget;newDrain(FLY?1:2);if(FLY){SKKIT.budget(2);BG_FIT=Math.min(BG_FIT,1)}
   SCN.x=xref;drawBG(bi,1,tm,camX+VOFF-b0);if(tb>0)drawBG(worldAt(nb+1),tb,tm,camX+VOFF-nb);
   if(FLY)SKKIT.budget(-1);
   if(!S.contrast){drawBGFX(P,tm);scenEvents(P,tm);scenLight()}
@@ -8617,7 +8630,9 @@ function render(){
     const k=p.k;if(k!=='flash'&&k!=='streak'&&k!=='star4'&&k!=='ember')continue;
     if(p.x<PL||p.x>PR)continue;
     const a=Math.max(0,p.life/p.max);
-    if(k==='ember'){ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s*a+.6,0,Math.PI*2);ctx.fill()}
+    if(k==='ember'){ctx.globalAlpha=a;const r=p.s*a+.6,i=embCell(p.c);
+      if(i<0){ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()}
+      else{const q=r*EMB_C/(EMB_C-2);ctx.drawImage(EMB.c,(i%EMB_N)*EMB_C,Math.floor(i/EMB_N)*EMB_C,EMB_C,EMB_C,p.x-q,p.y-q,q*2,q*2)}}
     else if(k==='flash'){const r=p.s*(.55+.75*(1-a));ctx.globalAlpha=a;ctx.drawImage(flashSpr(p.c),p.x-r,p.y-r,r*2,r*2)}
     else if(k==='streak'){ctx.lineCap='round';ctx.globalAlpha=a;ctx.strokeStyle=p.c;ctx.lineWidth=p.s*a+.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.035,p.y-p.vy*.035);ctx.stroke()}
     else{ctx.globalAlpha=a;ctx.fillStyle=p.c;const r=p.s*(.4+.6*Math.abs(Math.sin(p.life*14)));ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*.22,-r*.22);ctx.lineTo(r,0);ctx.lineTo(r*.22,r*.22);ctx.lineTo(0,r);ctx.lineTo(-r*.22,r*.22);ctx.lineTo(-r,0);ctx.lineTo(-r*.22,-r*.22);ctx.closePath();ctx.fill();ctx.restore()}
@@ -8984,7 +8999,7 @@ function frame(now){
     if(sparksRun!==lastSpk){lastSpk=sparksRun;$('spk').textContent='✦ '+sparksRun}
     if(obs.length>80){obs=obs.filter(o=>o.x+o.w>camX-200);sparks=sparks.filter(s=>s.x>camX-200);pads=pads.filter(q=>q.x+q.w>camX-200);drops=drops.filter(d=>!d.dead&&d.x+d.w>camX-200);mines=mines.filter(m=>!m.dead&&m.x+m.w>camX-200);holes=holes.filter(q=>q.x+q.w>camX-300);stars=stars.filter(t=>t.x>camX-200);branches=branches.filter(b=>b.x1>camX-400);pus=pus.filter(p=>p.x>camX-200);SECRETS=SECRETS.filter(z=>z.x1>camX-900);while(terr.length>3&&terr[1].x1<camX-600)terr.shift()}
     // emissores contínuos
-    if(starT>0)for(let i=0;i<3;i++)particles.push({k:'ember',x:ball.x+(Math.random()-.5)*24,y:ball.y+(Math.random()-.5)*24,vx:-160-Math.random()*120,vy:(Math.random()-.5)*120,life:.5,max:.5,c:'hsl('+Math.floor(Math.random()*360)+',100%,65%)',s:2.5+Math.random()*2,g:0});
+    if(starT>0)for(let i=0;i<3;i++)particles.push({k:'ember',x:ball.x+(Math.random()-.5)*24,y:ball.y+(Math.random()-.5)*24,vx:-160-Math.random()*120,vy:(Math.random()-.5)*120,life:.5,max:.5,c:'hsl('+Math.floor(Math.random()*36)*10+',100%,65%)',s:2.5+Math.random()*2,g:0});
     else if(cometT>0)for(let i=0;i<4;i++)particles.push({k:'ember',x:ball.x-8+Math.random()*6,y:ball.y+(Math.random()-.5)*16,vx:-200-Math.random()*250,vy:(Math.random()-.5)*90,life:.35+Math.random()*.25,max:.6,c:['#ff8a3d','#ffd84d','#ff4d1a'][i%3],s:3+Math.random()*3,g:-.1});
     else if(combo>=3&&Math.random()<.6)particles.push({k:'ember',x:ball.x-6,y:ball.y+(Math.random()-.5)*12,vx:-120-Math.random()*100,vy:(Math.random()-.5)*60-ball.dir*40,life:.4,max:.4,c:'#ffd84d',s:2+Math.random()*2,g:0});
   }else if(state==="menu"){camX=menuX}
@@ -9003,7 +9018,7 @@ function frame(now){
   // (que borra o fundo), e o celular seguia trabalhando e esquentando parado
   invSync();if(!(state==='paused'&&!boostAsk&&pauseDrawn)){const r0=performance.now();render();RENDER_MS=performance.now()-r0;if(state==='paused')pauseDrawn=true}
   // (1.137+) parado na pausa, aproveita para preparar o fundo do próximo mundo (fora da tela), e a volta já encontra ele pronto
-  else{RENDER_MS=0;safe(bgWarm,'preparo')}if(SBX&&lagOn())lagNote(gapMs,performance.now()-f0);requestAnimationFrame(frame);
+  else{RENDER_MS=0;newDrain(4);safe(bgWarm,'preparo')}if(SBX&&lagOn())lagNote(gapMs,performance.now()-f0);requestAnimationFrame(frame);
 }
 safe(()=>{if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}},'desafio');
 safe(()=>{newSeed();resetWorld();gen(4000)},'cenário do menu');
