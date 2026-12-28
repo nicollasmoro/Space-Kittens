@@ -1903,10 +1903,13 @@ safe(loadRecords,'recorde');
 const ui={worlds:$('worlds'),hud:$('hud'),menu:$('menu'),over:$('over'),pause:$('pause'),settings:$('settings'),tree:$('tree'),coll:$('coll')};
 function showOnly(...ids){for(const k of ['menu','over','pause'])ui[k].classList.toggle('hidden',!ids.includes(k))}
 
+// (1.133+) o letreiro do mundo recomeçava a animação lendo b.offsetWidth, o que obrigava o navegador a recalcular a página
+// inteira no meio do quadro (no celular, um quadro travado a cada mundo novo e na largada). Agora ele some neste quadro e volta
+// no seguinte: a animação recomeça igual, sem a conta no meio do jogo
+let bannerRaf=0;
 function banner(i,portal){
-  const b=$('banner');b.classList.add('hidden');void b.offsetWidth;
+  LAGP.b++;const b=$('banner');b.classList.add('hidden');cancelAnimationFrame(bannerRaf);bannerRaf=requestAnimationFrame(()=>{bannerRaf=0;if(!boostAsk)b.classList.remove('hidden')});
   $('bName').textContent=BIOMES[i].name;$('bName').style.color=BIOMES[i].edge;$('bRule').textContent=''; // (1.123) sem a regra do mundo embaixo do nome: em alta velocidade não dá tempo de ler
-  b.classList.remove('hidden');
 }
 
 function start(){
@@ -1944,7 +1947,7 @@ function start(){
 function boostM(){return Math.floor(best/BOOST_REC)*1000}
 function canBoost(){return !S.daily&&boostM()>0&&totalSparks>=BOOST_COST}
 // a partida já está montada e parada (state 'paused'); boostAsk impede que um toque fora dos botões despause
-function askBoost(){const m=fmtN(boostM());boostAsk=true;boostAskAt=performance.now();state='paused';$('banner').classList.add('hidden');
+function askBoost(){const m=fmtN(boostM());boostAsk=true;boostAskAt=performance.now();state='paused';cancelAnimationFrame(bannerRaf);$('banner').classList.add('hidden');
   $('baT').textContent=TX('Usar o propulsor?','Use the thruster?');$('baS').textContent=TX('Comece '+m+' m à frente com o propulsor ultrassônico.','Start '+m+' m ahead with the ultrasonic thruster.');
   $('baW').textContent=TX('Você tem ✦ ','You have ✦ ')+fmtN(totalSparks);$('baGo').textContent='✦ '+BOOST_COST+TX(' · USAR',' · USE');$('baNo').textContent=TX('Agora não','Not now');
   $('boostAsk').classList.remove('hidden');$('baNo').focus()}
@@ -6558,8 +6561,11 @@ function drawBG(i,a,tm,lc){
     const wallY=(i,top)=>{const n=Math.min(N-1,i+1);return top?Math.max(CY[i],CY[n])-SURF-38:Math.min(FY[i],FY[n])+SURF+38};
     for(const top of [false,true]){ctx.fillStyle=top?gC:gF;
       const rw=rt('-parede-tile');for(let i=0;i<N;i++){if(!fam[i])continue;const pw=rw||im(KITS[fam[i]].p+'-parede-tile');if(!pw)continue;
-        const v=wallY(i,top),cell=Math.floor((XS[i]+V)/T);let j=i;
-        while(j+1<N&&fam[j+1]===fam[i]&&Math.floor((XS[j+1]+V+step-.01)/T)===cell&&wallY(j+1,top)===v)j++;
+        // (1.133+) no céu e no subsolo o terreno é uma curva e cada coluna de 8 px tinha uma altura de parede: eram ~240 desenhos
+        // por quadro. Agora colunas vizinhas com até 5 px de diferença viram uma fatia só, começando na mais alta (no chão) ou
+        // indo até a mais baixa (no teto): a diferença fica escondida atrás da faixa do chão/teto, que é opaca nessa altura
+        const v0=wallY(i,top),cell=Math.floor((XS[i]+V)/T);let j=i,v=v0;
+        while(j+1<N&&fam[j+1]===fam[i]&&Math.floor((XS[j+1]+V+step-.01)/T)===cell){const vn=wallY(j+1,top);if(Math.abs(vn-v0)>5)break;j++;v=top?Math.max(v,vn):Math.min(v,vn)}
         const x=XS[i],w=XS[j]-XS[i]+step;
         if(!top){if(v<H+4){col(pw,x,Math.floor(v),H+4,w);ctx.fillRect(x,v,w+.4,H+4-v)}} // só o que fica na tela
         else if(v>-4){col(pw,x,-4,Math.ceil(v),w);ctx.fillRect(x,-4,w+.4,v+4)}
@@ -6569,10 +6575,15 @@ function drawBG(i,a,tm,lc){
     // (em subida ou descida a fatia é inclinada junto com o terreno, para não ficar em degraus)
     const slice=(img,x,w,y0,y1,dy)=>{const sx=(((x+V)%512)+512)%512*2;
       if(y1===y0){ctx.drawImage(img,sx,0,w*2,96,x,y0+dy,w+.4,48);return}
-      ctx.save();ctx.transform(1,(y1-y0)/step,0,1,x,y0+dy);ctx.drawImage(img,sx,0,w*2,96,0,0,w+.4,48);ctx.restore()};
+      ctx.save();ctx.transform(1,(y1-y0)/w,0,1,x,y0+dy);ctx.drawImage(img,sx,0,w*2,96,0,0,w+.4,48);ctx.restore()};
     for(const [Y,part,dy] of [[FY,'-chao-tile',SURF-3],[CY,'-teto-tile',-SURF+3-48]])
       {const rp=rt(part);for(let i=0;i<N;i++){if(!fam[i])continue;const img=rp||im(KITS[fam[i]].p+part);if(!img)continue;const n=Math.min(N-1,i+1);
-        if(Y[n]!==Y[i]){slice(img,XS[i],step,Y[i],Y[n],dy);continue}
+        // (1.133+) rampa: colunas seguidas que cabem numa reta (até meio ponto de diferença) viram uma fatia inclinada só, em vez
+        // de uma por coluna de 8 px (no céu e no subsolo o chão e o teto são curvas, e eram ~240 fatias por quadro)
+        if(Y[n]!==Y[i]){let j=i;const c0=Math.floor((XS[i]+V)/512);
+          while(j+2<N&&j-i<11&&fam[j+1]===fam[i]&&Math.floor((XS[j+1]+V+step-.01)/512)===c0){const e=j+2,ya=Y[i],yb=Y[e];let fit=true;
+            for(let k=i+1;k<e;k++)if(Math.abs(Y[k]-(ya+(yb-ya)*(k-i)/(e-i)))>.5){fit=false;break}if(!fit)break;j++}
+          slice(img,XS[i],XS[j]-XS[i]+step,Y[i],Y[j+1],dy);i=j;continue}
         const j=span(i,Y,512);slice(img,XS[i],XS[j]-XS[i]+step,Y[i],Y[i],dy);i=j}}
   }
 
@@ -8104,7 +8115,7 @@ const WARMC=document.createElement('canvas');WARMC.width=WARMC.height=4;const wc
    ou trabalho do jogo acima de 34 ms. Cada quadro lento é guardado junto com o que estava acontecendo (mundo, camada, chefe,
    propulsor, Ninhada, filhote, rato, fase bônus, poderes ligados e se o jogo preparou desenhos naquele quadro).
    A pausa mostra a lista; o botão Zerar começa de novo. Fica só na memória (fechar o app apaga). */
-const LAGP={t:0,f:0,g:0}; // peças pintadas, cópias lisas e camadas do gatinho preparadas neste quadro
+const LAGP={t:0,f:0,g:0,b:0}; // peças pintadas, cópias lisas e camadas do gatinho preparadas neste quadro; b = entrou num mundo novo
 const LAG={n:0,slow:0,by:new Map(),last:[]};
 function lagOn(){try{return SBX&&localStorage.getItem('sk_lagm')==='1'}catch(e){return false}}
 function lagCtx(){const t=[];
@@ -8116,9 +8127,9 @@ function lagCtx(){const t=[];
     for(const [k,v] of P)if(v>0&&PU[k])t.push(PU[k].name);if(shield>0&&PU.shield)t.push(PU.shield.name)}catch(e){}
   return t.join(' · ')}
 function lagNote(gap,work){
-  const pt=LAGP.t,pf=LAGP.f,pg=LAGP.g,prep=pt+pf+pg;LAGP.t=LAGP.f=LAGP.g=0;
+  const pt=LAGP.t,pf=LAGP.f,pg=LAGP.g,pb=LAGP.b,prep=pt+pf+pg;LAGP.t=LAGP.f=LAGP.g=LAGP.b=0;
   if(state!=='play')return;LAG.n++;if(gap<34&&work<34)return;LAG.slow++;
-  let k=lagCtx();if(prep)k+=' · '+TX('preparou desenhos','prepared drawings');
+  let k=lagCtx();if(pb)k+=' · '+TX('mundo novo','new world');if(prep)k+=' · '+TX('preparou desenhos','prepared drawings');
   let o=LAG.by.get(k);if(!o){o={n:0,gap:0,work:0};LAG.by.set(k,o)}o.n++;o.gap=Math.max(o.gap,gap);o.work=Math.max(o.work,work);
   const d=new Date(),hh=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
   const pr=[pt?pt+TX(' peças',' pieces'):'',pf?pf+TX(' cópias',' copies'):'',pg?pg+TX(' camadas',' layers'):''].filter(Boolean).join(', ');
