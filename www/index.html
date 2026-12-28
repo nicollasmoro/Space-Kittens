@@ -5939,7 +5939,8 @@ function wormArt(lc){
   const AN=OV('original-minhoca-anel',2),CE=OA('original-minhoca-centro-1');if(!AN||!CE)return false;
   const cx=W*.5,cy=200,n=fxLite()?10:16;
   ctx.save();ctx.globalCompositeOperation='lighter';
-  for(let k=0;k<n;k++){const t=(tmG*.32+k/n)%1,r=12+t*t*720;ctx.save();ctx.translate(cx,cy);ctx.rotate(t*2.2+tmG*.25);ctx.globalAlpha=GA*t*(1-t)*.9;ctx.drawImage(AN[k%2],-r,-r*.58,r*2,r*1.16);ctx.restore()}
+  for(let k=0;k<n;k++){const t=(tmG*.32+k/n)%1;if(t>.8)continue; // (1.13x) os anéis mais de fora (quase transparentes e do tamanho da tela) somem um pouco antes: o túnel pesava o quadro todo
+    const r=12+t*t*720;ctx.save();ctx.translate(cx,cy);ctx.rotate(t*2.2+tmG*.25);ctx.globalAlpha=GA*t*(1-t)*.9*Math.min(1,(.8-t)/.12);ctx.drawImage(AN[k%2],-r,-r*.58,r*2,r*1.16);ctx.restore()}
   ctx.globalAlpha=GA;ctx.strokeStyle='rgba(61,255,210,.12)';ctx.lineWidth=2;for(let i=0;i<28;i++){const a=i/28*Math.PI*2+tmG*.4;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*20,cy+Math.sin(a)*12);ctx.quadraticCurveTo(cx+Math.cos(a+.6)*180,cy+Math.sin(a+.6)*105,cx+Math.cos(a+1)*600,cy+Math.sin(a+1)*350);ctx.stroke()}
   {const s=190;ctx.translate(cx,cy);ctx.rotate(-tmG*.5);ctx.drawImage(CE,-s/2,-s/2,s,s)}
   ctx.restore();return true}
@@ -6333,6 +6334,8 @@ function drawBG(i,a,tm,lc){
   // como "nada para pintar" e o mundo era dado como pronto; agora o pré-aquecimento espera a imagem e pinta depois.
   let wPend=false;
   const pend=o=>{if(tBudget>=0&&o&&!o.ok&&!o.err)wPend=true};
+  // (1.13x) voo do propulsor: limite de peças novas pintadas por quadro (as que não couberem aparecem nos quadros seguintes)
+  function budget(n){tBudget=n}
   function warm(fn){tBudget=1;wPend=false;try{fn()}finally{const fresh=tBudget===1&&!wPend;tBudget=-1;return fresh}}
   function tinted(name,stops){
     const key=name+'|'+stops.map(s=>s[0]+':'+s[1]).join('|');
@@ -6609,7 +6612,7 @@ function drawBG(i,a,tm,lc){
     g.globalCompositeOperation='source-atop';g.fillStyle='rgba(14,10,34,'+a+')';g.fillRect(0,0,c.width,c.height);lruSet(DIM,k,c,8);return c}
   // (25/12) o kit do mundo já chegou (ou o mundo não tem kit e é desenhado por código)?
   const wready=f=>!S.contrast&&(!KITS[f]||ok(f))&&comOk();
-  window.SKKIT={tick,keep,need,ok,warm,wready,ver:()=>cver,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
+  window.SKKIT={tick,keep,budget,need,ok,warm,wready,ver:()=>cver,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
 })();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
@@ -8094,7 +8097,7 @@ function drawGateObs(o,P,tm){
    olha até dois trechos à frente (túnel e destino do buraco de minhoca), lembra dos mundos já prontos e também funciona
    no céu e no subsolo (antes ficava desligado lá). */
 const WARMC=document.createElement('canvas');WARMC.width=WARMC.height=4;const wctx=WARMC.getContext('2d');wctx.drawImage=bgDraw; // (1.115) o pré-aquecimento já faz as cópias lisas do fundo (bgDraw)
-let warmW=-1,warmK=0;const WARM_OK=new Map(); // mundo -> versão do cache quando ficou pronto
+let warmW=-1,warmK=0,RENDER_MS=0,warmSkip=0;const WARM_OK=new Map(); // mundo -> versão do cache quando ficou pronto
 function bgWarm(){
   // (25/12) também roda no céu e no subsolo: o fundo do mundo continua sendo desenhado por trás deles, e antes as trocas
   // de mundo feitas lá (ou a volta para o centro) chegavam com nada pintado
@@ -8102,6 +8105,9 @@ function bgWarm(){
   const xref=camX+W*.28,ver=SKKIT.ver();let b=bounds(xref)[1],wi=-1;
   for(let n=0;n<2;n++){if(b-xref>6000||b>=BIO_LEN*(W_END+1))break;const w=worldAt(b+1);if(WARM_OK.get(w)!==ver){wi=w;break}b=bounds(b+1)[1]}
   if(wi<0)return;
+  // (1.13x) o pré-aquecimento só pinta quando o quadro anterior deixou folga (até 12 ms), e pelo menos 1 vez a cada 3 quadros.
+  // No buraco de minhoca ele rodava quase sem parar (um destino novo a cada 9 s) e somava 10 a 30 ms em quadros já pesados.
+  if(RENDER_MS>12&&warmSkip<2){warmSkip++;return}warmSkip=0;
   warmStep(wi);
 }
 // um passo do pré-aquecimento do mundo wi (no máximo uma peça pintada e uma cópia lisa); true quando ele ficou pronto
@@ -8165,7 +8171,11 @@ function render(){
   baseT(scale*bpr,bpr,0,0);
   // fundo do bioma com transição
   const xref=camX+W*.28,bi=worldAt(xref),[b0,nb]=bounds(xref),pw=isPortal(nb)?120:450,tb=Math.max(0,Math.min(1,(xref-(nb-pw))/pw));
+  // (1.13x) no voo do propulsor o gatinho atravessa um mundo a cada fração de segundo e cada um pintava todas as peças
+  // de uma vez (quadros de 150 a 270 ms): agora no máximo 2 peças novas e 1 cópia lisa por quadro; o resto vem nos seguintes
+  const FLY=BOOST&&window.SKKIT&&SKKIT.budget;if(FLY){SKKIT.budget(2);BG_FIT=Math.min(BG_FIT,1)}
   SCN.x=xref;drawBG(bi,1,tm,camX+VOFF-b0);if(tb>0)drawBG(worldAt(nb+1),tb,tm,camX+VOFF-nb);
+  if(FLY)SKKIT.budget(-1);
   if(!S.contrast){drawBGFX(P,tm);scenEvents(P,tm);scenLight()}
   if(LV&&!S.contrast)drawLvBG(tm);
   // poeira
@@ -8814,7 +8824,7 @@ function frame(now){
   }
   blinkT-=rdt;if(blinkT<0)blinkT=2+Math.random()*3;
   if(state==='menu'&&!obs){resetWorld()}
-  invSync();render();requestAnimationFrame(frame);
+  invSync();{const r0=performance.now();render();RENDER_MS=performance.now()-r0}requestAnimationFrame(frame);
 }
 safe(()=>{if(S.daily&&dailyState()){S.daily=false;store.set('settings',S)}},'desafio');
 safe(()=>{newSeed();resetWorld();gen(4000)},'cenário do menu');
