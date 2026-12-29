@@ -6748,7 +6748,7 @@ function drawBG(i,a,tm,lc){
     g.globalCompositeOperation='source-atop';g.fillStyle='rgba(14,10,34,'+a+')';g.fillRect(0,0,c.width,c.height);lruSet(DIM,k,c,8);return c}
   // (25/12) o kit do mundo já chegou (ou o mundo não tem kit e é desenhado por código)?
   const wready=f=>!S.contrast&&(!KITS[f]||ok(f))&&comOk();
-  window.SKKIT={tick,keep,budget,need,ok,warm,wready,ver:()=>cver,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
+  window.SKKIT={tick,keep,budget,need,ok,warm,wready,busy:()=>TWJ.size,ver:()=>cver,bgProps,setWorld,sky,skyOn,cel,planet,mid,deco,lm,lmDraw,terrain,spike,saw,star,pad,art,artTint,artDim};
 })();
 
 /* ---------- cenários variados (temas, trechos, marcos, chão/teto, obstáculos, eventos e luz) ----------
@@ -8289,6 +8289,10 @@ function warmStep(wi){
   if(WARM_OK.get(wi)===SKKIT.ver())return true;
   if(wi!==warmW){warmW=wi;warmK=0}
   if(!SKKIT.wready(BIOMES[wi].fam))return false; // as imagens do kit ainda estão chegando: espera
+  // (1.140+) peças e cópias pedidas no passo anterior ainda estão sendo feitas em paralelo: o passo seguinte só pediria as mesmas
+  // de novo e desenharia o fundo inteiro fora da tela à toa. Espera elas chegarem (no fim do mundo dos buracos de minhoca isso
+  // somava um fundo inteiro a mais em quase todo quadro, junto com o portal e a transição)
+  if(BGA_N>0||NEWQ.length||(SKKIT.busy&&SKKIT.busy()>0))return false;
   const ver=SKKIT.ver();
   const sv=ctx,lq=LMQ;ctx=wctx;let fresh=false;
   // no máximo uma cópia lisa por quadro no pré-aquecimento (junto com no máximo uma peça pintada): ele não pode virar
@@ -8343,7 +8347,10 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=P.bg2;ctx.fillRect(0,0,bgc.width,bgc.height);
   baseT(scale*bpr,bpr,0,0);
   // fundo do bioma com transição
-  const xref=camX+W*.28,bi=worldAt(xref),[b0,nb]=bounds(xref),pw=isPortal(nb)?120:450,tb=Math.max(0,Math.min(1,(xref-(nb-pw))/pw));
+  // (1.140+) no fim do mundo dos buracos de minhoca sobra um pedaço de túnel de 500 px antes do portal do mundo seguinte, e a
+  // transição de 450 px desenhava dois fundos inteiros em quase todo ele, junto com o portal do túnel (a travada na estação do
+  // fim do mundo). Saindo do túnel a transição é curta (120 px), como nos portais do buraco de minhoca, e nunca passa de 40% do trecho
+  const xref=camX+W*.28,bi=worldAt(xref),[b0,nb]=bounds(xref),pw=isPortal(nb)||bi===WH?120:Math.min(450,Math.max(120,(nb-b0)*.4)),tb=Math.max(0,Math.min(1,(xref-(nb-pw))/pw));
   // (1.13x) no voo do propulsor o gatinho atravessa um mundo a cada fração de segundo e cada um pintava todas as peças
   // de uma vez (quadros de 150 a 270 ms): agora no máximo 2 peças novas e 1 cópia lisa por quadro; o resto vem nos seguintes
   // (1.133+) também no cometa e na dobra espacial, que passam por mundos muito rápido
