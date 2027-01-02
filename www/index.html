@@ -1418,7 +1418,7 @@ const PU={
   quant:{name:TX('SALTO QUÂNTICO',"QUANTUM LEAP"),desc:TX('cada toque teletransporta para o outro lado',"each tap teleports you to the other side"),c:'#4eeaff',dur:6},
   brood:{name:TX('NINHADA',"KITTEN SQUAD"),desc:TX('3 filhotes seguem você e seguram batidas',"3 kittens follow you and take hits for you"),c:'#ff9df5',dur:15},
   // (1.141+) a erva dos gatos: os obstáculos viram faíscas e a tela fica toda mole e colorida
-  catnip:{name:'CATNIP',desc:TX('a erva dos gatos: os obstáculos viram faíscas',"catnip: obstacles turn into sparks"),c:'#8dff6a',dur:7},
+  catnip:{name:'CATNIP',desc:TX('a erva dos gatos: os obstáculos viram faíscas',"catnip: obstacles turn into sparks"),c:'#8dff6a',dur:10},
   // (1.113) não é poder: vai para o inventário e é usado sozinho quando o gatinho cai num buraco (teto do céu, chão do subsolo)
   prop:{name:TX('PROPULSOR DE RETORNO',"RETURN THRUSTER"),desc:TX('traz você de volta se cair num buraco',"brings you back if you fall into a hole"),c:'#35e0c0',dur:0}
 };
@@ -3885,14 +3885,15 @@ function catnipFx(){const on=catnipT>0&&!!ball&&(state==='play'||state==='paused
   cv.style.filter='hue-rotate('+(170*e*S1(t*1.3)).toFixed(1)+'deg) saturate('+(1+.55*e).toFixed(2)+')';
   cv.style.transform='perspective(900px) rotateY('+(7*e*S1(t*.8)).toFixed(2)+'deg) rotateX('+(4*e*S1(t*1.05+.5)).toFixed(2)+'deg) rotate('+(1.3*e*S1(t*1.7)).toFixed(2)+'deg) skewX('+(3.2*e*S1(t*1.1+1)).toFixed(2)+'deg) skewY('+(.8*e*S1(t*1.9+2)).toFixed(2)+'deg) scale('+(1+.08*e+.025*e*S1(t*2.3)).toFixed(3)+','+(1+.08*e+.025*e*Math.cos(t*2.1)).toFixed(3)+')'}
 // (1.141+) ondulações do Catnip: depois do quadro pronto, a imagem é copiada e redesenhada em faixas
-// deslocadas para os lados numa onda que corre pela tela (como olhar através da água). São só cópias de imagem
-// (1 cópia inteira + 18 faixas; 10 no modo leve), que o celular faz na placa de vídeo. Nada pisca.
+// bem finas (2 px da tela; 4 px no modo leve) deslocadas para os lados numa onda que corre pela tela (como olhar através da água).
+// Com faixas finas a diferença entre uma e a vizinha fica abaixo de 1 px e a onda parece contínua (com 18 faixas
+// largas o fundo aparecia cortado em tiras). São só cópias de imagem, que o celular faz na placa de vídeo. Nada pisca.
 // Com "Efeitos reduzidos" ou alto contraste não ondula.
 let cnBuf=null,cnBctx=null;
 function catnipRipple(){if(!(catnipT>0&&ball&&(state==='play'||state==='paused'))||S.reduce||S.contrast)return;
   const e=Math.max(0,Math.min(1,(catnipT0-catnipT)/.8,catnipT/1.2));if(e<=.01)return;
   const w=cv.width,hh=cv.height;if(!cnBuf||cnBuf.width!==w||cnBuf.height!==hh){cnBuf=document.createElement('canvas');cnBuf.width=w;cnBuf.height=hh;cnBctx=cnBuf.getContext('2d',{alpha:false})}
-  cnBctx.drawImage(cv,0,0);const n=fxLite()?10:18,sh=Math.ceil(hh/n),A=12*dpr*e,t=gameT;
+  cnBctx.drawImage(cv,0,0);const sh=fxLite()?4:2,n=Math.ceil(hh/sh),A=12*dpr*e,t=gameT;
   ctx.save();ctx.setTransform(1,0,0,1,0,0);
   for(let i=0;i<n;i++){const y=i*sh,yc=(y+sh/2)/hh,dx=A*(Math.sin(yc*9.4+t*3.1)+.45*Math.sin(yc*21-t*4.3)),sy=1+.04*e*Math.sin(yc*6.3-t*2.2);
     ctx.drawImage(cnBuf,0,y,w,sh,dx-(w*(sy-1))/2,y,w*sy,sh+1)}
@@ -4664,8 +4665,17 @@ const PU_ART={shield:'escudo',magnet:'ima',comet:'cometa',clock:'camera-lenta',l
   miniprop:'mini-propulsor'}; // (1.128) mini propulsor do inventário da corrida: enquanto o arquivo não existir, usa o desenho do propulsor de retorno
 const PUI={};
 for(const k in PU_ART){try{const im=new Image();im.onload=()=>{PUI[k]=im;invKey=''};im.src='kits/comum/comum-poder-'+PU_ART[k]+'.webp'}catch(e){}}
+// (1.141+) o desenho do power-up era reduzido de 128 px para o tamanho da tela numa passada só, com a suavização
+// mais simples do navegador, e as bordas ficavam serrilhadas. Agora reduz pela metade em passos, com suavização
+// alta, até chegar perto do tamanho final (cópia guardada por imagem e tamanho).
+const PUI_FIT=new Map();
+function puiFit(im,px){px=Math.max(8,Math.round(px));const key=im.src+'@'+px;let c=PUI_FIT.get(key);if(c)return c;
+  let cur=im,cw=im.naturalWidth||im.width,ch=im.naturalHeight||im.height;
+  while(cw/2>=px){const n=document.createElement('canvas');n.width=Math.ceil(cw/2);n.height=Math.ceil(ch/2);const x=n.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,n.width,n.height);cur=n;cw=n.width;ch=n.height}
+  c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,px,px);
+  PUI_FIT.set(key,c);return c}
 function iconArt(g,t,s){
-  if(PUI[t]){g.drawImage(PUI[t],0,0,s*1.6,s*1.6);return}
+  if(PUI[t]){const m=g.getTransform(),k=Math.hypot(m.a,m.b)||1,c=puiFit(PUI[t],s*1.6*k);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,s*1.6,s*1.6);return}
   const c=PU[t].c,lt=shade(c,.55),dk=shade(c,-.45);g.translate(s*.8,s*.8);g.lineCap='round';g.lineJoin='round';
   const OL=OLs,shine=(x,y,w,h,a)=>{g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(x,y,w,h,a||-.6,0,Math.PI*2);g.fill()};
   if(t==='shield'){const hex=r=>{g.beginPath();for(let i=0;i<6;i++){const a=i/6*Math.PI*2-Math.PI/2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath()};
