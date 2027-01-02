@@ -5542,7 +5542,8 @@ function fitOf(src,sx,sy,sw,sh,key,k){
 // durante a partida faz no máximo 2 cópias novas por quadro (o resto espera o próximo quadro), para não travar
 let FIT_BUDGET=1e9,VIG=null,TGR=null,CS_MOV=false,SHM=null;const GLOWS=new Map(),BEAMS=new Map();
 // brilho redondo pronto (cor no centro → transparente na borda); mid>0 põe um degrau no meio, como as nebulosas
-function glowSpr(col,mid){const k=col+'|'+mid;let c=GLOWS.get(k);if(c)return c;c=document.createElement('canvas');c.__smooth=1;c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,rgba(col,1));if(mid)g.addColorStop(.5,rgba(col,mid));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,128,128);if(GLOWS.size>64)GLOWS.clear();GLOWS.set(k,c);return c}
+// (1.141+) a cor vem arredondada (passos de 16): na troca de mundo as cores do céu mudam um pouco a cada quadro e cada tom novo fazia outro brilho
+function glowSpr(col,mid){{const v=parseC(col);col='rgb('+v.map(n=>Math.min(255,Math.round(n/16)*16)).join(',')+')'}const k=col+'|'+mid;let c=GLOWS.get(k);if(c)return c;c=document.createElement('canvas');c.__smooth=1;c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,rgba(col,1));if(mid)g.addColorStop(.5,rgba(col,mid));g.addColorStop(1,rgba(col,0));x.fillStyle=g;x.fillRect(0,0,128,128);if(GLOWS.size>64)GLOWS.clear();GLOWS.set(k,c);return c}
 function beamGrad(col){let g=BEAMS.get(col);if(g)return g;g=ctx.createLinearGradient(0,0,-120,H);g.addColorStop(0,rgba(col,1));g.addColorStop(1,rgba(col,0));if(BEAMS.size>32)BEAMS.clear();BEAMS.set(col,g);return g}
 function fitHas(src,key,k){const M=MIPS.get(src);return M?M.get(key+'#'+k):null}
 function drawSm(src,sx,sy,sw,sh,dx,dy,dw,dh,key){
@@ -7356,8 +7357,12 @@ function bgGeneric(lc,i){
    Tudo é desenhado no fundo (não muda colisão). Efeitos reduzidos: sem clarão no céu. Qualidade leve: menos galhos e clarões. */
 const STORM={key:'',cl:null,sl:-1,path:null};
 // 3 nuvens de tempestade (escura e acesa), pintadas uma vez por mundo: bolinhas sobrepostas, topo claro, base reta e escura
+// (1.141+) as nuvens ficam guardadas por mundo: com dois mundos de tempestade na tela (a Estação do Fim do Mundo no buraco de
+// minhoca e o vizinho, ou o preparo do próximo), a guarda única trocava a cada desenho e refazia as 6 nuvens com desfoque várias vezes por quadro
+const STORMS=new Map();
 function stormClouds(B){
   const key=B.bg2+B.wall+B.edge;if(STORM.key===key)return STORM;STORM.key=key;STORM.sl=-1;
+  {const c=STORMS.get(key);if(c){STORM.cl=c;return STORM}}
   const base=mix2(B.bg2,B.wall,.5),dk=shade(base,-.35),hi=mix2(base,'#dfe8ff',.28);
   STORM.cl=[0,1,2].map(v=>{const w=260+v*60,h=120,n=7+v*2;
     const pts=[];for(let j=0;j<n;j++){const u=j/(n-1),r=(24+Math.sin(u*Math.PI)*24)*(.85+h01(v*9+j*1.7)*.3);pts.push([30+u*(w-60),h-34-Math.sin(u*Math.PI)*24-h01(v*3+j)*8,r])}
@@ -7371,6 +7376,7 @@ function stormClouds(B){
       else{lg.addColorStop(0,rgba(hi,.55));lg.addColorStop(.5,rgba(base,0));lg.addColorStop(1,rgba(dk,.8))}
       g.fillStyle=lg;g.fillRect(0,0,w,h);return c};
     return{w,h,d:mk(false),l:mk(true)}});
+  if(STORMS.size>5)STORMS.clear();STORMS.set(key,STORM.cl);
   return STORM}
 function stormBolt(sl,bx,y0,lite){
   if(STORM.sl===sl)return STORM.path;STORM.sl=sl;
