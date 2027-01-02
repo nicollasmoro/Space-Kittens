@@ -10,7 +10,7 @@
  * SK_VER precisa bater com o versionName do android/app/build.gradle e com o "v..." do menu.
  * Se algum erro de JavaScript acontecer, aparece uma caixinha no canto da tela com a mensagem,
  * para dar para tirar print e saber o que quebrou. Tocar na caixinha fecha. */
-window.SK_VER='1.142';
+window.SK_VER='1.143';
 (function(){
   var list=[],box=null;
   function show(){
@@ -936,7 +936,10 @@ const computeSKV=()=>{SKV={};for(const p of P2)SKV[p[0]]=effOf(p[0])};
 // aumentos de preço aplicados em sequência, cada um arredondado para cima: +10%, +15%, +20%, ×2,5, ×1,5 e ×5. Para mudar, edite COST_STEPS.
 // (1.110) ×5 no fim: progressão mais lenta, árvore inteira (sem as infinitas) de ~102 mil para ~510 mil faíscas. Quem já comprou fica com os níveis.
 const COST_STEPS=[1.10,1.15,1.20,2.5,1.5,5];
-const costOf=(k,L)=>COST_STEPS.reduce((v,m)=>Math.ceil(v*m-1e-9),k.inf?Math.round(k.cbase*Math.pow(k.g,L)):k.cost[L]);
+// (1.143) economia: tudo que se compra com faíscas (habilidades, packs de poderes e Coleção) custa +50%, arredondado para um valor redondo.
+// Não mexe nas vermelhas (visuais de vermelhas e packs pagos com vermelhas seguem o preço antigo) nem no avanço inicial e na segunda chance. Para mudar, edite ECO_MUL.
+const ECO_MUL=1.5,ecoR=v=>{if(!(v>0))return v;const x=v*ECO_MUL,st=x<100?5:x<500?10:x<10000?50:100;return Math.round(x/st)*st};
+const costOf=(k,L)=>ecoR(COST_STEPS.reduce((v,m)=>Math.ceil(v*m-1e-9),k.inf?Math.round(k.cbase*Math.pow(k.g,L)):k.cost[L]));
 const chanceInt=v=>Math.floor(v)+(Math.random()<v%1?1:0);
 const shieldCap=()=>1+(Math.random()<(SKV.dshield||0)?1:0);
 /* (1.094) balanceamento: com tudo comprado o gatinho seguia sozinho sem ninguém tocar.
@@ -2288,8 +2291,9 @@ const SHOP=[
 ];
 // pacotes de poderes: vão para o inventário. Também à venda com faíscas normais (quem não paga consegue o mesmo jogando)
 // e cada tipo só sai do inventário uma vez por corrida (INV_RUN). Preço em vermelhas = faíscas / RED_X, arredondado.
-const PU_PACKS=[{t:'magnet',q:20,sp:1500},{t:'comet',q:20,sp:2000},{t:'shield',q:20,sp:2500},{t:'star',q:20,sp:3000}];
-const packRed=p=>Math.round(p.sp/RED_X);
+// (1.143) sp0 é o preço antigo em faíscas: o preço em vermelhas continua saindo dele (não subiu)
+const PU_PACKS=[{t:'magnet',q:20,sp:1500},{t:'comet',q:20,sp:2000},{t:'shield',q:20,sp:2500},{t:'star',q:20,sp:3000}].map(p=>Object.assign(p,{sp0:p.sp,sp:ecoR(p.sp)}));
+const packRed=p=>Math.round(p.sp0/RED_X);
 const shopOn=()=>{if(SBX)return false;try{return !!(window.SKShop&&window.SKShop.ready())}catch(e){return false}};
 // no modo teste a loja abre só para trocar vermelhas de teste (os pacotes ficam desligados)
 const shopView=()=>SBX||shopOn();
@@ -4096,7 +4100,12 @@ function coastBuild(X){
   let s=0,ymin=1e9;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[Math.max(0,i-1)],r=pts[Math.min(pts.length-1,i+1)];if(i)s+=Math.hypot(p.x-q.x,p.y-q.y);p.s=s;p.a=Math.atan2(r.y-q.y,r.x-q.x);ymin=Math.min(ymin,p.y)}
   const spk=[];for(let d=300;d<s-160;d+=62){const p=coastAt(pts,d);spk.push({s:d,x:p.x+Math.sin(p.a)*26,y:p.y-Math.cos(p.a)*26,got:false})}
   const pil=[];for(let i=0;i<pts.length;i+=16){const p=pts[i];if(p.x>X+850&&p.x<X+1140)continue;if(F(p.x)-p.y>70)pil.push(p)}
-  return{x0:X,x1:X+CST_L,pts,len:s,ymin,spk,pil,cart:'wait'}}
+  // (1.143) trilho contínuo: os trilhos são linhas só, seguindo o caminho inteiro (sem emendas nas curvas, subidas e no loop),
+  // e os dormentes vão um a um a cada 16 px. As faixas copiam as cores do desenho comum-montanha-russa-trilho (px do jogo a partir de CST_TR).
+  const band=d=>{const P2=new Path2D();for(let i=0;i<pts.length;i++){const p=pts[i],x=p.x-Math.sin(p.a)*d,y=p.y+Math.cos(p.a)*d;if(i)P2.lineTo(x,y);else P2.moveTo(x,y)}return P2};
+  const rail=[[9,13.2,'#1d0917'],[5.3,3.4,'#cdd5fb'],[4.6,1.6,'#fff4ff'],[12.1,3.6,'#9babd3'],[10.9,1.3,'#e3e8ff']].map(([d,w,c])=>({p:band(CST_TR+d),w,c}));
+  const tie=[];for(let d=6;d<s-4;d+=16)tie.push(coastAt(pts,d));
+  return{x0:X,x1:X+CST_L,pts,len:s,ymin,spk,pil,rail,tie,cart:'wait'}}
 function coastAt(pts,d){let lo=0,hi=pts.length-1;if(d<=0)return pts[0];if(d>=pts[hi].s)return pts[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m].s<d)lo=m;else hi=m}
   const a=pts[lo],b=pts[hi],f=(d-a.s)/Math.max(1e-6,b.s-a.s);let da=b.a-a.a;if(da>Math.PI)da-=Math.PI*2;if(da<-Math.PI)da+=Math.PI*2;return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,a:a.a+da*f}}
 function coastPlace(X,force){if(!coastOk(X,force))return false;COAST=coastBuild(X);coastClear();return true}
@@ -4140,13 +4149,13 @@ function drawCoast(tm,L,Rr){const C=COAST;if(!C||C.x1+60<L||C.x0-120>Rr)return;c
     else{ctx.fillStyle='#35e0c0';ctx.fillRect(p.x-5,y0,10,hh)}}
   // estação (plataforma no chão, com o arco)
   {const x=C.x0,y=F(x+80);if(x<Rr+20&&x+160>L-20&&!xDraw('comum-montanha-russa-estacao',x,y-118,160,120)){ctx.fillStyle='#6a4aa8';ctx.fillRect(x,y-22,160,22)}}
-  // trilho: o desenho é dobrado pelo caminho em pedaços curtos
+  // trilho contínuo (1.143): primeiro os dormentes (recortados do desenho do trilho), depois os trilhos como linhas inteiras por cima
   const tr=xFit('comum-montanha-russa-trilho',512,24),P=C.pts;
-  for(let i=0;i+2<P.length;i+=2){const a=P[i],b=P[i+2];if(Math.max(a.x,b.x)<L-30||Math.min(a.x,b.x)>Rr+30)continue;const len=Math.hypot(b.x-a.x,b.y-a.y)+1.2,an=Math.atan2(b.y-a.y,b.x-a.x);
-    ctx.save();ctx.translate(a.x,a.y);ctx.rotate(an);
-    if(tr){const k=tr.width/512,sx=((a.s%512)+512)%512;ctx.drawImage(tr,sx*k,0,Math.min(len,512-sx)*k,tr.height,0,CST_TR,Math.min(len,512-sx),24)}
-    else{ctx.fillStyle='#c9d6ff';ctx.fillRect(0,CST_TR+2,len,4);ctx.fillStyle='#5a3a2a';ctx.fillRect(0,CST_TR+8,len,6)}
+  for(const q of C.tie){if(q.x<L-20||q.x>Rr+20)continue;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);
+    if(tr){const k=tr.width/512;ctx.drawImage(tr,2*k,14.5*k,12*k,7*k,-6,CST_TR+14.5,12,7)}
+    else{ctx.fillStyle='#5a3a2a';ctx.fillRect(-5.5,CST_TR+15,11,5.5)}
     ctx.restore()}
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='butt';for(const r of C.rail){ctx.strokeStyle=r.c;ctx.lineWidth=r.w;ctx.stroke(r.p)}ctx.restore();
   // faíscas do trilho (só quem anda no carrinho pega)
   {const sp=sparkSpr();for(const q of C.spk){if(q.got||q.x<L||q.x>Rr)continue;const pz=(1+Math.sin(tm*8+q.x)*.15)*.85;ctx.save();ctx.translate(q.x,q.y);ctx.scale(pz,pz);ctx.drawImage(sp,-14,-14,28,28);ctx.restore()}}
   // carrinho parado (esperando na plataforma, ou no fim do trilho depois do passeio)
@@ -6260,9 +6269,9 @@ function trailPreview(id,cid,tm){
 
 CAT_SETS.t=TRAILS;CAT_SETS.c=TCOLORS;
 // (1.110) visuais (raças, roupas, capacetes, rastros e cores) 3 vezes mais caros: de ~18 mil para ~54 mil faíscas no total. Para mudar, edite COS_MUL.
-const COS_MUL=3;for(const k in CAT_SETS)for(const it of CAT_SETS[k])if(it.price)it.price=Math.round(it.price*COS_MUL);
+const COS_MUL=3;for(const k in CAT_SETS)for(const it of CAT_SETS[k])if(it.price)it.price=ecoR(Math.round(it.price*COS_MUL));
 // (1.121) raças: preço por rosto e por cor (decisão dele), no lugar do preço x3 de antes
-for(const B of BREEDS){if(B.rp||B.cond||!B.face)continue;B.price=B.id==='orange'?0:B.face==='classico'||B.tint?COR_PRICE:FACE_PRICE}
+for(const B of BREEDS){if(B.rp||B.cond||!B.face)continue;B.price=B.id==='orange'?0:ecoR(B.face==='classico'||B.tint?COR_PRICE:FACE_PRICE)}
 /* ---------- fundos espaciais ---------- */
 function moonD(x,y,r,c1,c2){const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 /* (1.102) peças desenhadas dos 12 mundos originais (pacote Mundos originais, kits/originais). Cada fundo tenta a versão
