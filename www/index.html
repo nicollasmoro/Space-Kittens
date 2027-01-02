@@ -1419,12 +1419,16 @@ const PU={
   brood:{name:TX('NINHADA',"KITTEN SQUAD"),desc:TX('3 filhotes seguem você e seguram batidas',"3 kittens follow you and take hits for you"),c:'#ff9df5',dur:15},
   // (1.141+) a erva dos gatos: os obstáculos viram faíscas e a tela fica toda mole e colorida
   catnip:{name:'CATNIP',desc:TX('a erva dos gatos: os obstáculos viram faíscas',"catnip: obstacles turn into sparks"),c:'#8dff6a',dur:10},
+  // (1.141+) Bola de lã, Chuva de petiscos e Rebobinar
+  yarn:{name:TX('BOLA DE LÃ',"YARN BALL"),desc:TX('vira um novelo que quica sozinho e derruba os obstáculos',"becomes a yarn ball that bounces on its own and knocks obstacles down"),c:'#ff8fb1',dur:7},
+  treats:{name:TX('CHUVA DE PETISCOS',"TREAT SHOWER"),desc:TX('caem petiscos de peixinho: cada um vale 5 faíscas',"fish treats rain down: each one is worth 5 sparks"),c:'#ffa07a',dur:8},
+  rewind:{name:TX('REBOBINAR',"REWIND"),desc:TX('se bater, volta 3 segundos e tenta de novo',"if you crash, go back 3 seconds and try again"),c:'#8fb4ff',dur:12},
   // (1.113) não é poder: vai para o inventário e é usado sozinho quando o gatinho cai num buraco (teto do céu, chão do subsolo)
   prop:{name:TX('PROPULSOR DE RETORNO',"RETURN THRUSTER"),desc:TX('traz você de volta se cair num buraco',"brings you back if you fall into a hole"),c:'#35e0c0',dur:0}
 };
 const PU_POOL=['shield','magnet','comet','clock','laser','laser','nova','mini','x2','star','star','prop'];
 // recorde (modo normal) que libera cada poder novo. O Nove Vidas não entra no sorteio comum: é raro (PU_NINE) e no máximo um por partida.
-const PU_UNL=[['ghost',2000],['mirror',4000],['bhole',6000],['fever',7000],['portal',8000],['giant',9000],['warp',10000],['rain',12000],['nine',15000],['quant',16000],['brood',18000],['catnip',20000]];
+const PU_UNL=[['ghost',2000],['mirror',4000],['bhole',6000],['fever',7000],['portal',8000],['giant',9000],['warp',10000],['rain',12000],['nine',15000],['quant',16000],['brood',18000],['catnip',20000],['yarn',22000],['treats',24000],['rewind',26000]];
 const PU_NINE=.015;
 // (1.112) quantos power-ups aparecem na pista (1 = como até a 1.111). O espaço entre eles é dividido por este número.
 // 0,56 dá 40% menos power-ups (medido em 10 corridas de 20 km: túnel 3,1 → 1,86 por km; com céu e subsolo 9,0 → 5,5 por km).
@@ -1847,6 +1851,8 @@ const GIANT_R=25;
 // (1.112) Salto Quântico e Ninhada
 let quantT=0,quantFx=null,broodN=0,broodT=0,broodH=[],broodP=[],broodFly=[];
 let catnipT=0,catnipT0=0,catnipCd=0; // (1.141+) Catnip
+// (1.141+) Bola de lã, Chuva de petiscos, Rebobinar e montanha-russa
+let yarnT=0,yarnRot=0,yarnTr=[],treatT=0,treatCd=0,treats=[],rewT=0,REWB=[],REWA=0,REWF=null,COAST=null,RIDE=null,coastNext=null;const YARN_G=.7,YARN_KICK=250,TREAT_V=5;
 let secondUsed=false,scN=0,scT=0,SUCK0x=0,SUCK=null,laserT=0,fireCd=0,shots=[],miniT=0,doubleT=0,catScale=CATK,starT=0,starNote=0,starNoteT=0,warpT=0;
 let W=700,scale=1,dpr=1,offY=0,offX=0,PORT=false;
 // transformação base: horizontal normal ou girada 90° (celular em pé: o gatinho corre para cima)
@@ -1954,7 +1960,7 @@ function start(){runAt=performance.now();lvSkip=null;
   gameT=0;rec=[];recAcc=0;combo=0;perfects=0;grzReset();sparksRun=0;flipsRun=0;curBiome=0;maxBiome=0;invuln=0;hits=0;slowT=0;
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
-  shield=0;runInvFill();revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;MIR=null;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];catnipT=0;catnipT0=0;nineLife=0;nineSpawned=false;warpQ=0;puGot=0;lnX=ball.x;lnChg=0;lnSky=0;lnSub=0;BLK=null;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];evtReset();cometT=0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
+  shield=0;runInvFill();revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;MIR=null;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];catnipT=0;catnipT0=0;yarnT=0;yarnRot=0;yarnTr=[];treatT=0;treatCd=0;treats=[];rewT=0;REWB=[];REWA=0;REWF=null;COAST=null;RIDE=null;coastNext=null;nineLife=0;nineSpawned=false;warpQ=0;puGot=0;lnX=ball.x;lnChg=0;lnSky=0;lnSub=0;BLK=null;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];evtReset();cometT=0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
   secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=CATK;starT=0;warpT=0;
   ARENA=null;VOFF=0;dOff=0;bossIntro=null;curBiome=worldAt(ball.x);maxBiome=linWorld(ball.x);nextMile=Math.floor((HARD?ball.x-runStart:ball.x)/M/100)*100+100;if(ball.x>0)ghost=null;
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
@@ -2362,6 +2368,7 @@ function openEnd(){if(state!=='play')return;state='endc';const B=BIOMES[spanW(W_
 function closeEnd(){if(state!=='endc')return;$('endc').classList.add('hidden');state='play';last=performance.now();invuln=Math.max(invuln,1.5);
   pops.push({t:TX('∞ MUNDO SEM FIM',"∞ ENDLESS WORLD"),x:ball.x,y:170,life:2.6,max:2.6,c:'#ffd84d',f:28})}
 function die(){
+  if(REWF)return; // (1.141+) já está rebobinando
   if(TUT.on){if(invuln>0)return;invuln=1.2;burst(ball.x,ball.y,14,'#ffffff',260);return}
   if(ghostT>0||sbxGod())return;
   if(giantT>0&&!secIn&&!S.zen)return; // (1.101) o gatinho gigante é invencível
@@ -2369,6 +2376,7 @@ function die(){
   if(broodN>0&&!S.zen){broodSave();return} // (1.112) um filhote da Ninhada segura a batida
   flipNH=0;if(!(S.zen&&!HARD&&invuln>0))grzHit();
   if(mirrorT>0&&!S.zen){mirrorSwap();return}
+  if(rewT>0&&!S.zen&&rewStart())return; // (1.141+) Rebobinar: volta 3 segundos
   if(S.zen&&!HARD){
     if(invuln>0)return;
     invuln=1.1;combo=0;hits++;$('combo').textContent='';
@@ -2642,7 +2650,7 @@ function bossFire(kind){
 function bossHitPlayer(x,y){
   killBy='boss';killBoss=boss?(boss.name||(boss.D&&boss.D.name)||''):'';
   explode(x,y,boss?boss.D.c:'#ff8a3d',1);
-  if(cometT>0||starT>0||(giantT>0&&!secIn))return;
+  if(cometT>0||starT>0||yarnT>0||(giantT>0&&!secIn))return;
   if(shield>0){shield--;regenT=0;ring(ball.x,ball.y,'#5ab0ff',120,5,.5);return}
   if(invuln>0&&!S.zen)return;
   die();
@@ -3583,7 +3591,7 @@ function grzReset(){GRZ={m:1,n:0,t:0,fr:0};grzHud()}
 function grzHit(){evtHit();if(GRZ.m>1.001&&ball)pops.push({t:TX('RASPÃO PERDIDO','MULTIPLIER LOST'),x:ball.x,y:ball.y<200?ball.y+70:ball.y-70,life:.9,max:.9,c:'#ff9db0',f:16});grzReset()}
 function grzTick(h){if(GRZ.m<=1.001)return;GRZ.t+=h;if(GRZ.t>GRZ_HOLD){GRZ.m=Math.max(1,GRZ.m-.25*h);GRZ.n=Math.ceil((GRZ.m-1)/GRZ_STEP-1e-6)}grzHud()}
 function nearMiss(o){
-  if(invuln>0||giantT>0||ghostT>0||cometT>0||starT>0||catnipT>0)return;
+  if(invuln>0||giantT>0||ghostT>0||cometT>0||starT>0||catnipT>0||yarnT>0)return;
   nearRun++;shockT=.5;GRZ.n++;GRZ.m=Math.min(GRZ_MAX,1+GRZ_STEP*GRZ.n);GRZ.n=Math.round((GRZ.m-1)/GRZ_STEP);GRZ.t=0;const v=grzSpk(1);sparksRun+=v;grzHud();
   const first=!store.get('grzTip',0);if(first)store.set('grzTip',1);
   pops.push({t:TX('RASPÃO ','NEAR MISS ')+grzFmt(GRZ.m)+(v?'  +'+v+'✦':''),sub:first?TX('passe perto dos perigos para multiplicar as faíscas; bater zera','pass close to hazards to multiply your sparks; a hit resets it'):undefined,x:ball.x,y:ball.y<200?ball.y+50:ball.y-50,life:first?2.4:.9,max:first?2.4:.9,c:GRZ.m>=3?'#ff9df5':'#ffffff',f:18});
@@ -3732,7 +3740,8 @@ function pitCheck(br){
     if(q.dead||q.x+q.w<ball.x-20)continue;
     if(ball.x<q.x+PIT_EDGE||ball.x>q.x+q.w-PIT_EDGE)continue;
     if(q.side==='ceil'?(ball.dir!==-1||ball.y>ceilY(ball.x)+br+3):(ball.dir!==1||ball.y<floorY(ball.x)-br-3))continue;
-    if(ghostT>0||cometT>0||starT>0||giantT>0||catnipT>0)continue; // invencível: passa por cima
+    if(ghostT>0||cometT>0||starT>0||giantT>0||catnipT>0||yarnT>0)continue; // invencível: passa por cima
+    if(rewT>0&&!S.zen&&rewStart())return true; // (1.141+) Rebobinar
     pitFall(q);return true}
   return false}
 function pitFall(q){const zen=S.zen&&!HARD,n=propN();
@@ -3939,6 +3948,208 @@ function catnipRipple(){if(!(catnipT>0&&ball&&(state==='play'||state==='paused')
   ctx.restore()}
 // Dobra espacial: usa o voo do propulsor por 500 m; fica na fila se agora não dá (chefe, passagem secreta)
 // (1.113+) funciona também no céu e no subsolo: o voo segue na mesma rota, e a chegada limpa obstáculos e buracos à frente (arrivalSafe)
+/* ---------- (1.141+) Bola de lã, Chuva de petiscos, Rebobinar e montanha-russa ----------
+   Desenhos no kit Comuns (kits/comum/comum-*.webp). Enquanto um desenho não carrega, o jogo usa uma forma simples por código. */
+const XART={};
+for(const n of ['comum-bola-de-la-novelo','comum-petisco-peixinho-1','comum-petisco-peixinho-2','comum-petisco-peixinho-3','comum-petisco-saco',
+  'comum-montanha-russa-estacao','comum-montanha-russa-carrinho-fundo','comum-montanha-russa-carrinho-frente','comum-montanha-russa-trilho',
+  'comum-montanha-russa-pilar','comum-montanha-russa-placa']){try{const im=new Image();im.onload=()=>{XART[n]=im};im.src='kits/comum/'+n+'.webp'}catch(e){}}
+// cópia reduzida em passos (como puiFit), para os desenhos não ficarem serrilhados quando encolhem muito
+const XFIT=new Map();
+function xFit(n,w,h){const im=XART[n];if(!im)return null;const m=ctx.getTransform(),k=Math.hypot(m.a,m.b)||1,pw=Math.max(4,Math.round(w*k)),ph=Math.max(4,Math.round(h*k)),key=n+'@'+pw+'x'+ph;
+  let c=XFIT.get(key);if(c)return c;let cur=im,cw=im.naturalWidth||im.width,ch=im.naturalHeight||im.height;
+  while(cw/2>=pw&&ch/2>=ph){const t=document.createElement('canvas');t.width=Math.round(cw/2);t.height=Math.round(ch/2);const g=t.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(cur,0,0,t.width,t.height);cur=t;cw=t.width;ch=t.height}
+  c=document.createElement('canvas');c.width=pw;c.height=ph;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(cur,0,0,pw,ph);
+  if(XFIT.size>60)XFIT.delete(XFIT.keys().next().value);XFIT.set(key,c);return c}
+function xDraw(n,x,y,w,h){const c=xFit(n,w,h);if(!c)return false;ctx.drawImage(c,x,y,w,h);return true}
+
+/* Bola de lã: o gatinho fica dentro de um novelo que quica sozinho entre o chão e o teto e derruba os obstáculos.
+   O toque não inverte a gravidade enquanto dura. Antes de cada quique o jogo calcula onde o novelo vai cair: se ali
+   houver buraco (teto do céu, chão do subsolo), ele espera rolando no lado seguro até o buraco passar.
+   E, por garantia, com a Bola de lã ativa o gatinho também passa por cima de buraco (pitCheck). */
+function yarnPitAhead(side,x0,x1){for(const q of pits){if(q.dead||q.x>x1)continue;if(q.x+q.w<x0)continue;if(q.side===side)return true}return false}
+function yarnPre(h,fl,cl,br,sp){
+  yarnRot+=sp*h/22*(ball.dir>0?1:-1);
+  const onF=ball.dir===1&&ball.y>=fl-br-.5,onC=ball.dir===-1&&ball.y<=cl+br+.5;if(!onF&&!onC)return;
+  const nd=-ball.dir,side=nd===-1?'ceil':'floor',a=gravAt(ball.x)*YARN_G,D=Math.max(40,fl-cl-2*br),v0=YARN_KICK,t=(-v0+Math.sqrt(v0*v0+2*a*D))/a,xl=ball.x+sp*t,pad=br+34+sp*.12;
+  if(LV&&yarnPitAhead(side,xl-pad,xl+pad))return; // espera no lado seguro
+  ball.dir=nd;ball.vy=nd*v0;squash=.18;
+  tone(onF?520:620,.08,'triangle',.045,1.4);if(Math.random()<.5)for(let i=0;i<5;i++)particles.push({k:'ember',x:ball.x,y:onF?fl:cl,vx:(Math.random()-.5)*140,vy:(onF?-1:1)*(60+Math.random()*120),life:.3,max:.3,c:i%2?'#ff8fb1':'#ffd0e0',s:2,g:0})}
+function yarnEnd(){invuln=Math.max(invuln,.8);ring(ball.x,ball.y,PU.yarn.c,90,3,.45);burst(ball.x,ball.y,14,PU.yarn.c,220);
+  yarnTr=[]}
+function drawYarnTrail(){if(yarnTr.length<3)return;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(let pass=0;pass<2;pass++){ctx.strokeStyle=pass?'#ffd0e0':'#d9507e';ctx.lineWidth=pass?1.2:2.6;ctx.globalAlpha=pass?.7:.8;ctx.beginPath();
+    for(let i=0;i<yarnTr.length;i++){const p=yarnTr[i],w=Math.sin(gameT*9+i*.7)*2.2*(i/yarnTr.length);if(i)ctx.lineTo(p[0],p[1]+w);else ctx.moveTo(p[0],p[1]+w)}ctx.stroke()}
+  ctx.restore()}
+function drawYarn(x,y,tm){const k=catScale/CATK,s=46*k,blink=yarnT<1&&Math.floor(gameT*10)%2;
+  ctx.save();ctx.translate(x,y+(ball?ball.dir:1)*7*k);if(blink)ctx.globalAlpha=.55;
+  ctx.scale(1+squash*.6,1-squash*.6);ctx.rotate(yarnRot);
+  if(!xDraw('comum-bola-de-la-novelo',-s/2,-s/2,s,s)){ctx.fillStyle='#ff8fb1';ctx.strokeStyle='#200814';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,s*.42,0,7);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#d9507e';ctx.lineWidth=1.6;for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(0,0,s*.36,s*.14,i*.8,0,7);ctx.stroke()}}
+  ctx.restore()}
+
+/* Chuva de petiscos: um saco de petiscos aparece no alto, à frente, e derrama petiscos em formato de peixinho.
+   Cada petisco vale 5 faíscas (não dobra com Faíscas ×2 nem com o raspão). Um petisco que chega perto de espinho,
+   serra, portão, mina, cristal ou buraco some num puf antes, para nunca puxar o jogador para um perigo. */
+function treatBad(x,y){
+  for(const o of obs){if(o.dead||o.x>x+60)continue;if(o.x+o.w<x-60)continue;
+    if(o.t==='spike'){if(x<o.x-18||x>o.x+o.w+18)continue;const bs=sb(o);if(o.side==='floor'?y>bs-56:y<bs+56)return true;continue}
+    if(o.t==='gate'){const g=gateRect(o);if(x>g[0]-18&&x<g[0]+g[2]+18&&y>g[1]-18&&y<g[1]+g[3]+18)return true;continue}
+    if(o.r&&Math.hypot(x-o.cx,y-sawY(o))<o.r+26)return true}
+  for(const m of mines)if(!m.dead&&Math.abs(x-m.cx)<60&&Math.abs(y-m.y)<60)return true;
+  for(const d of drops)if(!d.dead&&x>d.x-24&&x<d.x+d.w+24)return true;
+  for(const q of holes)if(Math.hypot(x-q.cx,y-q.cy)<120)return true;
+  for(const q of pits){if(q.dead||x<q.x-20||x>q.x+q.w+20)continue;if(q.side==='floor'?y>floorY(x)-70:y<ceilY(x)+70)return true}
+  if(BLK&&BLK.lv===LV&&x>BLK.x0-30&&x<BLK.x1+30)return true;
+  return false}
+function treatBag(){const x=camX+W*.8;return{x,y:ceilY(x)+34}}
+function treatTick(h){
+  if(treatT>0){treatT-=h;treatCd-=h;
+    if(treatCd<=0&&!boss&&!secIn&&!TUT.on){treatCd=.3+Math.random()*.18;const B=treatBag(),x=B.x+(Math.random()-.5)*26;
+      if(!brAt(x)&&!brAt(x+300))treats.push({x,y:B.y+12,vx:-20+Math.random()*40,vy:50+Math.random()*190,k:1+Math.floor(Math.random()*3),rot:Math.random()*6.28,vr:(Math.random()-.5)*5,fl:Math.random()<.5?-1:1,st:0,t:0})}
+    if(treatT<=0)treatT=0}
+  if(!treats.length)return;
+  const MR=230*(1+.5*(SKV.bigmag||0));
+  for(const q of treats){q.t+=h;
+    if(q.st===2){continue}
+    if(q.st===0){q.vy=Math.min(260,q.vy+160*h);q.y+=q.vy*h;q.x+=q.vx*h;q.rot+=q.vr*h;const fy=floorY(q.x)-11;if(q.y>=fy){q.y=fy;q.st=1;q.vr=0;q.rot=0}}
+    if(magnetT>0){const dx=ball.x-q.x,dy=ball.y-q.y;if(dx*dx+dy*dy<MR*MR){const kk=Math.min(1,h*10);q.x+=dx*kk;q.y+=dy*kk}}
+    if(treatBad(q.x,q.y)){q.st=2;q.t=0;burst(q.x,q.y,6,'#ffffff',90);continue}
+    const gx=ball.x-q.x,gy=ball.y-q.y,R=Math.max(miniT>0?7:BR,BR)+15;
+    if(gx*gx+gy*gy<R*R||(mirrorT>0&&(q.x-mirX())**2+(q.y-mirY())**2<(BR+15)**2)){q.st=3;sparksRun+=TREAT_V;joyT=.4;
+      burst(q.x,q.y,8,'#ffa07a',160);ring(q.x,q.y,'#ffd0b0',30,2,.25);sfxSpark(2);
+      pops.push({t:'+'+TREAT_V+'✦',x:q.x,y:q.y<200?q.y+30:q.y-30,life:.6,max:.6,c:'#ffc090',f:16})}}
+  treats=treats.filter(q=>q.st!==3&&!(q.st===2&&q.t>.25)&&q.x>camX-80)}
+function drawTreats(tm){
+  const bagA=treatT>0?Math.min(1,(PU.treats.dur-treatT)/.35,treatT/.35):0;
+  if(bagA>0.01){const B=treatBag(),s=72;ctx.save();ctx.globalAlpha=bagA;ctx.translate(B.x,B.y);ctx.rotate(-.15+Math.sin(tm*6)*.05);
+    if(!xDraw('comum-petisco-saco',-s*.52,-s*.55,s,s)){ctx.fillStyle='#ffb86b';ctx.strokeStyle='#200814';ctx.lineWidth=2;rr(-18,-24,36,44,6);ctx.fill();ctx.stroke()}
+    ctx.restore()}
+  for(const q of treats){const w=28,hh=20,a=q.st===2?Math.max(0,1-q.t/.25):1;if(a<=0)continue;
+    ctx.save();ctx.globalAlpha=a;ctx.translate(q.x,q.y+(q.st===1?Math.sin(tm*5+q.x)*1.5:0));ctx.rotate(q.st===0?Math.sin(q.rot)*.5:0);ctx.scale(q.fl,1);
+    if(q.st!==2&&!S.contrast){ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(0,0,2,0,0,20);g.addColorStop(0,'rgba(255,200,150,.35)');g.addColorStop(1,'rgba(255,160,122,0)');ctx.fillStyle=g;ctx.fillRect(-20,-20,40,40);ctx.globalCompositeOperation='source-over'}
+    if(!xDraw('comum-petisco-peixinho-'+q.k,-w/2,-hh/2,w,hh)){ctx.fillStyle=['#ffa07a','#e0a050','#ffe0c0'][q.k-1];ctx.strokeStyle='#200814';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(-2,0,10,6,0,0,7);ctx.moveTo(7,0);ctx.lineTo(13,-6);ctx.lineTo(13,6);ctx.closePath();ctx.fill();ctx.stroke()}
+    ctx.restore()}}
+
+/* Rebobinar: o jogo guarda os últimos 3 segundos do gatinho. Se ele bater (ou cair num buraco) com o poder ativo,
+   a corrida volta esses 3 segundos, como uma fita rebobinando, e ele tenta aquele trecho de novo. O poder é gasto.
+   Não volta se nesses 3 segundos ele trocou de camada, entrou numa passagem secreta ou está na luta de chefe:
+   aí a batida segue as regras de sempre. */
+function rewRec(h){REWA+=h;if(REWA<1/60)return;REWA=0;REWB.push({t:gameT,x:ball.x,y:ball.y,vy:ball.vy,dir:ball.dir,lane:ball.lane,lv:LV,ok:!secIn&&!boss&&!(ARENA&&ARENA.live)});
+  while(REWB.length&&REWB[0].t<gameT-3.4)REWB.shift()}
+function rewStart(){
+  if(boss||bossIntro||bossDeath||(ARENA&&ARENA.live)||secIn||BOOST||PITF||BON||TUT.on||!REWB.length)return false;
+  let i=REWB.length-1;const last=REWB[i];if(!last.ok||last.lv!==LV)return false;
+  while(i>0){const p=REWB[i-1],q=REWB[i];if(!p.ok||p.lv!==LV||Math.abs(q.x-p.x)>220||gameT-p.t>3)break;i--}
+  const path=REWB.slice(i);if(path.length<20||last.t-path[0].t<.5)return false;
+  const span=last.t-path[0].t;REWF={path,t:0,dur:.55+span*.15};rewT=0;REWB=[];SUCK=null;
+  combo=0;$('combo').textContent='';missiles=[];bshots=[];
+  tone(900,.5,'sawtooth',.045,.35);tone(1400,.45,'square',.025,.4,.05);nz(.5,.06,'bandpass',3000,600,0,2);vib([15,20,15]);
+  pops.push({t:TX('REBOBINANDO','REWINDING'),x:ball.x,y:200,life:1,max:1,c:PU.rewind.c,f:28});
+  gravLog(TX('rebobinar: voltou 3 s','rewind: went back 3 s'));return true}
+function rewTick(h){const F=REWF;F.t+=h;const e=Math.min(1,F.t/F.dur),ee=e*e*(3-2*e),n=F.path.length-1,fi=(1-ee)*n,i=Math.floor(fi),f=fi-i,a=F.path[i],b=F.path[Math.min(n,i+1)];
+  ball.x=a.x+(b.x-a.x)*f;ball.y=a.y+(b.y-a.y)*f;ball.vy=0;
+  if(Math.random()<h*40)particles.push({k:'ember',x:ball.x+(Math.random()-.5)*30,y:ball.y+(Math.random()-.5)*30,vx:160+Math.random()*140,vy:0,life:.3,max:.3,c:Math.random()<.5?PU.rewind.c:'#ffffff',s:2,g:0});
+  if(e>=1){const p=F.path[0];REWF=null;ball.x=p.x;ball.y=p.y;ball.vy=p.vy;ball.dir=p.dir;ball.lane=p.lane;invuln=Math.max(invuln,.7);missiles=[];missileT=Math.max(missileT,2);
+    ring(ball.x,ball.y,PU.rewind.c,120,5,.5);ring(ball.x,ball.y,'#ffffff',70,3,.35);tone(660,.12,'triangle',.06);tone(990,.16,'triangle',.06,0,.1);
+    pops.push({t:TX('DE NOVO!','TRY AGAIN!'),x:ball.x,y:200,life:1.2,max:1.2,c:PU.rewind.c,f:26})}}
+function drawRewindFx(cw,ch){const F=REWF;if(!F)return;const e=Math.min(1,F.t/F.dur),a=Math.sin(Math.PI*Math.min(1,e*1.15))*.9+.1;
+  ctx.save();ctx.globalAlpha=.22*a;ctx.fillStyle='#8fb4ff';ctx.fillRect(0,0,cw,ch);
+  if(!S.reduce){ctx.globalAlpha=.18*a;ctx.fillStyle='#000';const off=(gameT*240)%6;for(let y=-6+off;y<ch;y+=6)ctx.fillRect(0,y,cw,2);
+    ctx.globalAlpha=.35*a;ctx.fillStyle='#ffffff';const by=(gameT*500)%(ch+60)-30;ctx.fillRect(0,by,cw,10)}
+  // símbolo de voltar (dois triângulos) no canto de cima
+  ctx.globalAlpha=a;const s=Math.min(cw,ch)*.06,x=cw*.5-s*1.1,y=ch*.2;ctx.fillStyle='#ffffff';ctx.strokeStyle='#200814';ctx.lineWidth=3;ctx.lineJoin='round';
+  for(let k=0;k<2;k++){const ox=x+k*s*1.1;ctx.beginPath();ctx.moveTo(ox,y);ctx.lineTo(ox+s,y-s*.75);ctx.lineTo(ox+s,y+s*.75);ctx.closePath();ctx.stroke();ctx.fill()}
+  ctx.restore()}
+
+/* Montanha-russa: peça rara do cenário no centro (aparece de vez em quando, nunca em mundo de chefe, bifurcação,
+   entrada de camada ou passagem secreta). Um carrinho espera numa plataforma no chão: quem passa por ela no chão
+   entra e faz o passeio sozinho (subida, descida, looping e morrinho, pegando faíscas); quem passa pelo teto segue
+   normal. O trecho do passeio não tem obstáculos. */
+const CST_L=1720,CST_CW=96,CST_CH=60,CST_SEAT=16,CST_TR=CST_CH/2-4; // carrinho 96×60 no jogo; trilho logo abaixo das rodas
+function coastOk(X,force){if(LV!==0||boss||bossIntro||bossDeath||(ARENA&&ARENA.live)||secIn||BON||TUT.on||HARD&&!force)return false;
+  const [b0,nb]=bounds(X);if(X<b0+500||X+CST_L>nb-600)return false;
+  const w=Math.floor(X/BIO_LEN);if(!force&&(w+1)%5===0)return false;if(Math.floor((X+CST_L)/BIO_LEN)!==w)return false;
+  if(connHit(X-400,X+CST_L+400))return false;
+  for(let x=X-300;x<=X+CST_L+300;x+=100)if(brAt(x))return false;
+  if(SECRETS.some(z=>!z.done&&(z.lv||0)===0&&z.x1>X-500&&z.x0<X+CST_L+500))return false;
+  if(stars.some(st=>!st.got&&st.x>X-250&&st.x<X+CST_L+250))return false;
+  if(BLK&&BLK.lv===0&&BLK.x1>X-500&&BLK.x0<X+CST_L+500)return false;
+  if(dailyGoal&&HARD&&dailyGoal>X-400&&dailyGoal<X+CST_L+400)return false;
+  return true}
+function coastBuild(X){
+  let hc=1e9;for(let x=X;x<=X+CST_L;x+=40)hc=Math.min(hc,floorY(x)-ceilY(x));
+  const F=x=>floorY(x),pts=[],add=(x,y)=>pts.push({x,y}),ss=t=>t*t*(3-2*t);
+  const h0=52,hTop=Math.max(130,hc-70),hLow=46;
+  for(let x=X+95;x<X+250;x+=6)add(x,F(x)-h0);
+  for(let x=X+250;x<X+620;x+=6)add(x,F(x)-(h0+(hTop-h0)*ss((x-X-250)/370)));
+  for(let x=X+620;x<X+900;x+=6)add(x,F(x)-(hTop+(hLow-hTop)*ss((x-X-620)/280)));
+  for(let x=X+900;x<X+960;x+=6)add(x,F(x)-hLow);
+  {const xL=X+960,r=Math.max(50,Math.min(92,(hc-120)/2)),yc=F(xL)-hLow-r;for(let i=0;i<=72;i++){const p=i/72*Math.PI*2;add(xL+r*Math.sin(p)+70*i/72,yc+r*Math.cos(p))}}
+  for(let x=X+1036;x<X+1120;x+=6)add(x,F(x)-hLow);
+  for(let x=X+1120;x<X+1460;x+=6)add(x,F(x)-(hLow+hc*.42*Math.sin(Math.PI*(x-X-1120)/340)));
+  for(let x=X+1460;x<X+1650;x+=6)add(x,F(x)-(hLow+(30-hLow)*ss((x-X-1460)/190)));
+  for(let x=X+1650;x<=X+CST_L;x+=6)add(x,F(x)-30);
+  let s=0,ymin=1e9;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[Math.max(0,i-1)],r=pts[Math.min(pts.length-1,i+1)];if(i)s+=Math.hypot(p.x-q.x,p.y-q.y);p.s=s;p.a=Math.atan2(r.y-q.y,r.x-q.x);ymin=Math.min(ymin,p.y)}
+  const spk=[];for(let d=300;d<s-160;d+=62){const p=coastAt(pts,d);spk.push({s:d,x:p.x+Math.sin(p.a)*26,y:p.y-Math.cos(p.a)*26,got:false})}
+  const pil=[];for(let i=0;i<pts.length;i+=16){const p=pts[i];if(p.x>X+850&&p.x<X+1140)continue;if(F(p.x)-p.y>70)pil.push(p)}
+  return{x0:X,x1:X+CST_L,pts,len:s,ymin,spk,pil,cart:'wait'}}
+function coastAt(pts,d){let lo=0,hi=pts.length-1;if(d<=0)return pts[0];if(d>=pts[hi].s)return pts[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m].s<d)lo=m;else hi=m}
+  const a=pts[lo],b=pts[hi],f=(d-a.s)/Math.max(1e-6,b.s-a.s);let da=b.a-a.a;if(da>Math.PI)da-=Math.PI*2;if(da<-Math.PI)da+=Math.PI*2;return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,a:a.a+da*f}}
+function coastPlace(X,force){if(!coastOk(X,force))return false;COAST=coastBuild(X);coastClear();return true}
+function coastClear(){const C=COAST;if(!C)return;const x0=C.x0-260,x1=C.x1+220;
+  for(const o of obs)if(!o.dead&&o.x<x1&&o.x+o.w>x0)o.dead=true;
+  for(const d of drops)if(!d.dead&&d.x<x1&&d.x+d.w>x0)d.dead=true;
+  for(const m of mines)if(!m.dead&&m.cx>x0&&m.cx<x1)m.dead=true;
+  for(const q of pits)if(!q.dead&&q.x<x1&&q.x+q.w>x0)q.dead=true;
+  if(pads.some(q=>q.x<x1&&q.x+q.w>x0))pads=pads.filter(q=>!(q.x<x1&&q.x+q.w>x0));
+  if(holes.some(q=>q.x<x1&&q.x+q.w>x0))holes=holes.filter(q=>!(q.x<x1&&q.x+q.w>x0))}
+function coastTick(){
+  if(COAST&&camX>COAST.x1+500)COAST=null;
+  if(!COAST){if(coastNext===null)coastNext=ball.x+(1200+Math.random()*1000)*M;
+    if(ball.x>=coastNext){const X=ball.x+W+700;if(coastPlace(X))coastNext=X+(2600+Math.random()*1600)*M;else coastNext=ball.x+250*M}
+    return}
+  coastClear();
+  const C=COAST;if(C.cart!=='wait'||RIDE||PITF||SUCK||BOOST||LV!==0||secIn)return;
+  if(ball.dir===1&&ball.x>=C.x0+55&&ball.x<=C.x0+140&&ball.y>=floorY(ball.x)-BR-8&&!ball.lane){
+    C.cart='ride';const p=coastAt(C.pts,0);RIDE={s:0,cam:ball.x,a:p.a,sx:ball.x,sy:ball.y,hop:0};missiles=[];missileT=Math.max(missileT,4);ball.vy=0;
+    tone(523,.1,'square',.06);tone(659,.1,'square',.06,0,.09);tone(784,.2,'square',.06,0,.18);sfxMeowHappy&&sfxMeowHappy(.25);
+    pops.push({t:TX('MONTANHA-RUSSA!','ROLLER COASTER!'),x:ball.x,y:120,life:1.4,max:1.4,c:'#35e0c0',f:28})}}
+function rideTick(h){const C=COAST,R2=RIDE;if(!C){RIDE=null;return}
+  const p0=coastAt(C.pts,R2.s),v=Math.max(200,Math.sqrt(170*170+2*760*Math.max(0,p0.y-C.ymin)));R2.s+=v*h;R2.hop=Math.min(1,R2.hop+h/.22);
+  const p=coastAt(C.pts,R2.s),cx=p.x+Math.sin(p.a)*CST_SEAT,cy=p.y-Math.cos(p.a)*CST_SEAT,e=R2.hop*R2.hop*(3-2*R2.hop);
+  ball.x=R2.sx+(cx-R2.sx)*e;ball.y=R2.sy+(cy-R2.sy)*e;if(e>=1){R2.sx=cx;R2.sy=cy}ball.vy=0;ball.dir=1;R2.a=p.a;R2.cam=Math.max(R2.cam,ball.x);R2.v=v;
+  for(const q of C.spk){if(q.got||Math.abs(q.s-R2.s)>22)continue;q.got=true;const vv=doubleT>0?2:1;sparksRun+=vv;joyT=.4;burst(q.x,q.y,6,'#ffd84d',140);ring(q.x,q.y,'#ffd84d',26,2,.25);sfxSpark(vv)}
+  if(Math.random()<h*v/40)particles.push({k:'ember',x:p.x-Math.cos(p.a)*40-Math.sin(p.a)*28,y:p.y-Math.sin(p.a)*40+Math.cos(p.a)*28,vx:-Math.cos(p.a)*120+(Math.random()-.5)*60,vy:-Math.sin(p.a)*120+(Math.random()-.5)*60,life:.25,max:.25,c:Math.random()<.5?'#ffe066':'#ffffff',s:1.8,g:0});
+  genWinds(ball.x+W+4000);gen(ball.x+W+600);coastClear();
+  if(R2.s>=C.len){RIDE=null;C.cart='done';ball.x=C.x1+30;ball.y=floorY(ball.x)-BR;ball.vy=0;ball.dir=1;ball.lane=0;invuln=Math.max(invuln,1);arrivalSafe();
+    ring(ball.x,ball.y,'#35e0c0',120,5,.5);tone(784,.12,'triangle',.06);tone(1047,.2,'triangle',.06,0,.1);
+    pops.push({t:TX('UAU!','WHEE!'),x:ball.x,y:150,life:1.2,max:1.2,c:'#35e0c0',f:28})}}
+function drawCart(layer,x,y,a){const w=CST_CW,h=CST_CH;ctx.save();ctx.translate(x,y);ctx.rotate(a);
+  if(!xDraw('comum-montanha-russa-carrinho-'+layer,-w/2,-h/2,w,h)&&layer==='frente'){ctx.fillStyle='#ff6a5a';ctx.strokeStyle='#200814';ctx.lineWidth=2;rr(-w*.44,-2,w*.88,h*.4,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#4a3a6a';ctx.beginPath();ctx.arc(-w*.25,h*.4,6,0,7);ctx.arc(w*.25,h*.4,6,0,7);ctx.fill()}
+  ctx.restore()}
+function drawCoast(tm,L,Rr){const C=COAST;if(!C||C.x1+60<L||C.x0-120>Rr)return;const F=floorY;
+  // placa e pilares atrás
+  {const x=C.x0-60;if(x>L-40&&x<Rr+40)xDraw('comum-montanha-russa-placa',x-20,F(x)-48,40,48)}
+  for(const p of C.pil){if(p.x<L-20||p.x>Rr+20)continue;const y0=p.y+CST_TR,hh=F(p.x)-y0+2;if(hh<8)continue;
+    const c=xFit('comum-montanha-russa-pilar',24,256);if(c){const sh=Math.min(c.height,c.height*hh/256);ctx.drawImage(c,0,0,c.width,sh,p.x-12,y0,24,Math.min(hh,256))}
+    else{ctx.fillStyle='#35e0c0';ctx.fillRect(p.x-5,y0,10,hh)}}
+  // estação (plataforma no chão, com o arco)
+  {const x=C.x0,y=F(x+80);if(x<Rr+20&&x+160>L-20&&!xDraw('comum-montanha-russa-estacao',x,y-118,160,120)){ctx.fillStyle='#6a4aa8';ctx.fillRect(x,y-22,160,22)}}
+  // trilho: o desenho é dobrado pelo caminho em pedaços curtos
+  const tr=xFit('comum-montanha-russa-trilho',512,24),P=C.pts;
+  for(let i=0;i+2<P.length;i+=2){const a=P[i],b=P[i+2];if(Math.max(a.x,b.x)<L-30||Math.min(a.x,b.x)>Rr+30)continue;const len=Math.hypot(b.x-a.x,b.y-a.y)+1.2,an=Math.atan2(b.y-a.y,b.x-a.x);
+    ctx.save();ctx.translate(a.x,a.y);ctx.rotate(an);
+    if(tr){const k=tr.width/512,sx=((a.s%512)+512)%512;ctx.drawImage(tr,sx*k,0,Math.min(len,512-sx)*k,tr.height,0,CST_TR,Math.min(len,512-sx),24)}
+    else{ctx.fillStyle='#c9d6ff';ctx.fillRect(0,CST_TR+2,len,4);ctx.fillStyle='#5a3a2a';ctx.fillRect(0,CST_TR+8,len,6)}
+    ctx.restore()}
+  // faíscas do trilho (só quem anda no carrinho pega)
+  {const sp=sparkSpr();for(const q of C.spk){if(q.got||q.x<L||q.x>Rr)continue;const pz=(1+Math.sin(tm*8+q.x)*.15)*.85;ctx.save();ctx.translate(q.x,q.y);ctx.scale(pz,pz);ctx.drawImage(sp,-14,-14,28,28);ctx.restore()}}
+  // carrinho parado (esperando na plataforma, ou no fim do trilho depois do passeio)
+  if(C.cart==='wait'||C.cart==='done'){const p=C.cart==='wait'?coastAt(P,0):coastAt(P,C.len);drawCart('fundo',p.x,p.y,p.a);drawCart('frente',p.x,p.y,p.a)}
+  else if(RIDE){const p=coastAt(P,RIDE.s);drawCart('fundo',p.x,p.y,p.a)}}
+function drawCoastFront(){if(!RIDE||!COAST)return;const p=coastAt(COAST.pts,RIDE.s);drawCart('frente',p.x,p.y,p.a)}
 function tryWarp(){if(state!=='play'||BOOST||PITF||boss||ARENA||secIn||SUCK||bossIntro||bossDeath)return false;
   BOOST={x0:ball.x,x1:ball.x+500*M,m:500,t:0,ign:.3,dur:1.3,boom:false,warp:true,got:0};$('hint').classList.add('hidden');tone(140,.4,'sawtooth',.05,2.5);nz(.4,.08,'lowpass',300,1600);return true}
 // Buraco negro (poder): redemoinho escuro em volta do gatinho
@@ -3979,6 +4190,9 @@ function activatePU(type,px,py){
   else if(type==='quant')quantT=d.dur*DM;
   else if(type==='brood'){broodN=3;broodT=d.dur*DM}
   else if(type==='catnip'){catnipT=catnipT0=d.dur*DM;catnipCd=0;sfxMeowHappy(.15)}
+  else if(type==='yarn'){yarnT=d.dur*DM;yarnTr=[]}
+  else if(type==='treats'){treatT=d.dur*DM;treatCd=.35}
+  else if(type==='rewind')rewT=d.dur*DM;
 }
 /* ---------- passagens secretas do MINI ----------
    ao pegar o MINI, um bloco surge mais à frente no chão ou no teto, com um túnel estreito escavado na base.
@@ -4700,7 +4914,7 @@ const sparkSpr=()=>spr('spark',28,28,g=>{g.translate(14,14);const gg=g.createRad
 // ícones desenhados dos power-ups (kit Comuns, medalhão 128x128 em kits/comum/comum-poder-*.webp).
 // Enquanto a imagem não carrega, ou se faltar, o jogo usa o desenho por código de iconArt.
 const PU_ART={shield:'escudo',magnet:'ima',comet:'cometa',clock:'camera-lenta',laser:'laser',nova:'supernova',mini:'mini',x2:'faiscas-duplas',star:'estrela',
-  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas',quant:'salto-quantico',brood:'ninhada',catnip:'catnip',prop:'propulsor-retorno',
+  ghost:'fantasma',mirror:'espelho',bhole:'buraco-negro',fever:'febre-de-faiscas',portal:'portal',giant:'gigante',warp:'dobra-espacial',rain:'chuva-de-meteoros',nine:'nove-vidas',quant:'salto-quantico',brood:'ninhada',catnip:'catnip',yarn:'bola-de-la',treats:'chuva-de-petiscos',rewind:'rebobinar',prop:'propulsor-retorno',
   miniprop:'mini-propulsor'}; // (1.128) mini propulsor do inventário da corrida: enquanto o arquivo não existir, usa o desenho do propulsor de retorno
 const PUI={};
 for(const k in PU_ART){try{const im=new Image();im.onload=()=>{PUI[k]=im;invKey=''};im.src='kits/comum/comum-poder-'+PU_ART[k]+'.webp'}catch(e){}}
@@ -4826,6 +5040,8 @@ function flip(){
   idleT=0;idleNote=false;
   if(BON){bonusTap();return}
   if(BOOST)return;
+  if(RIDE||REWF)return; // (1.141+) no passeio e enquanto rebobina o toque não faz nada
+  if(yarnT>0&&ball&&!TUT.on)return; // (1.141+) a Bola de lã quica sozinha
   if(TUT.on&&TUT.block){tutNext();return}
   const side=ball.dir===1?'floor':'ceil';
   const near=ball.dir===1?ball.y>laneF(ball.x,ball.lane)-BR-30:ball.y<laneC(ball.x,ball.lane)+BR+30;
@@ -4869,6 +5085,8 @@ function update(h){
   if(BOOST){boostUpd(h);return}
   // sugado por um buraco negro: espiral até o centro, encolhendo
   if(PITF){pitTick(h);return}
+  if(REWF){rewTick(h);return} // (1.141+) Rebobinar
+  if(RIDE){rideTick(h);return} // (1.141+) passeio de montanha-russa
   if(SUCK){const q=SUCK.q;SUCK.t+=h;const e=Math.min(1,SUCK.t/.85),ee=e*e*(3-2*e);SUCK.e=ee;
     const a=SUCK.a0+SUCK.dirA*(SUCK.t*7+SUCK.t*SUCK.t*16),r=SUCK.r0*(1-ee);
     ball.x=q.cx+Math.cos(a)*r;ball.y=q.cy+Math.sin(a)*r*.8;ball.vy=0;
@@ -4880,7 +5098,8 @@ function update(h){
   {const b=brAt(ball.x);if(b){if(!ball.lane){ball.lane=ball.y<divMid(ball.x)?1:2;const rk=ball.lane===b.risky;if(rk)riskyRun++;pops.push({t:rk?TX('ROTA ARRISCADA',"RISKY ROUTE"):TX('ROTA SEGURA',"SAFE ROUTE"),x:ball.x+60,y:ball.lane===1?110:290,life:1.3,max:1.3,c:rk?'#ff8a3d':'#6dff8a',f:20});tone(rk?660:440,.15,'triangle',.07,1.5)}}else ball.lane=0}
   secTick(miniT>0?7:BR);
   const ice=iceAt(ball.x),tr=terrAt(ball.x),fl=secIn?secF():laneF(ball.x,ball.lane),cl=secIn?secC():laneC(ball.x,ball.lane),br=miniT>0?7:giantT>0&&!secIn?GIANT_R:BR,hb=br*(1-.12*(SKV.diamond||0));
-  ball.vy+=(ball.dir*gravAt(ball.x)*(1+.21*(SKV.agile||0))+vForce(ball.x))*h;ball.vy=Math.max(-1500,Math.min(1500,ball.vy));ball.y+=ball.vy*h;
+  if(yarnT>0&&!SUCK)yarnPre(h,fl,cl,br,sp); // (1.141+) Bola de lã: quica sozinho
+  ball.vy+=(ball.dir*gravAt(ball.x)*(1+.21*(SKV.agile||0))*(yarnT>0?YARN_G:1)+vForce(ball.x))*h;ball.vy=Math.max(-1500,Math.min(1500,ball.vy));ball.y+=ball.vy*h;
   if(ball.y>fl-br){ball.y=fl-br;if(ball.vy>0){land(ball.vy,fl,1);ball.vy=ice&&ball.vy>350?-ball.vy*.25*(1-(SKV.tail||0)):0}}
   if(ball.y<cl+br){ball.y=cl+br;if(ball.vy<0){land(-ball.vy,cl,-1);ball.vy=ice&&-ball.vy>350?-ball.vy*.25*(1-(SKV.tail||0)):0}}
   if(invuln>0)invuln-=h;
@@ -4896,6 +5115,9 @@ function update(h){
   if(bhT>0){bhT-=h;bholeTick(h)}
   if(rainT>0||rainM.length)rainTick(h);
   if(catnipT>0){catnipT-=h;catnipTick(h);if(catnipT<=0){catnipT=0;invuln=Math.max(invuln,.8);ring(ball.x,ball.y,PU.catnip.c,90,3,.45)}}
+  if(yarnT>0){yarnT-=h;if(!yarnTr.length||Math.abs(ball.x-yarnTr[yarnTr.length-1][0])>7){yarnTr.push([ball.x,ball.y]);if(yarnTr.length>36)yarnTr.shift()}if(yarnT<=0){yarnT=0;yarnEnd()}}
+  if(treatT>0||treats.length)treatTick(h);
+  if(rewT>0){rewT-=h;if(rewT<=0)rewT=0}
   if(warpQ&&tryWarp()){warpQ=0;return}
   if(miniT>0){miniT-=h;if(secIn&&miniT<.35)miniT=.35;if(miniT<=0){ring(ball.x,ball.y,'#b6ff3d',60,3,.35);tone(300,.15,'triangle',.08,1.8);invuln=Math.max(invuln,.4)}}
   if(cometT>0){cometT-=h;if(cometT<=0){invuln=Math.max(invuln,.8);ring(ball.x,ball.y,'#ff8a3d',90,3,.4)}}
@@ -4950,7 +5172,7 @@ function update(h){
     else d=Math.hypot(ball.x-o.cx,ball.y-sawY(o))-(o.r-4+hb-2);
     if(d>=0){if(o.md===undefined||d<o.md)o.md=d;continue}
     if(ghostT>0){o.md=-1;continue}
-    if(cometT>0||starT>0||giantT>0){smash(o);continue}
+    if(cometT>0||starT>0||giantT>0||yarnT>0){smash(o);continue}
     if(shield>0){shield--;regenT=0;smash(o);invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);tone(300,.2,'triangle',.1,2);grzHit();continue}
     if(SKV.armor&&invuln<=0&&armorCd<=0&&awake()&&Math.random()<armorP(SKV.armor)){armorCd=ARMOR_CD;smash(o);invuln=.5;regenT=0;grzHit();pops.push({t:TX('BLINDADO!',"ARMORED!"),x:ball.x,y:ball.y<200?ball.y+50:ball.y-50,life:.8,max:.8,c:'#5ab0ff',f:20});continue}
     if(invuln>0&&!S.zen){o.md=-1;continue}
@@ -4988,7 +5210,7 @@ function update(h){
     if(d.dead)continue;d.dtl=h;
     const cx=d.x+d.w/2,cy=ceilY(cx),fy=floorY(cx);
     if(d.up){upDrop(d,cx,cy,fy);if(d.x>ball.x+BR+30||d.x+d.w<ball.x-BR-30)continue;const dd=rectDist(ball.x,ball.y,d.x+5,d.st===3?cy:d.ty+4,d.w-10,d.st===3?24:30)-(hb-2);if(dd>=0)continue;
-      if(ghostT>0)continue;if(cometT>0||starT>0||giantT>0){shatterDrop(d);continue}if(shield>0){shield--;regenT=0;shatterDrop(d);grzHit();invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);continue}if(invuln>0)continue;killBy=d.up?'geyser':'drop';die();if(state!=='play')return;continue}
+      if(ghostT>0)continue;if(cometT>0||starT>0||giantT>0||yarnT>0){shatterDrop(d);continue}if(shield>0){shield--;regenT=0;shatterDrop(d);grzHit();invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);continue}if(invuln>0)continue;killBy=d.up?'geyser':'drop';die();if(state!=='play')return;continue}
     if(d.st===0){d.ty=cy+40;if(d.x>ball.x&&d.x-ball.x<Math.max(260,curSpeed*1.4)){d.st=1;d.t=.34;tone(140,.3,'sawtooth',.05,1.8);for(let i=0;i<8;i++)particles.push({x:cx+(Math.random()-.5)*24,y:cy+2,vx:(Math.random()-.5)*60,vy:40+Math.random()*80,life:.5,max:.5,c:'#c9c0b0',s:2+Math.random()*2})}}
     else if(d.st===1){d.ty=cy+40;d.t-=h;if(d.t<=0){d.st=2;d.vy=60;whoosh(false)}}
     else if(d.st===2){d.vy+=2600*h;d.ty+=d.vy*h;if(d.ty>=fy+6){d.ty=fy+6;d.st=3;burst(cx,fy,10,'#d8d0c0',160);ring(cx,fy,shade(palette().spike,.3),50,3,.3);tone(90,.2,'square',.08,.5);if(!S.reduce&&Math.abs(cx-ball.x)<400){shakeT=Math.max(shakeT,.15);shakeM=Math.max(shakeM,4)}}}
@@ -4996,7 +5218,7 @@ function update(h){
     if(d.x>ball.x+BR+30||d.x+d.w<ball.x-BR-30)continue;
     const dd=rectDist(ball.x,ball.y,d.x+5,d.ty-(d.st===3?30:34),d.w-10,d.st===3?24:30)-(hb-2);
     if(dd>=0)continue;
-    if(ghostT>0)continue;if(cometT>0||starT>0||giantT>0){shatterDrop(d);continue}
+    if(ghostT>0)continue;if(cometT>0||starT>0||giantT>0||yarnT>0){shatterDrop(d);continue}
     if(shield>0){shield--;regenT=0;shatterDrop(d);grzHit();invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);tone(300,.2,'triangle',.1,2);continue}
     if(invuln>0)continue;
     killBy=d.up?'geyser':'drop';die();if(state!=='play')return;
@@ -5005,22 +5227,23 @@ function update(h){
   for(const m of mines){if(m.dead)continue;const fy=floorY(m.cx),cy=ceilY(m.cx),lo=cy+BR*2+16,hi=fy-BR*2-16,dx=m.cx-ball.x;
     m.act=dx>-40&&dx<330;if(m.act){const ty=Math.max(lo,Math.min(hi,ball.y)),dv=ty-m.y;m.y+=Math.sign(dv)*Math.min(Math.abs(dv),95*h)}m.y=Math.max(lo,Math.min(hi,m.y));
     if(Math.abs(dx)>40||ghostT>0)continue;if(Math.hypot(dx,m.y-ball.y)<13+hb-2){m.dead=true;explode(m.cx,m.y,'#ff4d6d',1.3);noise(.3,.4);
-      if(cometT>0||starT>0||giantT>0){sparksRun+=3;continue}if(shield>0){shield--;regenT=0;grzHit();invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);continue}if(invuln>0)continue;killBy='mine';die();if(state!=='play')return}}
+      if(cometT>0||starT>0||giantT>0||yarnT>0){sparksRun+=3;continue}if(shield>0){shield--;regenT=0;grzHit();invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);continue}if(invuln>0)continue;killBy='mine';die();if(state!=='play')return}}
   // buracos negros: puxam para o centro; o núcleo é mortal
   for(const q of holes){const dx=ball.x-q.cx;if(Math.abs(dx)>190||ghostT>0)continue;const dy=q.cy-ball.y,d=Math.hypot(dx,dy),k=Math.max(0,1-Math.abs(dx)/190);
     // no ar a atração é bem mais forte; perto demais = sugado
     const air=ball.y<fl-br-2&&ball.y>cl+br+2;
     ball.vy+=Math.sign(dy)*(air?2800:1500)*k*h;
-    if(air&&d<92&&cometT<=0&&starT<=0&&giantT<=0&&invuln<=0){
+    if(air&&d<92&&cometT<=0&&starT<=0&&giantT<=0&&yarnT<=0&&invuln<=0){
       if(shield>0){shield--;invuln=Math.max(invuln,1);ball.vy=-ball.dir*600;ring(ball.x,ball.y,'#5ab0ff',120,5,.5);continue}
       SUCK={q,t:0,e:0,r0:Math.max(20,d),a0:Math.atan2((ball.y-q.cy)/.8,ball.x-q.cx),dirA:ball.y<q.cy?1:-1};SUCK0x=ball.x;
       tone(520,.85,'sine',.09,.12,0,.6);nz(.85,.18,'bandpass',2200,180,0,3);tone(70,.9,'sawtooth',.06,.5,.1);vib([20,20,20,20,60]);
       pops.push({t:TX('SUGADO!',"SUCKED IN!"),x:q.cx,y:q.cy-70,life:.9,max:.9,c:'#ff9df5',f:22});return}
 if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:q.cy+(Math.random()-.5)*120,vx:0,vy:0,life:.4,max:.4,c:'#b26bff',s:2,g:0});
-    if(d<14+hb-4&&cometT<=0&&starT<=0&&giantT<=0){if(shield>0){shield--;grzHit();invuln=Math.max(invuln,1);ball.vy=-ball.dir*600;ring(ball.x,ball.y,'#5ab0ff',120,5,.5);continue}if(invuln>0)continue;explode(ball.x,ball.y,'#b26bff',1.6);killBy='hole';die();if(state!=='play')return}}
+    if(d<14+hb-4&&cometT<=0&&starT<=0&&giantT<=0&&yarnT<=0){if(shield>0){shield--;grzHit();invuln=Math.max(invuln,1);ball.vy=-ball.dir*600;ring(ball.x,ball.y,'#5ab0ff',120,5,.5);continue}if(invuln>0)continue;explode(ball.x,ball.y,'#b26bff',1.6);killBy='hole';die();if(state!=='play')return}}
   // inversores de gravidade
   for(const q of pads){
     if(q.cd>0)q.cd-=h;if(q.glow>0)q.glow-=h;
+    if(yarnT>0)continue; // (1.141+) a Bola de lã não é virada pelos inversores
     if(q.x>ball.x+BR)break;if(q.x+q.w<ball.x-BR||q.cd>0)continue;
     const onF=q.side==='floor';if((ball.dir===1)!==onF)continue;
     const sy=onF?floorY(ball.x):ceilY(ball.x);if(Math.abs(ball.y-sy)>BR+5)continue;
@@ -5056,6 +5279,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
   const mm=Math.floor((HARD?runX()-runStart:runX())/M);
   if(mm>=nextMile){nextMile=Math.floor(mm/100)*100+100;pops.push({t:mm+' m',x:ball.x,y:120,life:1,max:1,c:'#ffffff',f:34});ring(ball.x,ball.y,'#ffffff',110,3,.5);tone(988,.1,'triangle',.07);tone(1319,.18,'triangle',.07,0,.09)}
   // gravação do fantasma
+  rewRec(h); // (1.141+) últimos 3 segundos para o Rebobinar
   recAcc+=h;while(recAcc>=1/30){rec.push([Math.round(ball.x),Math.round(ball.y)]);recAcc-=1/30}
   // dificultadores (nível de perigo)
   const dl=dangerAt(ball.x);
@@ -5071,7 +5295,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
       if(Math.random()<.45){const sy=fl?floorY(ms.x):ceilY(ms.x);particles.push({k:'ember',x:ms.x+6,y:sy,vx:120+Math.random()*160,vy:(fl?-1:1)*(50+Math.random()*120),life:.3,max:.3,c:Math.random()<.5?'#fff3c0':'#ffb347',s:1.6,g:0})}}
     if(ghostT<=0&&Math.hypot(ms.x-ball.x,ms.y-ball.y)<hb+9){
       ms.dead=true;explode(ms.x,ms.y,'#ff8a3d',1);
-      if(cometT>0||starT>0||giantT>0){continue}
+      if(cometT>0||starT>0||giantT>0||yarnT>0){continue}
       if(shield>0){shield--;regenT=0;ring(ball.x,ball.y,'#5ab0ff',120,5,.5);grzHit();continue}
       if(invuln>0&&!S.zen)continue;
       killBy='meteor';die();if(state!=='play')return;continue;
@@ -5094,6 +5318,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
   const bi=worldAt(ball.x);maxBiome=Math.max(maxBiome,linWorld(ball.x));
   if(bi!==curBiome){const portal=isPortal(bounds(ball.x)[0]);setSong(Math.floor(Math.floor(ball.x/BIO_LEN)/5));curBiome=bi;banner(bi,portal);bossPre(linWorld(ball.x));if(SKV.tourist){const v=Math.round(3*SKV.tourist);sparksRun+=v;pops.push({t:'+'+v+'✦',x:ball.x,y:150,life:1,max:1,c:'#ffd84d',f:18})}if(portal&&SKV.portalfriend){const pv=Math.round(5*SKV.portalfriend);sparksRun+=pv;pops.push({t:'+'+pv+'✦',x:ball.x,y:250,life:1,max:1,c:'#3dffd2',f:18})}if(portal){warpT=.7;tone(220,.5,'sine',.1,4);noise(.4,.3)}tone(392,.4,'triangle',.07);tone(494,.4,'triangle',.07,0,.08);tone(587,.5,'triangle',.07,0,.16);ring(ball.x,ball.y,BIOMES[bi].edge,700,8,1);if(!S.reduce){flashA=.35;flashC=BIOMES[bi].edge}}
   genWinds(ball.x+W+4000);gen(ball.x+W+600);
+  coastTick(); // (1.141+) montanha-russa
 }
 
 // faísca puxada (ímã ou drone coletor): não atravessa chão, teto, paredes do terreno nem a divisória das bifurcações.
@@ -7877,7 +8102,7 @@ function blkTick(hb){
 }
 function blkHit(){
   if(ghostT>0)return; // o Fantasma atravessa; o bloqueio sai quando ficar para trás
-  if(!(cometT>0||starT>0||giantT>0||catnipT>0)){
+  if(!(cometT>0||starT>0||giantT>0||catnipT>0||yarnT>0)){
     if(shield>0){shield--;regenT=0;invuln=Math.max(invuln,.6);ring(ball.x,ball.y,'#5ab0ff',120,5,.5);grzHit()}
     else if(!(invuln>0&&!S.zen)){killBy='blk';die();if(state!=='play')return}
   }
@@ -8360,8 +8585,8 @@ function lagCtx(){const t=[];
   try{const bx=ball?ball.x:camX;t.push(TX('Mundo ','World ')+(linWorld(bx)+1));if(worldAt(bx)===WH)t.push(TX('túnel do buraco de minhoca','wormhole tunnel'));else if(spanW(linWorld(bx))===WH)t.push(TX('destino do buraco de minhoca','wormhole destination'));
     if(LV===1)t.push(TX('céu','sky'));else if(LV===-1)t.push(TX('subsolo','underground'));if(secIn)t.push(TX('passagem secreta','secret passage'));
     if(BON)t.push(TX('fase bônus','bonus stage'));if(boss)t.push(TX('chefe','boss'));if(BOOST)t.push(TX('propulsor','thruster'));
-    if(broodN>0||broodFly.length)t.push(TX('Ninhada','Brood')+(broodN>0?' ×'+broodN:''));if(KIT)t.push(TX('filhote perdido','lost kitten'));if(RAT)t.push(TX('rato ladrão','thief rat'));
-    const P=[['magnet',magnetT],['ghost',ghostT],['mirror',mirrorT],['bhole',bhT],['fever',feverT],['giant',giantT],['rain',rainT],['star',starT],['mini',miniT],['laser',laserT],['quant',quantT],['warp',warpT],['comet',cometT],['clock',clockT],['catnip',catnipT]];
+    if(broodN>0||broodFly.length)t.push(TX('Ninhada','Brood')+(broodN>0?' ×'+broodN:''));if(KIT)t.push(TX('filhote perdido','lost kitten'));if(RIDE)t.push(TX('montanha-russa','roller coaster'));if(REWF)t.push(TX('rebobinando','rewinding'));if(RAT)t.push(TX('rato ladrão','thief rat'));
+    const P=[['magnet',magnetT],['ghost',ghostT],['mirror',mirrorT],['bhole',bhT],['fever',feverT],['giant',giantT],['rain',rainT],['star',starT],['mini',miniT],['laser',laserT],['quant',quantT],['warp',warpT],['comet',cometT],['clock',clockT],['catnip',catnipT],['yarn',yarnT],['treats',treatT],['rewind',rewT]];
     for(const [k,v] of P)if(v>0&&PU[k])t.push(PU[k].name);if(shield>0&&PU.shield)t.push(PU.shield.name)}catch(e){}
   return t.join(' · ')}
 function lagNote(gap,work){
@@ -8541,6 +8766,7 @@ function render(){
   if(SC.length)ctx.restore();
   if(!S.contrast)drawLvDeco(tm,L,Rr);
   drawEntrances(tm);drawSecrets(P,fTop);
+  if(COAST)drawCoast(tm,L,Rr); // (1.141+) montanha-russa
   // portais entre mundos
   {let bx=bounds(L-80)[1],guard=0;while(bx<Rr+80&&guard++<30){if(isPortal(bx))drawWormPortal(bx,tm);else drawGate(bx,tm);bx=bounds(bx+1)[1]}}
   // linha de chegada do desafio diário
@@ -8624,6 +8850,7 @@ function render(){
     const tw=Math.max(0,Math.sin(gameT*3.3+s.x*1.7))**20;if(tw>.1){ctx.fillStyle='rgba(255,255,255,'+tw.toFixed(2)+')';ctx.fillRect(-.8,-13*tw,1.6,26*tw);ctx.fillRect(-13*tw,-.8,26*tw,1.6)}
     ctx.restore();
   }}
+  if(treats.length||treatT>0)drawTreats(tm); // (1.141+) Chuva de petiscos
   // power-ups no túnel
   for(const p of pus){
     if(p.got||p.x<L||p.x>Rr)continue;
@@ -8650,6 +8877,7 @@ function render(){
       {const tid=look.t||'jet';drawTrailData(tid==='none'&&(star||comet)?'jet':tid,star?'rgb':(look.c||'cyan'),TR.pts,TR,tm,comet&&!star?'#ff8a3d':null)}
       ctx.globalAlpha=1;
     }
+    if(state!=='menu'&&yarnT>0)drawYarnTrail(); // (1.141+) fio da Bola de lã
     if(state!=='menu')drawBoostFX(catX,catY,tm);
     if(star&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,44*catScale);ag.addColorStop(0,'rgba(255,255,255,.7)');ag.addColorStop(.5,'hsla('+Math.floor(tm*400%360)+',100%,65%,.45)');ag.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,44*catScale,0,Math.PI*2);ctx.fill()}
     if(comet&&!S.contrast){const ag=ctx.createRadialGradient(catX,catY,4,catX,catY,34*catScale);ag.addColorStop(0,'rgba(255,200,80,.55)');ag.addColorStop(1,'rgba(255,90,30,0)');ctx.fillStyle=ag;ctx.beginPath();ctx.arc(catX,catY,34*catScale,0,Math.PI*2);ctx.fill()}
@@ -8664,13 +8892,15 @@ function render(){
     let pS=1,pR=0;if(PORTOUT){const e=(gameT-PORTOUT.t0)/.85;if(e>=1||state==='menu')PORTOUT=null;else{portSwirl(catX,catY,50*(e<.6?1:1-(e-.6)/.4),tm,e<.6?Math.min(1,e*6):1-(e-.6)/.4);const q=clamp01(e/.55);pS=backOut(q);pR=(1-q)*-7}}
     if(PORTOUT||!(state!=='menu'&&invuln>0&&!comet&&Math.floor(gameT*20)%2)){
       const mood=star||catnipT>0?'joy':comet?'focus':shockT>0?'shock':joyT>0?'joy':dangerNear()?'scared':happyT>0||hot?'happy':blinkT<.12?'blink':'normal';
-      ctx.save();ctx.translate(catX,catY);if(pS!==1){ctx.rotate(pR);ctx.scale(Math.max(.01,pS),Math.max(.01,pS))}if(SUCK){const z=1-SUCK.e*.9;ctx.rotate(SUCK.t*SUCK.t*22*SUCK.dirA);ctx.scale(z,z);ctx.globalAlpha*=1-SUCK.e*.5}if(catnipT>0&&state!=='menu'&&!S.reduce)ctx.rotate(.22*Math.sin(tm*2.6)*Math.min(1,catnipT/1.2));ctx.scale((1+squash)*catScale,(1-squash)*catScale);
+      ctx.save();ctx.translate(catX,catY);if(RIDE&&state!=='menu')ctx.rotate(RIDE.a);if(pS!==1){ctx.rotate(pR);ctx.scale(Math.max(.01,pS),Math.max(.01,pS))}if(SUCK){const z=1-SUCK.e*.9;ctx.rotate(SUCK.t*SUCK.t*22*SUCK.dirA);ctx.scale(z,z);ctx.globalAlpha*=1-SUCK.e*.5}if(catnipT>0&&state!=='menu'&&!S.reduce)ctx.rotate(.22*Math.sin(tm*2.6)*Math.min(1,catnipT/1.2));ctx.scale((1+squash)*catScale,(1-squash)*catScale);
       // Fantasma: gatinho translúcido (pisca no último segundo)
       const gA=state!=='menu'&&ghostT>0?(ghostT<1&&Math.floor(gameT*10)%2?.75:.36+.1*Math.sin(gameT*9)):undefined;
       if(gA!=null&&!S.contrast){const gg=ctx.createRadialGradient(0,0,4,0,0,40);gg.addColorStop(0,'rgba(201,214,255,.35)');gg.addColorStop(1,'rgba(201,214,255,0)');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(0,0,40,0,Math.PI*2);ctx.fill()}
       drawCat(0,0,PORT?{big:1,port:1,sy:1,sx:state==='menu'?-1:-catFlip,tilt:0,t:tm,grounded,idle:state==='menu',mood,flame:comet?1.4:grounded?0:.6,glow:tc,alpha:gA}:{big:1,sy:state==='menu'?1:catFlip,roll:state==='menu'?null:catRoll,tilt:state==='menu'?0:catTilt,t:tm,grounded,idle:state==='menu',mood,flame:comet?1.4:grounded?0:.6,glow:tc,alpha:gA});
       ctx.restore();
     }
+    if(state!=='menu'&&yarnT>0&&ball)drawYarn(catX,catY,tm); // (1.141+) novelo por cima do gatinho
+    if(state!=='menu'&&RIDE)drawCoastFront(); // (1.141+) frente do carrinho por cima do gatinho
     // gatinho espelho: o reflexo no lado oposto do túnel
     if(state!=='menu'&&mirrorT>0&&ball&&!SUCK&&!(mirrorT<2&&Math.floor(gameT*10)%2)){const my=mirY(),mcx=catX+(MIR?MIR.ox:0);
       if(!S.contrast){ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(mcx,my,0,mcx,my,46*catScale);lg.addColorStop(0,'rgba(255,157,245,.35)');lg.addColorStop(1,'rgba(255,157,245,0)');ctx.fillStyle=lg;ctx.fillRect(mcx-46*catScale,my-46*catScale,92*catScale,92*catScale);ctx.globalCompositeOperation='source-over'}
@@ -8794,13 +9024,14 @@ function render(){
   const cw=cv.width/dpr,ch=cv.height/dpr;
   if(clockT>0&&state!=='menu'){const vg=ctx.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.3,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(109,255,176,0)');vg.addColorStop(1,'rgba(109,255,176,.22)');ctx.fillStyle=vg;ctx.fillRect(0,0,cw,ch)}
   if(catnipT>0&&state!=='menu'&&!S.contrast){const a=.2*Math.max(0,Math.min(1,(catnipT0-catnipT)/.8,catnipT/1.2)),vg=ctx.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.3,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(141,255,106,0)');vg.addColorStop(1,'rgba(141,255,106,'+a.toFixed(3)+')');ctx.fillStyle=vg;ctx.fillRect(0,0,cw,ch)}
+  if(REWF&&state!=='menu')drawRewindFx(cw,ch); // (1.141+) Rebobinar
   if(cometT>0&&state!=='menu'){const vg=ctx.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(255,138,61,0)');vg.addColorStop(1,'rgba(255,100,30,.25)');ctx.fillStyle=vg;ctx.fillRect(0,0,cw,ch)}
   drawBossHUD(cw);
   if(bpicks.length&&(state==='play'||state==='paused')){ctx.save();baseT(k,dpr,sx*k,sy*k);ctx.translate(-camX,0);drawPicks(gameT);ctx.restore()}
   // HUD dos power-ups ativos
   if(state==='play'||state==='paused'){
     const act=[];if(shield)act.push(['shield',1]);if(magnetT>0)act.push(['magnet',magnetT/PU.magnet.dur]);if(cometT>0)act.push(['comet',cometT/PU.comet.dur]);if(clockT>0)act.push(['clock',clockT/PU.clock.dur]);if(laserT>0)act.push(['laser',laserT/PU.laser.dur]);if(miniT>0)act.push(['mini',miniT/PU.mini.dur]);if(doubleT>0)act.push(['x2',doubleT/PU.x2.dur]);if(starT>0)act.push(['star',starT/PU.star.dur]);
-    for(const [k,v] of [['ghost',ghostT],['mirror',mirrorT],['bhole',bhT],['fever',feverT],['giant',giantT],['rain',rainT],['quant',quantT],['brood',broodN>0?broodT:0],['catnip',catnipT]])if(v>0)act.push([k,v/PU[k].dur]);if(nineLife)act.push(['nine',1]);
+    for(const [k,v] of [['ghost',ghostT],['mirror',mirrorT],['bhole',bhT],['fever',feverT],['giant',giantT],['rain',rainT],['quant',quantT],['brood',broodN>0?broodT:0],['catnip',catnipT],['yarn',yarnT],['treats',treatT],['rewind',rewT]])if(v>0)act.push([k,v/PU[k].dur]);if(nineLife)act.push(['nine',1]);
     // na luta de chefe os ícones vão para a mesma linha da barra, ao lado dela (sem sobrepor)
     let RAD=22,GAP=58,pos;
     if(BHB&&act.length){RAD=Math.max(11,Math.min(17,BHB.bh/2+3));GAP=RAD*2+8;const need=act.length*GAP;
@@ -9058,8 +9289,9 @@ function verTap(){const t=performance.now();verTaps=verTaps.filter(x=>t-x<10000)
 const OBS_DBG=[['spF','Espinho no chão','Floor spike'],['spC','Espinho no teto','Ceiling spike'],['saw','Serra','Saw'],['sawM','Serra que sobe e desce','Moving saw'],
   ['flo','Flutuante do mundo','World floater'],['met','Meteoro','Meteor'],['gate','Portão de energia','Energy gate'],['padF','Inversor no chão','Floor flipper'],['padC','Inversor no teto','Ceiling flipper'],
   ['drop','Cristal do teto','Ceiling crystal'],['gey','Gêiser','Geyser'],['mine','Mina','Mine'],['hole','Buraco negro','Black hole'],
-  ['evKit','Evento: filhote perdido','Event: lost kitten'],['evRat','Evento: rato ladrão','Event: thief rat']];
+  ['evKit','Evento: filhote perdido','Event: lost kitten'],['evRat','Evento: rato ladrão','Event: thief rat'],['coaster','Montanha-russa','Roller coaster']];
 function dbgSpawn(k){if(!SBX||!ball)return;
+  if(k==='coaster'){COAST=null;if(!coastPlace(ball.x+W*.75,true))pops.push({t:TX('AGORA NÃO DÁ','NOT NOW'),x:ball.x+W*.45,y:200,life:.9,max:.9,c:'#ff9db0',f:18});return}
   if(k==='evKit'||k==='evRat'){const ok=evtStart(k==='evKit'?'kit':'rat',true);if(!ok)pops.push({t:TX('AGORA NÃO DÁ','NOT NOW'),x:ball.x+W*.45,y:200,life:.9,max:.9,c:'#ff9db0',f:18});return}const X=ball.x+W*.7,z0=X-150,z1=X+320,cut=x=>x>z0&&x<z1;
   for(const o of obs)if(!o.dead&&o.x+o.w>z0&&o.x<z1)o.dead=true;
   mines=mines.filter(q=>!cut(q.cx));holes=holes.filter(q=>!cut(q.cx));pads=pads.filter(q=>!cut(q.x));drops=drops.filter(q=>!cut(q.x));
@@ -9123,7 +9355,7 @@ function frame(now){
     missTick();
     if(!BOOST)guideTick(rdt);
     if(state==='play'){const fy=secIn?secF():laneF(ball.x,ball.lane),cy=secIn?secC():laneC(ball.x,ball.lane),gr=Math.abs(ball.y-(fy-BR))<2||Math.abs(ball.y-(cy+BR))<2;trailTick(dt,gr)}else if(state==='dead')trailUpd(TR,dt);
-    if(!SUCK)camX=ball.x-W*.28;
+    if(!SUCK)camX=(RIDE?RIDE.cam:ball.x)-W*.28;
     catFlip+=(ball.dir-catFlip)*Math.min(1,dt*15);{const rt=ball.dir>0?0:Math.PI,rs=dt*ROLL_SP;catRoll=Math.abs(rt-catRoll)<=rs?rt:catRoll+Math.sign(rt-catRoll)*rs}catTilt+=(Math.max(-.3,Math.min(.3,ball.vy*ball.dir*.00025))-catTilt)*Math.min(1,dt*10);
     if(happyT>0)happyT-=rdt;if(joyT>0)joyT-=rdt;blackA+=((blackOn>0?1:0)-blackA)*Math.min(1,rdt*3);if(warpT>0)warpT-=rdt;
     {const ct=miniT>0?.55:giantT>0&&!secIn?GIANT_R/BR*CATK:CATK;catScale+=(ct-catScale)*Math.min(1,rdt*10);CS_MOV=Math.abs(ct-catScale)>ct*.02}if(shockT>0)shockT-=rdt;
