@@ -3845,7 +3845,7 @@ function bholeTick(h){const R=320;
   for(const o of obs){if(o.dead)continue;if(o.x>ball.x+R)break;if(o.x+o.w<ball.x-40)continue;
     const cx=o.t==='saw'?o.cx:o.x+o.w/2,cy=objY(o),d=Math.hypot(cx-ball.x,cy-ball.y);if(d>R)continue;
     o.bh=(o.bh||0)+h*(1.5-d/R);if(Math.random()<h*40)particles.push({k:'ember',x:cx+(Math.random()-.5)*20,y:cy+(Math.random()-.5)*20,vx:(ball.x-cx)*3,vy:(ball.y-cy)*3,life:.3,max:.3,c:Math.random()<.5?'#b98cff':'#ff9df5',s:2,g:0});
-    if(o.bh>.4)smash(o,true)}
+    if(o.bh>.4)bhGrab(o,cx,cy)}
   for(const m of mines)if(!m.dead&&Math.abs(m.cx-ball.x)<R){m.dead=true;explode(m.cx,m.y,'#9b6bff',.8)}
   for(const d of drops)if(!d.dead&&Math.abs(d.x+d.w/2-ball.x)<R*.8)shatterDrop(d,true);
   for(const ms of missiles)if(ms.ph==='fly'&&!ms.dead&&Math.abs(ms.x-ball.x)<R){ms.dead=true;explode(ms.x,ms.y,'#9b6bff',.8)}}
@@ -3942,10 +3942,49 @@ function catnipRipple(){if(!(catnipT>0&&ball&&(state==='play'||state==='paused')
 function tryWarp(){if(state!=='play'||BOOST||PITF||boss||ARENA||secIn||SUCK||bossIntro||bossDeath)return false;
   BOOST={x0:ball.x,x1:ball.x+500*M,m:500,t:0,ign:.3,dur:1.3,boom:false,warp:true,got:0};$('hint').classList.add('hidden');tone(140,.4,'sawtooth',.05,2.5);nz(.4,.08,'lowpass',300,1600);return true}
 // Buraco negro (poder): redemoinho escuro em volta do gatinho
-function drawBhole(x,y){const T=gameT,a=Math.min(1,bhT/.5);ctx.save();
-  const g=ctx.createRadialGradient(x,y,6,x,y,120);g.addColorStop(0,'rgba(10,0,25,'+(.55*a).toFixed(2)+')');g.addColorStop(.5,'rgba(90,40,170,'+(.25*a).toFixed(2)+')');g.addColorStop(1,'rgba(90,40,170,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,120,0,Math.PI*2);ctx.fill();
-  ctx.globalCompositeOperation='lighter';ctx.lineCap='round';for(let k=0;k<6;k++){const r=34+k*15,a0=-T*(4-k*.45)+k*1.1;ctx.strokeStyle='rgba('+(k%2?'255,157,245':'155,107,255')+','+((.7-k*.09)*a).toFixed(2)+')';ctx.lineWidth=3-k*.3;ctx.beginPath();ctx.ellipse(x,y,r,r*.62,.3,a0,a0+2.2);ctx.stroke()}
+// (1.142) Buraco negro mais forte: fundo escurecendo, disco de acreção girando, rastros caindo em espiral,
+// e os obstáculos puxados de verdade: esticam na direção do gatinho, giram, encolhem e somem num clarão.
+// O disco e o poço são desenhados uma vez numa imagem (bhSpr) e só copiados a cada quadro, para não pesar no celular.
+const BH_DUR=.55;let bhV=[],bhA=0,bhPulse=0,bhSnd=0,bhSprC=null;
+function bhSpr(){const R=Math.max(1,Math.min(2.5,dpr*scale));if(bhSprC&&bhSprC.R===R)return bhSprC;
+  const mk=(s,f)=>{const c=document.createElement('canvas');c.width=c.height=Math.ceil(s*2*R);const g=c.getContext('2d');g.scale(R,R);g.translate(s,s);f(g);return c};
+  const well=mk(135,g=>{const rg=g.createRadialGradient(0,0,0,0,0,135);rg.addColorStop(0,'rgba(3,0,10,.82)');rg.addColorStop(.2,'rgba(8,0,24,.66)');rg.addColorStop(.5,'rgba(36,10,84,.32)');rg.addColorStop(.78,'rgba(80,30,160,.12)');rg.addColorStop(1,'rgba(80,30,160,0)');g.fillStyle=rg;g.beginPath();g.arc(0,0,135,0,7);g.fill()});
+  const disk=mk(125,g=>{const rg=g.createRadialGradient(0,0,24,0,0,122);rg.addColorStop(0,'rgba(255,190,255,.34)');rg.addColorStop(.3,'rgba(190,100,255,.18)');rg.addColorStop(1,'rgba(120,60,220,0)');g.fillStyle=rg;g.beginPath();g.arc(0,0,122,0,7);g.fill();
+    g.lineCap='round';for(let arm=0;arm<5;arm++){const a0=arm/5*Math.PI*2;
+      for(let i=0;i<30;i++){const t=i/30,r=28+t*92,a=a0-t*3.6,al=(1-t)*.75+.06,col=t<.16?'255,245,255':t<.42?'255,140,235':'165,105,255';
+        g.strokeStyle='rgba('+col+','+al.toFixed(2)+')';g.lineWidth=(1-t)*7+1.2;g.beginPath();g.arc(0,0,r,a-.36,a);g.stroke()}}});
+  return bhSprC={R,well,disk}}
+function drawBhole(x,y){const T=gameT,k=Math.min(1,bhT/.5,bhA),e=1-Math.pow(1-k,3),pu=bhPulse,sc=e*(1+.1*pu);if(sc<.02)return;
+  const SP=bhSpr();ctx.save();
+  const ws=135*sc*(1+.04*Math.sin(T*3));ctx.globalAlpha=Math.min(1,k*1.15);ctx.drawImage(SP.well,x-ws,y-ws,ws*2,ws*2);
+  ctx.globalCompositeOperation='lighter';
+  // disco em perspectiva (inclinado) + um halo redondo girando mais devagar por trás
+  const ds=88*sc;
+  ctx.save();ctx.translate(x,y);ctx.rotate(-T*.9);ctx.globalAlpha=.45*k;ctx.drawImage(SP.disk,-ds*.95,-ds*.95,ds*1.9,ds*1.9);ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.rotate(-.28);ctx.scale(1,.48);ctx.rotate(-T*2.6);ctx.globalAlpha=(.9+.1*pu)*k;ctx.drawImage(SP.disk,-ds*1.15,-ds*1.15,ds*2.3,ds*2.3);ctx.restore();
+  // rastros de luz caindo em espiral para dentro
+  ctx.lineCap='round';ctx.lineWidth=2.2;
+  for(let i=0;i<18;i++){const ph=(T*.85+i*.618)%1,r=(1-ph*ph)*120*sc+24,an=i*2.39996-ph*ph*4.4-T*.5,al=Math.sin(ph*Math.PI)*.9*k;if(al<.05)continue;
+    ctx.strokeStyle=(i%3?'rgba(215,165,255,':'rgba(255,175,240,')+al.toFixed(2)+')';ctx.beginPath();ctx.arc(x,y,r,an,an+.22+ph*.4);ctx.stroke()}
+  // anel de luz colado no horizonte (pulsa quando engole algo)
+  const pr=(27+2.5*Math.sin(T*9))*sc*(1+.3*pu);
+  ctx.strokeStyle='rgba(185,110,255,'+(.55*k).toFixed(2)+')';ctx.lineWidth=8;ctx.beginPath();ctx.arc(x,y,pr,0,7);ctx.stroke();
+  ctx.strokeStyle='rgba(255,230,255,'+(.95*k).toFixed(2)+')';ctx.lineWidth=2.6;ctx.stroke();
   ctx.restore()}
+// obstáculo preso: antes de ser engolido estica e escorrega na direção do gatinho; depois cai em espiral até sumir
+function bhWarp(o,bx,by){const cx=o.t==='saw'?o.cx:o.x+o.w/2,cy=objY(o);let px,py,fa,sa,sp,rot;
+  if(o.dead){const p=(gameT-o.bs)/BH_DUR;if(p>=1||p<0)return false;const e=Math.pow(p,1.7),th=-e*2.9,c=Math.cos(th),s=Math.sin(th),m=Math.pow(1-e,.8);
+    px=bx+(o.bv[0]*c-o.bv[1]*s)*(1-e);py=by+(o.bv[0]*s+o.bv[1]*c)*(1-e);fa=Math.atan2(by-py,bx-px);sa=(1.5+1.8*e)*m;sp=(.75-.5*e)*m;rot=-e*5}
+  else{const q=Math.min(1,o.bh/.4),q2=q*q,d=.35*q2;px=cx+(bx-cx)*d;py=cy+(by-cy)*d;fa=Math.atan2(by-cy,bx-cx);sa=1+.5*q2;sp=1-.25*q2;rot=Math.sin(gameT*32+cx)*.05*q}
+  ctx.save();ctx.translate(px,py);ctx.rotate(fa);ctx.scale(sa,Math.max(.01,sp));ctx.rotate(rot-fa);ctx.translate(-cx,-cy);return true}
+function bhGrab(o,cx,cy){o.dead=true;smashRun++;o.bs=gameT;o.bv=[(cx-ball.x)*.65,(cy-ball.y)*.65];bhV.push(o);
+  const sg=Math.round(2+2*(SKV.smashgold||0));sparksRun+=sg;pops.push({t:'+'+sg+'✦',x:cx-120,y:cy,life:.8,max:.8,c:'#ffd84d',f:18});
+  for(let i=0;i<6;i++)particles.push({k:'ember',x:cx+(Math.random()-.5)*24,y:cy+(Math.random()-.5)*24,vx:(ball.x-cx)*2.4,vy:(ball.y-cy)*2.4,life:.4,max:.4,c:i%2?'#e9c8ff':'#ff9df5',s:2.6,g:0})}
+function bhVTick(h){if(bhPulse>0)bhPulse=Math.max(0,bhPulse-h*4);if(bhSnd>0)bhSnd-=h;if(!bhV.length)return;
+  for(let i=bhV.length-1;i>=0;i--){const o=bhV[i],p=(gameT-o.bs)/BH_DUR;if(p>=0&&p<1)continue;bhV.splice(i,1);o.bs=0;if(p<0||!ball)continue;
+    bhPulse=1;ring(ball.x,ball.y,'#ffd6ff',64,3,.28);
+    for(let j=0;j<8;j++){const a=Math.random()*6.283,v=150+Math.random()*170;particles.push({k:'star4',x:ball.x,y:ball.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.35,max:.35,c:j%2?'#ffffff':'#ff9df5',s:4,rot:a,g:0})}
+    if(bhSnd<=0){bhSnd=.09;tone(640,.16,'sine',.035,.3)}}}
 function collectPU(p){p.got=true;puGot++;activatePU(p.type,p.x,p.y);
   // (1.092) Ganância Cósmica: faíscas por power-up · Reator Quântico: chance de um power-up extra
   if(SKV.greed){const v=chanceInt(2*SKV.greed);if(v){sparksRun+=v;pops.push({t:'+'+v+'✦',x:p.x-60,y:p.y,life:.8,max:.8,c:'#ffd84d',f:18})}}
@@ -4893,7 +4932,7 @@ function update(h){
   evtTick(h); // filhote perdido e rato ladrão
   if(feverT>0)feverT-=h;
   if(giantT>0&&!secIn){giantT-=h;if(giantT<=0){invuln=Math.max(invuln,.8);ring(ball.x,ball.y,'#ff6a3d',90,3,.4)}}
-  if(bhT>0){bhT-=h;bholeTick(h)}
+  if(bhT>0){bhT-=h;bhA=Math.min(1,bhA+h/.35);bholeTick(h)}else bhA=0;bhVTick(h);
   if(rainT>0||rainM.length)rainTick(h);
   if(catnipT>0){catnipT-=h;catnipTick(h);if(catnipT<=0){catnipT=0;invuln=Math.max(invuln,.8);ring(ball.x,ball.y,PU.catnip.c,90,3,.45)}}
   if(warpQ&&tryWarp()){warpQ=0;return}
@@ -5039,7 +5078,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
     const sLn=s.lane||(brAt(s.x)?sparkLane(s,s.x):0),wall=!secIn&&!!sLn&&ball.lane!==sLn,bk=s.x<ball.x-4?3:1;
     if(!wall){
     if(magnetT>0||CR){const dx=ball.x-s.x,dy=ball.y-s.y,R2=magnetT>0?MR:CR;if(dx*dx+dy*dy<R2*R2){const k=Math.min(1,h*10*bk);pullSpark(s,dx*k,dy*k)}}
-    if(bhT>0){const dx=ball.x-s.x,dy=ball.y-s.y;if(dx*dx+dy*dy<300*300){const k=Math.min(1,h*8*bk);pullSpark(s,dx*k,dy*k)}}
+    if(bhT>0){const dx=ball.x-s.x,dy=ball.y-s.y;if(dx*dx+dy*dy<300*300){const k=Math.min(1,h*8*bk);pullSpark(s,(dx+dy*.7)*k,(dy-dx*.7)*k)}}
     if(meowPullT>0&&s.x<ball.x+W*.8&&s.x>camX-20){const dx=ball.x-s.x,dy=ball.y-s.y,k=Math.min(1,h*7*bk);pullSpark(s,dx*k,dy*k)}
     }
     if(ball.lane&&!secIn&&brAt(s.x)&&sparkLane(s,s.x)!==ball.lane)continue;
@@ -8559,7 +8598,8 @@ function render(){
   }
   // obstáculos em 2.5D
   for(const o of obs){
-    if(o.dead||o.x+o.w<L||o.x>Rr)continue;
+    if(o.dead?!(o.bs&&bhWarp(o,catX,catY)):(o.x+o.w<L||o.x>Rr))continue;
+    const bw=o.dead||(o.bh>0&&bhT>0&&bhWarp(o,catX,catY));
     if(o.t==='spike'){
       const fl=o.side==='floor',base=sb(o),s=fl?-1:1,n=Math.round(o.w/18);
       const lit=shade(P.spike,.4),dk=shade(P.spike,-.45);
@@ -8600,6 +8640,7 @@ function render(){
         ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(o.cx,oy,o.r*.8,Math.PI*1.1,Math.PI*1.45);ctx.stroke()}
       }
     }
+    if(bw)ctx.restore();
   }
   // (1.113) buracos no chão
   for(const q of pits){if(q.dead||q.x+q.w<L-20||q.x>Rr+20)continue;drawPit(q,tm)}
