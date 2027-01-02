@@ -5513,7 +5513,8 @@ function drawSm(src,sx,sy,sw,sh,dx,dy,dw,dh,key){
   if(!c){if(FIT_BUDGET<=0||(CS_MOV&&state==='play')){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}FIT_BUDGET--;
     // (1.137+) na corrida, a cópia do gatinho no tamanho da tela (mini, gigante) também sai do navegador em paralelo
     c=BGA_OK&&state==='play'?fitOfAsync(src,sx,sy,sw,sh,key,k0):fitOf(src,sx,sy,sw,sh,key,k0);if(!c){ctx.drawImage(src,sx,sy,sw,sh,dx,dy,dw,dh);return}}
-  const sc=Math.pow(2,-k/8);ctx.drawImage(c,0,0,sw*sc,sh*sc,dx,dy,dw,dh)}
+  // (1.141+) a última redução (até 9%, da cópia pronta para o tamanho da tela) também com suavização alta
+  const sc=Math.pow(2,-k/8),q0=ctx.imageSmoothingQuality;ctx.imageSmoothingQuality='high';ctx.drawImage(c,0,0,sw*sc,sh*sc,dx,dy,dw,dh);ctx.imageSmoothingQuality=q0}
 // (1.115) fundo liso: o fundo é pintado numa tela menor (camada do fundo) e cada peça desenhada (enfeites, silhuetas,
 // prédios, planetas, anéis, canos...) sai 4 a 9 vezes menor que a imagem. O drawImage reduz pegando só alguns pixels,
 // então as bordas ficavam serrilhadas, como era com o gatinho e o capacete. Agora, só na camada do fundo, cada imagem
