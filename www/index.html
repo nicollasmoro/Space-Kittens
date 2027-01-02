@@ -1954,7 +1954,7 @@ function start(){runAt=performance.now();lvSkip=null;
   gameT=0;rec=[];recAcc=0;combo=0;perfects=0;grzReset();sparksRun=0;flipsRun=0;curBiome=0;maxBiome=0;invuln=0;hits=0;slowT=0;
   particles=[];pops=[];trail=[];squash=0;trailReset();
   RUNP={};perksOwned=[];perkOffer=null;$('perk').classList.add('hidden');updPerkUI();computeSKV();
-  shield=0;runInvFill();revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];catnipT=0;catnipT0=0;nineLife=0;nineSpawned=false;warpQ=0;puGot=0;lnX=ball.x;lnChg=0;lnSky=0;lnSub=0;BLK=null;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];evtReset();cometT=0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
+  shield=0;runInvFill();revives=chanceInt(SKV.revive||0);grace=0;magnetT=0;ghostT=0;mirrorT=0;MIR=null;bhT=0;feverT=0;giantT=0;rainT=0;rainCd=0;rainM=[];catnipT=0;catnipT0=0;nineLife=0;nineSpawned=false;warpQ=0;puGot=0;lnX=ball.x;lnChg=0;lnSky=0;lnSub=0;BLK=null;smashRun=0;riskyRun=0;bossRun=0;flipNH=0;flipNHMax=0;lastShield=0;invUsed=0;invRun={};quantT=0;quantFx=null;broodN=0;broodT=0;broodH=[];broodP=[];broodFly=[];evtReset();cometT=0;clockT=0;rings=[];novas=[];nextMile=100;puRun=0;nearRun=0;
   secondUsed=false;scN=0;adContUsed=0;adBusy=false;lastEarn=0;killBy=null;endShown=false;endPend=false;GD.cur=null;GD.slow=0;GD.cd=2;setTimeout(()=>{try{bossPre(linWorld(ball.x))}catch(e){}},0);$('second').classList.add('hidden');SUCK=null;laserT=0;fireCd=0;shots=[];miniT=0;doubleT=0;catScale=CATK;starT=0;warpT=0;
   ARENA=null;VOFF=0;dOff=0;bossIntro=null;curBiome=worldAt(ball.x);maxBiome=linWorld(ball.x);nextMile=Math.floor((HARD?ball.x-runStart:ball.x)/M/100)*100+100;if(ball.x>0)ghost=null;
   boss=null;bossDeath=null;bshots=[];bpicks=[];ammo=0;spec=[];bossDone=new Set();
@@ -3591,18 +3591,57 @@ function nearMiss(o){
 }
 /* ---------- poderes novos (1.06) ---------- */
 // Gatinho espelho: fica no lado oposto do túnel (o reflexo da altura do gatinho); se um bater, o outro segue
-function mirY(){const f=secIn?secF():laneF(ball.x,ball.lane),c=secIn?secC():laneC(ball.x,ball.lane);return f+c-ball.y}
-function mirrorTick(hb){if(SUCK||secIn)return;const my=mirY();
-  for(const o of obs){if(o.x>ball.x+hb+40)break;if(o.dead||o.x+o.w<ball.x-hb-40)continue;
-    let d;if(o.t==='spike'){const bs=sb(o);d=rectDist(ball.x,my,o.x+3,o.side==='floor'?bs-22:bs,o.w-6,22)-(hb-2)}
-    else if(o.t==='gate'){const g=gateRect(o);d=rectDist(ball.x,my,g[0]+2,g[1],g[2]-4,g[3])-(hb-2)}
-    else d=Math.hypot(ball.x-o.cx,my-sawY(o))-(o.r-4+hb-2);
+/* (1.141+) GATINHO ESPELHO AUTOMÁTICO: o espelho joga sozinho, em vez de copiar o gatinho do jogador (controlar os dois
+   ao mesmo tempo era difícil demais). Ele nasce no lado oposto do túnel, com a gravidade dele, e inverte sozinho:
+   - foge: se um espinho, serra, parede, espinho do teto ou meteoro vai pegar o lado em que ele está e o outro lado está livre;
+   - fica do lado oposto ao do jogador sempre que não há perigo, pegando as faíscas desse lado.
+   Entre duas viradas espera pelo menos 0,35 s, para não ficar tremendo. Se ele bater, some (como antes);
+   se o jogador bater com o espelho ativo, troca de lugar com ele e segue (como antes). */
+let MIR=null;
+function mirLane(){return{f:secIn?secF():laneF(ball.x,ball.lane),c:secIn?secC():laneC(ball.x,ball.lane)}}
+function mirY(){if(MIR)return MIR.y;const L=mirLane();return L.f+L.c-ball.y}
+// quando o desvio deixa o espelho no mesmo lado do jogador, ele anda um pouco atrás (ox), para os dois aparecerem
+function mirX(){return ball.x+(MIR?MIR.ox:0)}
+function mirInit(){const L=mirLane(),dir=-ball.dir;MIR={y:dir===1?L.f-BR:L.c+BR,vy:0,dir,cd:.3,fl:dir,roll:dir>0?0:Math.PI,g:.7,ox:0}} // g: ao surgir, 0,7 s sem bater
+// o lado (1 = chão, -1 = teto) é atingido por algum perigo entre x0 e x1?
+function mirThreat(dir,x0,x1,L){return mirNear(dir,x0,x1,L)<Infinity}
+function mirNear(dir,x0,x1,L){const ry=dir===1?L.f-BR:L.c+BR,side=dir===1?'floor':'ceil',hit=x=>Math.max(0,x-ball.x);
+  let n=Infinity;
+  for(const o of obs){if(o.x>x1)break;if(o.dead||o.x+o.w<x0)continue;if(o.lane&&ball.lane&&o.lane!==ball.lane)continue;let t=false;
+    if(o.t==='spike')t=o.side===side;
+    else if(o.t==='gate'){const g=gateRect(o);t=ry+BR>g[1]-4&&ry-BR<g[1]+g[3]+4}
+    else t=Math.abs(sawY(o)-ry)<o.r+BR+8;
+    if(t){n=Math.min(n,hit(o.x));break}}
+  for(const d of drops){if(d.dead||d.x>x1||d.x+d.w<x0)continue;if(d.up?dir===1||d.st===3:dir===1?d.st>=2:true)n=Math.min(n,hit(d.x))}
+  for(const ms of missiles){if(ms.ph==='fly'&&!ms.dead&&ms.side===side&&ms.x<x1+curSpeed*.8&&ms.x>x0-20)n=Math.min(n,hit(ms.x)*.5)}
+  for(const m of mines){if(!m.dead&&m.cx>x0&&m.cx<x1&&Math.abs(m.y-ry)<BR+30)n=Math.min(n,hit(m.cx))}
+  return n}
+function mirAI(h,L){const M=MIR;M.cd-=h;if(M.cd>0)return;
+  const x0=ball.x-BR-10,look=Math.max(140,curSpeed*.42),x1=ball.x+look;
+  const nh=mirNear(M.dir,x0,x1,L),nt=mirNear(-M.dir,x0,ball.x+look*1.3,L),here=nh<Infinity,there=nt<Infinity;
+  // perigo dos dois lados: vai para o lado em que o perigo está mais longe
+  let go=here&&(!there||nt>nh+60);
+  // sem perigo: se está no mesmo lado do jogador, volta para o lado oposto (os dois não ficam um em cima do outro
+  // nem disputam as mesmas faíscas); do lado oposto ele pega as faíscas que o jogador deixaria para trás
+  if(!here&&!there&&M.dir===ball.dir)go=true;
+  if(go){M.dir*=-1;M.cd=.35;burst(ball.x,M.y,6,'#ff9df5',120)}}
+function mirrorTick(hb,h){if(SUCK||secIn)return;if(!MIR)mirInit();
+  {const M=MIR,L=mirLane();if(M.g>0)M.g-=h;mirAI(h,L);M.vy+=M.dir*gravAt(ball.x)*h;M.vy=Math.max(-1500,Math.min(1500,M.vy));M.y+=M.vy*h;
+    if(M.y>L.f-BR){M.y=L.f-BR;if(M.vy>0)M.vy=0}if(M.y<L.c+BR){M.y=L.c+BR;if(M.vy<0)M.vy=0}
+    {const sameY=Math.abs(M.y-ball.y)<BR*2.2,to=sameY?-BR*2.6:0;M.ox+=(to-M.ox)*Math.min(1,h*8)}
+    M.fl+=(M.dir-M.fl)*Math.min(1,h*15);const rt=M.dir>0?0:Math.PI,rs=h*ROLL_SP;M.roll=Math.abs(rt-M.roll)<=rs?rt:M.roll+Math.sign(rt-M.roll)*rs}
+  const my=MIR.y,mx=mirX();
+  for(const o of obs){if(o.x>mx+hb+40)break;if(o.dead||o.x+o.w<mx-hb-40)continue;
+    let d;if(o.t==='spike'){const bs=sb(o);d=rectDist(mx,my,o.x+3,o.side==='floor'?bs-22:bs,o.w-6,22)-(hb-2)}
+    else if(o.t==='gate'){const g=gateRect(o);d=rectDist(mx,my,g[0]+2,g[1],g[2]-4,g[3])-(hb-2)}
+    else d=Math.hypot(mx-o.cx,my-sawY(o))-(o.r-4+hb-2);
     if(d>=0)continue;
     if(cometT>0||starT>0||giantT>0){smash(o);continue}
-    mirrorT=0;flipNH=0;explode(ball.x,my,'#ff9df5',1.1);sfxMeowScared&&sfxMeowScared();
+    if(MIR.g>0)continue;
+    mirrorT=0;MIR=null;flipNH=0;explode(mx,my,'#ff9df5',1.1);sfxMeowScared&&sfxMeowScared();
     pops.push({t:TX('O ESPELHO BATEU!',"THE MIRROR CRASHED!"),x:ball.x,y:my<200?my+50:my-50,life:1.2,max:1.2,c:'#ff9df5',f:22});return}}
 function mirrorSwap(){const my=mirY();explode(ball.x,ball.y,'#ff9df5',1.2);burst(ball.x,my,16,'#ff9df5',240);
-  ball.y=my;ball.dir*=-1;gravLog(TX('gatinho espelho (troca de lado)','mirror kitten (swap)'));ball.vy=0;mirrorT=0;invuln=Math.max(invuln,1.2);combo=0;$('combo').textContent='';
+  const md=MIR?MIR.dir:-ball.dir;ball.y=my;ball.dir=md;gravLog(TX('gatinho espelho (troca de lado)','mirror kitten (swap)'));ball.vy=0;mirrorT=0;MIR=null;invuln=Math.max(invuln,1.2);combo=0;$('combo').textContent='';
   pops.push({t:TX('O ESPELHO SEGUE!',"THE MIRROR CARRIES ON!"),x:ball.x,y:200,life:1.4,max:1.4,c:'#ff9df5',f:26});
   tone(660,.12,'triangle',.07);tone(990,.18,'triangle',.07,0,.1);vib([20,30,20])}
 // Nove vidas: renasce uma vez no mesmo lugar, com a área em volta limpa
@@ -3929,7 +3968,7 @@ function activatePU(type,px,py){
   else if(type==='nova')supernova();
   else if(type==='star'){starT=d.dur*DM+2*(SKV.starplus||0);starNote=0;starNoteT=0}
   else if(type==='ghost')ghostT=d.dur*DM;
-  else if(type==='mirror')mirrorT=d.dur*DM;
+  else if(type==='mirror'){if(!(mirrorT>0))MIR=null;mirrorT=d.dur*DM}
   else if(type==='bhole')bhT=d.dur*DM;
   else if(type==='fever')feverT=d.dur*DM;
   else if(type==='giant'){giantT=d.dur*DM;if(!secIn)miniT=0} // (1.101) só fica gigante e invencível (sem chão rachado); dentro da passagem secreta ele só cresce ao sair
@@ -4798,6 +4837,10 @@ function flip(){
     if(d>=-4&&d<=curSpeed*0.14*(1+Math.min(1.5,.3*(SKV.window||0)))){perfect=true;break}
   }
   ball.dir*=-1;flipsRun++;whoosh(ball.dir<0);tutFlip();
+  // (1.141+) o gatinho espelho inverte a gravidade junto com o jogador; só não inverte quando isso o jogaria num perigo
+  // que no lado em que ele está não existe (aí ele fica e o desvio automático segue cuidando dele)
+  if(MIR&&mirrorT>0&&!secIn){const L=mirLane(),x0=ball.x-BR-10,x1=ball.x+Math.max(140,curSpeed*.42),nd=-MIR.dir;
+    if(!(mirThreat(nd,x0,x1,L)&&!mirThreat(MIR.dir,x0,x1,L))){MIR.dir=nd;MIR.cd=.25}}
   if(quantT>0&&!SUCK)quantJump(); // (1.112) Salto Quântico: vai direto para o outro lado
   {const e=flipSrc;flipSrc=null;gravLog(gravTapTxt(e));if(e&&e.type==='pointerdown'&&gravTouch&&gravTouch.id===e.pointerId)gravTouch.flip=1}
   if(shield<lastShield)flipNH=0;lastShield=shield;flipNH++;if(flipNH>flipNHMax)flipNHMax=flipNH;if(feverT>0)feverBurst();
@@ -4844,7 +4887,7 @@ function update(h){
   if(magnetT>0)magnetT-=h;
   if(doubleT>0)doubleT-=h;
   if(ghostT>0)ghostT-=h;
-  if(mirrorT>0){mirrorT-=h;if(mirrorT<=0){mirrorT=0;ring(ball.x,mirY(),'#ff9df5',60,3,.4)}}
+  if(mirrorT>0){mirrorT-=h;if(mirrorT<=0){mirrorT=0;ring(ball.x,mirY(),'#ff9df5',60,3,.4);MIR=null}}
   if(quantT>0){quantT-=h;if(quantT<=0){quantT=0;ring(ball.x,ball.y,PU.quant.c,70,3,.4)}}
   if(broodN>0)broodTick(h);
   evtTick(h); // filhote perdido e rato ladrão
@@ -4914,7 +4957,7 @@ function update(h){
     o.md=-1;killBy=GUIDE_BY[o.t]?o.t:'spike';die();if(state!=='play')return;
   }
   if(pits.length&&pitCheck(br))return;
-  if(mirrorT>0)mirrorTick(hb);
+  if(mirrorT>0)mirrorTick(hb,h);
   if(HARD&&!dailyWin&&!boss&&runX()>=dailyGoal){dailyWin=true;for(let i=0;i<5;i++)explode(ball.x+40+i*30,(ball.y+200)/2+(Math.random()-.5)*120,['#ffd24d','#6dff8a','#7cf7ff','#ff7ac8','#ffffff'][i],1.4);tone(523,.15,'square',.08);tone(659,.15,'square',.08,0,.12);tone(784,.15,'square',.08,0,.24);tone(1047,.5,'square',.08,0,.36);if(!S.reduce){flashA=.6;flashC='#ffffff'}endRun(false);return}
   // níveis superior / inferior
   if(lvSlide>0)lvSlide-=h;
@@ -5002,7 +5045,7 @@ if(Math.random()<h*30)particles.push({k:'ember',x:q.cx+(Math.random()-.5)*160,y:
     if(ball.lane&&!secIn&&brAt(s.x)&&sparkLane(s,s.x)!==ball.lane)continue;
     // (1.125) o MINI encolhe o corpo (colisão 16→7), mas não o alcance da coleta: as faíscas são postas para o gatinho de tamanho normal
     // (fileiras a 16 px do chão, ondas até 26 px), então com o raio do corpo pequeno ele passava raspando por algumas sem pegar
-    if((s.x-ball.x)**2+(s.y-ball.y)**2<(Math.max(br,BR)+12*(1+.35*(SKV.reach||0)))**2||(mirrorT>0&&(s.x-ball.x)**2+(s.y-mirY())**2<(BR+12)**2)){const v=(doubleT>0?2:1)*(Math.random()<.2*(SKV.valuable||0)?2:1);s.got=true;joyT=.4;sparksRun+=grzSpk(v);burst(s.x,s.y,6,'#ffd84d',140);ring(s.x,s.y,'#ffd84d',v>1?40:26,2,.25);sfxSpark(v)}
+    if((s.x-ball.x)**2+(s.y-ball.y)**2<(Math.max(br,BR)+12*(1+.35*(SKV.reach||0)))**2||(mirrorT>0&&(s.x-mirX())**2+(s.y-mirY())**2<(BR+12)**2)){const v=(doubleT>0?2:1)*(Math.random()<.2*(SKV.valuable||0)?2:1);s.got=true;joyT=.4;sparksRun+=grzSpk(v);burst(s.x,s.y,6,'#ffd84d',140);ring(s.x,s.y,'#ffd84d',v>1?40:26,2,.25);sfxSpark(v)}
   }
   // power-ups
   for(const p of pus){
@@ -8629,10 +8672,11 @@ function render(){
       ctx.restore();
     }
     // gatinho espelho: o reflexo no lado oposto do túnel
-    if(state!=='menu'&&mirrorT>0&&ball&&!SUCK&&!(mirrorT<2&&Math.floor(gameT*10)%2)){const my=mirY();
-      if(!S.contrast){ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(catX,my,0,catX,my,46*catScale);lg.addColorStop(0,'rgba(255,157,245,.35)');lg.addColorStop(1,'rgba(255,157,245,0)');ctx.fillStyle=lg;ctx.fillRect(catX-46*catScale,my-46*catScale,92*catScale,92*catScale);ctx.globalCompositeOperation='source-over'}
-      ctx.save();ctx.translate(catX,my);ctx.scale(catScale,catScale);
-      drawCat(0,0,PORT?{big:1,port:1,sy:1,sx:catFlip,tilt:0,t:tm,grounded:true,mood:'happy',flame:0,glow:'#ff9df5',alpha:.88}:{big:1,sy:-catFlip,roll:Math.PI-catRoll,tilt:-catTilt,t:tm,grounded:true,mood:'happy',flame:0,glow:'#ff9df5',alpha:.88});
+    if(state!=='menu'&&mirrorT>0&&ball&&!SUCK&&!(mirrorT<2&&Math.floor(gameT*10)%2)){const my=mirY(),mcx=catX+(MIR?MIR.ox:0);
+      if(!S.contrast){ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(mcx,my,0,mcx,my,46*catScale);lg.addColorStop(0,'rgba(255,157,245,.35)');lg.addColorStop(1,'rgba(255,157,245,0)');ctx.fillStyle=lg;ctx.fillRect(mcx-46*catScale,my-46*catScale,92*catScale,92*catScale);ctx.globalCompositeOperation='source-over'}
+      ctx.save();ctx.translate(mcx,my);ctx.scale(catScale,catScale);
+      const M=MIR,mf=M?M.fl:-catFlip,mr=M?M.roll:Math.PI-catRoll,Lm=mirLane(),mg=!M||Math.abs(M.y-(M.dir===1?Lm.f-BR:Lm.c+BR))<1.5;
+      drawCat(0,0,PORT?{big:1,port:1,sy:1,sx:-mf,tilt:0,t:tm+.5,grounded:mg,mood:'happy',flame:mg?0:.6,glow:'#ff9df5',alpha:.88}:{big:1,sy:mf,roll:mr,tilt:0,t:tm+.5,grounded:mg,mood:'happy',flame:mg?0:.6,glow:'#ff9df5',alpha:.88});
       ctx.restore()}
     if(state!=='menu'&&SKV.drone){const dx=catX-24*catScale,dy=catY-30*catScale*(ball?ball.dir:1)+Math.sin(tm*5)*3;ctx.fillStyle='#9aa3c7';ctx.beginPath();ctx.ellipse(dx,dy,9,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8ecff';ctx.beginPath();ctx.ellipse(dx-2,dy-2,5,2.5,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c9d0ec';ctx.lineWidth=1.5;const pw=Math.abs(Math.sin(tm*40))*9;ctx.beginPath();ctx.moveTo(dx-pw,dy-8);ctx.lineTo(dx+pw,dy-8);ctx.stroke();ctx.fillStyle='#7cf7ff';ctx.beginPath();ctx.arc(dx+5,dy,2,0,Math.PI*2);ctx.fill()}
     if(state!=='menu'){
