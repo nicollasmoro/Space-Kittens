@@ -62,6 +62,9 @@ window.SK_VER='1.141';
 .drday{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;background:#ffffff10;border:1px solid #ffffff1c;padding:6px 2px 5px;color:var(--ink)}
 .drday small{font:800 11px Rubik,sans-serif;color:var(--muted)}.drday canvas{width:34px;height:34px}
 .drday b{font:800 10.5px Rubik,sans-serif;line-height:1.1;text-align:center;min-height:2.2em;display:flex;align-items:center}
+.drday em{position:absolute;top:22px;right:4px;font:900 11px Rubik,sans-serif;font-style:normal;color:#fff;background:#0009;border-radius:6px;padding:0 3px;line-height:15px}
+.dr-mk{width:100%;display:grid;gap:4px;margin:8px 0 2px;font:700 13px Rubik,sans-serif;text-align:left}.dr-mk span:nth-child(2){color:var(--muted)}.dr-mk .rd{color:#ff8a9e}
+.dr-mk .bar{height:8px;border-radius:5px;background:#ffffff1a;overflow:hidden}.dr-mk .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8a9e,#ffd84d)}
 .drday.got{opacity:.55}.drday i{position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:#1f7a3e;color:#fff;font:900 11px/18px Rubik,sans-serif;font-style:normal;text-align:center}
 .drday.now{border-color:var(--cyan);background:rgba(124,247,255,.16);box-shadow:0 0 0 2px rgba(124,247,255,.3);animation:pulse 1.2s infinite}
 .msrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff16;font:700 14px Rubik,sans-serif}
@@ -825,7 +828,7 @@ body.bonus #banner,body.bonus #hint,body.bonus #inv{display:none!important}
   <div class="tree-head"><h2 id="msT">Missões</h2><div class="bal">✦ <b id="msBal">0</b></div><button id="msClose" class="gear skillsBtn tclose">Fechar</button></div>
   <div id="msBody" class="msbody"></div>
 </div></div>
-<div id="daily" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drT"><div class="sc-card dr-card"><div class="sc-ic">🎁</div><h2 id="drT"></h2><p id="drS"></p><div id="drDays" class="drdays"></div><p id="drW" class="sc-w"></p>
+<div id="daily" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drT"><div class="sc-card dr-card"><div class="sc-ic">🎁</div><h2 id="drT"></h2><p id="drS"></p><div id="drDays" class="drdays"></div><div id="drM"></div><p id="drW" class="sc-w"></p>
 <div class="sc-btns"><button id="drGo" class="againBtn"></button><button id="drNo" class="ovHome"></button></div></div></div>
 <div id="dbgPw" class="overlay hidden" role="dialog" aria-modal="true"><div class="sc-card"><div class="sc-ic">🔒</div><h2>Menu de teste</h2><p>Digite a senha</p><input id="dbgPwIn" type="password" autocomplete="off" class="dbg-in"><p id="dbgPwErr" class="sc-w"></p>
 <div class="sc-btns"><button id="dbgPwGo" class="againBtn">Entrar</button><button id="dbgPwNo" class="ovHome">Cancelar</button></div></div></div>
@@ -8838,7 +8841,8 @@ function render(){
    Missões: três de cada vez. "numa corrida" conta só a corrida atual; "no total" soma as corridas.
    Quando uma é cumprida aparece o aviso na hora; a recompensa entra no fim da corrida e uma missão nova toma o lugar.
    O nível (MS.L) sobe a cada missão cumprida: alvos e prêmios crescem devagar (prêmio de 40 a 250 faíscas).
-   Prêmio diário: sequência de 7 dias (DR_LIST). Pulou um dia, volta ao Dia 1; depois do Dia 7 recomeça do 1.
+   Prêmio diário: semanas de 7 dias. Cada dia sem entrar tira 1 dia da sequência (até zerar); depois do Dia 7 começa outra semana.
+   Ao começar cada semana o jogo sorteia um de 3 prêmios para cada dia (DR_SETS). A cada 30 dias de sequência: 5 vermelhas (DR_MARK).
    Os poderes do prêmio diário vão para o inventário (INV), no canto da tela durante a corrida: tocar ativa na hora.
    Poderes pegos na corrida continuam ativando ao serem coletados (não vão para o inventário). */
 var MS_RW_MAX=250;
@@ -8888,34 +8892,80 @@ function missOver(){const e=$('oMiss');if(!e)return;
   let best=null,bv=-1;for(const m of MS.list){const p=(m.p||0)/m.n;if(p>bv){bv=p;best=m}}
   if(best){e.innerHTML='<div class="mo"><span>🎯 '+msText(best)+'</span><b>'+fmtN(Math.min(best.n,best.p||0))+'/'+fmtN(best.n)+'</b></div>';e.className='ov-miss mo'}else e.className='ov-miss hidden'}
 
-/* prêmio diário */
-var DR_LIST=[['sp',100],['magnet'],['shield'],['nova'],['laser'],['star'],['sp',2000]];
+/* prêmio diário (1.14x): sorteio semanal, contador de sequência e marco de 30 dias
+   store 'streak' novo: {v:2, d: dias já pegos nesta semana (0-7), t: contador da sequência, last: data do último prêmio,
+   w: sorteio da semana (índice 0-2 de cada dia), nw/nk: sorteio da próxima semana, guardado
+   antes de pegar para não dar para sortear de novo reabrindo o jogo}.
+   Regras: cada dia sem entrar tira 1 dia do contador (t), até zerar. A semana nunca volta:
+   o prêmio de um dia já pego não sai de novo, o jogador só avança para o próximo dia da semana. Se o contador zerar, a semana
+   recomeça do Dia 1 com outro sorteio. Ao chegar a 30 no contador: 5 vermelhas e o contador volta a 0 (o marco se repete a cada 30).
+   Sequência antiga (save sem v:2, de antes desta versão): continua com DR_OLD e "pulou um dia, volta ao Dia 1" até zerar;
+   daí em diante entra no sistema novo. O save na nuvem fica com o 'streak' do prêmio pego por último (cloud-save.js). */
+// 3 opções por dia, melhorando a cada dia. ['sp', faíscas] ou [poder, quantidade] (os poderes vão para o inventário)
+var DR_SETS=[
+  [['sp',100],['magnet',1],['shield',1]],
+  [['sp',200],['comet',1],['laser',1]],
+  [['sp',300],['nova',1],['star',1]],
+  [['sp',400],['x2',1],['clock',1]],
+  [['sp',600],['shield',2],['comet',2]],
+  [['sp',800],['star',2],['laser',2]],
+  [['sp',1500],['star',3],['shield',3]]];
+// prêmios da sequência antiga (quem já estava no meio dela quando a versão nova chegou)
+var DR_OLD=[['sp',100],['magnet'],['shield'],['nova'],['laser'],['star'],['sp',2000]];
+const DR_MARK=30,DR_MARK_RED=5;
 // nome curto que cabe na caixinha do dia (o nome inteiro aparece ao pegar o prêmio)
-var DR_SHORT={magnet:TX('Ímã','Magnet'),shield:TX('Escudo','Shield'),nova:TX('Supernova','Supernova'),laser:'Laser',star:TX('Estrela','Star')};
+var DR_SHORT={magnet:TX('Ímã','Magnet'),shield:TX('Escudo','Shield'),nova:TX('Supernova','Supernova'),laser:'Laser',star:TX('Estrela','Star'),comet:TX('Cometa','Comet'),x2:TX('Faíscas ×2','Sparks ×2'),clock:TX('Câm. lenta','Slow-mo')};
 function dKey(off){const d=new Date();d.setDate(d.getDate()+(off||0));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function drState(){const st=store.get('streak',{d:0,last:''}),d=Math.max(0,Math.min(7,+st.d||0));
-  if(st.last===dKey(0))return{can:false,day:d};
-  const cont=st.last===dKey(-1)&&d>0;return{can:true,day:cont?d%7+1:1,lost:d>0&&!cont}}
-function drName(it){return it[0]==='sp'?fmtN(it[1])+TX(' faíscas',' sparks'):cap1(PU[it[0]].name.toLowerCase())}
-function drClaim(){const s=drState();if(!s.can)return null;const it=DR_LIST[s.day-1];
-  if(it[0]==='sp'){totalSparks+=it[1];store.set('sparks',totalSparks);updSpk();updUpg()}else{const I=invLoad();I[it[0]]=(I[it[0]]||0)+1;store.set('inv',I)}
-  store.set('streak',{d:s.day,last:dKey(0)});missNavUpd();return it}
+// data "ano-mês-dia" em número de dias (para contar quantos dias ficou sem entrar)
+function dNum(k){const p=String(k||'').split('-').map(Number);return p.length===3&&p[0]>0?Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5):NaN}
+function drDraw(){return DR_SETS.map(o=>Math.floor(Math.random()*o.length))}
+const drW7=w=>Array.isArray(w)&&w.length===7?w:null;
+function drState(){const st=store.get('streak',{d:0,last:''}),gap=dNum(dKey(0))-dNum(st.last),d0=Math.max(0,Math.min(7,Math.floor(+st.d||0))),v2=st.v===2;
+  // sequência antiga ainda correndo: igual a antes
+  if(!v2&&d0>0&&gap<=1)return{old:true,can:gap===1,day:gap===1?d0%7+1:d0};
+  const t0=v2?Math.max(0,Math.floor(+st.t||0)):0,dw=v2?d0:0,w0=v2?drW7(st.w):null;
+  if(gap===0||gap<0)return{can:false,t:t0,day:dw,w:w0||DR_SETS.map(()=>0)}; // já pegou hoje (ou o relógio voltou)
+  const miss=isNaN(gap)?t0:gap-1,tb=Math.max(0,t0-miss),zero=t0>0&&tb===0,fresh=zero||dw>=7||!w0;
+  let w=w0;
+  // semana nova: usa o sorteio já guardado para este retorno; se não houver, sorteia e guarda
+  if(fresh){const nk=String(st.last||'');w=st.nk===nk?drW7(st.nw):null;if(!w){w=drDraw();store.set('streak',Object.assign({},st,{nw:w,nk}))}}
+  return{can:true,t:tb,next:tb+1,day:(fresh?0:dw)+1,w,lost:v2?(t0>0?miss:0):(d0>0?1:0),zero:v2?zero:d0>0,wasOld:!v2&&d0>0}}
+function drPrize(s,d){if(s.old)return DR_OLD[d-1];const o=DR_SETS[d-1];return o[(s.w&&s.w[d-1])||0]||o[0]}
+function drQty(it){return it[0]==='sp'?1:Math.max(1,it[1]||1)}
+function drName(it){if(it[0]==='sp')return fmtN(it[1])+TX(' faíscas',' sparks');const q=drQty(it),n=cap1(PU[it[0]].name.toLowerCase());return q>1?q+'× '+n:n}
+function drClaim(){const s=drState();if(!s.can)return null;const it=drPrize(s,s.day);
+  if(it[0]==='sp'){totalSparks+=it[1];store.set('sparks',totalSparks);updSpk();updUpg()}else{const I=invLoad();I[it[0]]=(I[it[0]]||0)+drQty(it);store.set('inv',I);invKey=''}
+  if(s.old){store.set('streak',{d:s.day,last:dKey(0)});missNavUpd();return{it,red:0}}
+  // marco: ao chegar a 30 no contador, +5 vermelhas e o contador volta a 0 para os próximos 30
+  let t=s.next,red=0;
+  if(t>=DR_MARK){t=0;red=DR_MARK_RED;redBuys=store.get('redBuys',redBuys);const k='marco30:'+dKey(0);
+    if(!redBuys.some(b=>b.k===k)){redBuys.push({k,n:red,id:'marco30'});store.set('redBuys',redBuys);updRed()}}
+  store.set('streak',{v:2,d:s.day,t,last:dKey(0),w:s.w});missNavUpd();return{it,red}}
+// contador e progresso até o marco de 30 dias (no prêmio diário e na tela de missões)
+function drMarkHtml(s){if(s.old)return '';const left=DR_MARK-s.t,p=Math.min(1,Math.max(0,s.t/DR_MARK));
+  return '<div class="dr-mk"><span>'+TX('Marco de '+DR_MARK+' dias: ','Day '+DR_MARK+' milestone: ')+'<b>'+s.t+'/'+DR_MARK+'</b></span><span>+'+DR_MARK_RED+' <b class="rd">✦</b> '+TX('vermelhas','red')+' · '+TX(left===1?'falta 1 dia':'faltam '+left+' dias',left===1?'1 day to go':left+' days to go')+TX(' · depois o contador recomeça',' · then the counter starts over')+'</span><div class="bar"><i style="width:'+Math.round(100*p)+'%"></i></div></div>'}
+function drWarn(s){return s.old?TX('Se pular um dia, a sequência volta ao Dia 1.','If you skip a day, the streak goes back to Day 1.'):TX('Cada dia sem entrar tira 1 dia da sequência. Prêmio pego não sai de novo.','Each day you miss takes 1 day off your streak. A reward you claimed won\'t come again.')}
+function drLostTx(s){const n=s.lost,dd=TX(n===1?' dia':' dias',n===1?' day':' days');
+  if(s.wasOld)return TX('Você pulou um dia, então a sequência voltou ao Dia 1.','You skipped a day, so the streak went back to Day 1.');
+  if(s.zero)return TX('Você ficou '+n+dd+' sem entrar e a sequência zerou: a semana recomeça do Dia 1.','You were away '+n+dd+' and your streak hit zero: the week starts over at Day 1.');
+  return TX('Você ficou '+n+dd+' sem entrar, então a sequência caiu '+n+dd+'. Os prêmios que você já pegou nesta semana continuam pegos.','You were away '+n+dd+', so your streak dropped '+n+dd+'. The rewards you already claimed this week stay claimed.')}
 function iconCanvas(t,px){const c=document.createElement('canvas'),k=Math.min(3,Math.max(1,window.devicePixelRatio||1)),s=px/1.6;c.width=c.height=Math.round(px*k);
   const g=c.getContext('2d');g.scale(k,k);try{if(t==='sp'){g.translate(px/2,px/2);g.drawImage(sparkSpr(),-px*.45,-px*.45,px*.9,px*.9)}else iconArt(g,t,s)}catch(e){}return c}
-function drDays(el,s){el.innerHTML='';DR_LIST.forEach((it,i)=>{const d=i+1,got=s.can?d<s.day:d<=s.day,now=s.can&&d===s.day,b=document.createElement('div');
+function drDays(el,s){el.innerHTML='';DR_SETS.forEach((o,i)=>{const it=drPrize(s,i+1),d=i+1,got=s.can?d<s.day:d<=s.day,now=s.can&&d===s.day,b=document.createElement('div');
   b.className='drday'+(got?' got':'')+(now?' now':'');b.innerHTML='<small>'+TX('Dia ','Day ')+d+'</small>';b.appendChild(iconCanvas(it[0],34));
-  const v=document.createElement('b');v.textContent=it[0]==='sp'?fmtN(it[1]):(DR_SHORT[it[0]]||cap1(PU[it[0]].name.toLowerCase()));v.title=drName(it);if(v.textContent.length>7)v.className='lg';b.appendChild(v);if(got){const ck=document.createElement('i');ck.textContent='✓';b.appendChild(ck)}el.appendChild(b)})}
+  const v=document.createElement('b');v.textContent=it[0]==='sp'?fmtN(it[1]):(DR_SHORT[it[0]]||cap1(PU[it[0]].name.toLowerCase()));v.title=drName(it);if(v.textContent.length>7)v.className='lg';b.appendChild(v);if(drQty(it)>1){const q=document.createElement('em');q.textContent='×'+drQty(it);b.appendChild(q)}if(got){const ck=document.createElement('i');ck.textContent='✓';b.appendChild(ck)}el.appendChild(b)})}
 var drShown=false;
 function drOpen(auto){const s=drState();if(auto&&(!s.can||drShown||state!=='menu'))return;drShown=true;
   $('drT').textContent=TX('Prêmio diário','Daily reward');
-  $('drS').textContent=s.can?(s.lost?TX('Você pulou um dia, então a sequência voltou ao Dia 1.','You skipped a day, so the streak went back to Day 1.'):TX('Volte todo dia: o prêmio cresce até o Dia 7.','Come back every day: the reward grows up to Day 7.')):TX('Você já pegou o prêmio de hoje. Volte amanhã!','You already got today\'s reward. Come back tomorrow!');
-  drDays($('drDays'),s);$('drW').textContent=TX('Se pular um dia, a sequência volta ao Dia 1.','If you skip a day, the streak goes back to Day 1.');
+  $('drS').textContent=s.can?(s.lost?drLostTx(s):TX('Volte todo dia: o prêmio cresce até o Dia 7.','Come back every day: the reward grows up to Day 7.')):TX('Você já pegou o prêmio de hoje. Volte amanhã!','You already got today\'s reward. Come back tomorrow!');
+  drDays($('drDays'),s);$('drM').innerHTML=drMarkHtml(s);$('drW').textContent=drWarn(s);
   const go=$('drGo');go.classList.toggle('hidden',!s.can);go.textContent=s.can?TX('Pegar o prêmio do Dia ','Claim Day ')+s.day+TX('',' reward'):'';
   $('drNo').textContent=s.can?TX('Depois','Later'):TX('Fechar','Close');$('daily').classList.remove('hidden');(s.can?go:$('drNo')).focus()}
 function drClose(){$('daily').classList.add('hidden');if(!$('miss').classList.contains('hidden'))missOpen()}
-function drGo(){const it=drClaim();if(!it)return drClose();audio();sfxPU();
-  const s=drState();drDays($('drDays'),s);$('drGo').classList.add('hidden');$('drNo').textContent=TX('Fechar','Close');
-  $('drS').textContent=it[0]==='sp'?'+'+fmtN(it[1])+TX(' faíscas! Já estão no seu saldo.',' sparks! They are in your balance.'):cap1(PU[it[0]].name.toLowerCase())+TX(' foi para o seu inventário: durante a corrida, toque no ícone no canto da tela para usar quando quiser.',' went to your inventory: during a run, tap its icon in the corner of the screen to use it whenever you want.')}
+function drGo(){const g=drClaim();if(!g)return drClose();const it=g.it,q=drQty(it);audio();sfxPU();
+  const s=drState();drDays($('drDays'),s);$('drM').innerHTML=drMarkHtml(s);$('drGo').classList.add('hidden');$('drNo').textContent=TX('Fechar','Close');
+  $('drS').textContent=(it[0]==='sp'?'+'+fmtN(it[1])+TX(' faíscas! Já estão no seu saldo.',' sparks! They are in your balance.'):drName(it)+TX(q>1?' foram para o seu inventário: durante a corrida, toque no ícone no canto da tela para usar quando quiser.':' foi para o seu inventário: durante a corrida, toque no ícone no canto da tela para usar quando quiser.',' went to your inventory: during a run, tap its icon in the corner of the screen to use it whenever you want.'))+
+    (g.red?TX(' E mais +'+g.red+' faíscas vermelhas pelos '+DR_MARK+' dias de sequência! O contador do marco recomeça do zero.',' Plus +'+g.red+' red sparks for your '+DR_MARK+'-day streak! The milestone counter starts over.'):'')}
 
 /* inventário (só abastecido pelo prêmio diário) */
 var INV=null,invKey='';
@@ -8969,7 +9019,7 @@ function invSync(){const el=$('inv');if(!el)return;const I=invLoad(),on=state===
 
 /* tela de missões */
 function missOpen(){audio();msLoad();const s=drState(),I=invLoad();
-  let h='<div class="ms-sec"><h3>🎁 '+TX('Prêmio diário','Daily reward')+'</h3><div id="msDays" class="drdays"></div><div class="ms-dr">'+(s.can?'<button id="msClaim" class="againBtn">'+TX('Pegar o prêmio do Dia ','Claim Day ')+s.day+TX('',' reward')+'</button>':'<small>'+TX('Você já pegou o prêmio de hoje. Volte amanhã para o Dia ','You already claimed today. Come back tomorrow for Day ')+(s.day%7+1)+'.</small>')+'<small>'+TX('Se pular um dia, a sequência volta ao Dia 1.','If you skip a day, the streak goes back to Day 1.')+'</small></div></div>';
+  let h='<div class="ms-sec"><h3>🎁 '+TX('Prêmio diário','Daily reward')+'</h3><div id="msDays" class="drdays"></div><div class="ms-dr">'+(s.can?'<button id="msClaim" class="againBtn">'+TX('Pegar o prêmio do Dia ','Claim Day ')+s.day+TX('',' reward')+'</button>':'<small>'+TX('Você já pegou o prêmio de hoje. Volte amanhã para o Dia ','You already claimed today. Come back tomorrow for Day ')+(s.day%7+1)+'.</small>')+drMarkHtml(s)+'<small>'+drWarn(s)+'</small></div></div>';
   const ik=Object.keys(I),pn=propN();h+='<div class="ms-sec"><h3>🎒 '+TX('Inventário','Inventory')+'</h3>'+(ik.length||pn?'<div class="ms-inv">'+ik.map(k=>'<span data-k="'+k+'"><b>'+I[k]+'×</b> '+cap1(PU[k].name.toLowerCase())+'</span>').join('')+(pn?'<span data-k="prop"><b>'+pn+'/'+PROP_MAX+'</b> '+cap1(PU.prop.name.toLowerCase())+'</span>':'')+'</div>':'')+'<small>'+TX('Os poderes do prêmio diário ficam aqui. Na corrida, toque no ícone no canto da tela para usar quando quiser. O propulsor de retorno vem da pista (até '+PROP_MAX+') e é usado sozinho se você cair num buraco do teto (céu) ou do chão (subsolo).','Powers from the daily reward stay here. During a run, tap the icon in the corner of the screen to use them whenever you want. The return thruster comes from the track (up to '+PROP_MAX+') and is used on its own if you fall into a hole in the ceiling (sky) or the floor (underground).')+'</small></div>';
   h+='<div class="ms-sec"><h3>🎯 '+TX('Missões','Missions')+'</h3>'+MS.list.map(m=>{const p=msProg(m);return '<div class="msrow'+(m.done?' done':'')+'"><span>'+(m.done?'✓ ':'')+msText(m)+'</span><b class="rw">+'+m.r+' ✦</b><div class="bar"><i style="width:'+Math.round(100*p/m.n)+'%"></i></div><small>'+fmtN(p)+' / '+fmtN(m.n)+(MSD[m.k].tot?'':TX(' · melhor corrida',' · best run'))+'</small></div>'}).join('')+'<small>'+TX('Cumpriu uma? A recompensa entra no fim da corrida e uma missão nova aparece no lugar.','Completed one? The reward comes at the end of the run and a new mission takes its place.')+'</small></div>';
   $('msBody').innerHTML=h;$('msBal').textContent=fmtN(totalSparks);drDays($('msDays'),s);
@@ -9020,7 +9070,7 @@ function dbgOpen(){closeSettings();const b=$('dbgBody');
    '<div class="dbg-sec"><h3>'+TX('Recorde (libera poderes e propulsor)','Record (unlocks powers and thruster)')+' <small>'+fmtN(rec)+' m</small></h3><div class="dbg-row">'+[0,2000,4000,6000,7000,8000,9000,10000,12000,15000,16000,18000].map(v=>B('rec',fmtN(v),v)).join('')+'</div></div>'+
    '<div class="dbg-sec"><h3>'+TX('Ponto de partida','Starting point')+'</h3><select id="dbgWorld">'+wo+'</select><small>'+TX('Começando depois do Mundo 1 a corrida é treino: não conta recorde.','Starting after World 1 makes it a practice run: no record.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Poderes','Powers')+'</h3><div class="dbg-row">'+B('inv',TX('Encher inventário (+3 de cada)','Fill inventory (+3 each)'))+B('invclr',TX('Esvaziar inventário','Empty inventory'))+'</div><small>'+TX('Na corrida, pause: a tela de pausa mostra todos os poderes para ativar na hora.','During a run, pause: the pause screen shows every power to activate right away.')+'</small></div>'+
-   '<div class="dbg-sec"><h3>'+TX('Prêmio diário','Daily reward')+' <small>'+TX('último pego: Dia ','last claimed: Day ')+(st.d||0)+(st.last?' ('+st.last+')':'')+'</small></h3><div class="dbg-row">'+[1,2,3,4,5,6,7].map(d=>B('day',TX('Dia ','Day ')+d,d)).join('')+'</div><small>'+TX('Escolha o dia e ele fica liberado para pegar agora.','Pick a day and it becomes available to claim now.')+'</small></div>'+
+   '<div class="dbg-sec"><h3>'+TX('Prêmio diário','Daily reward')+' <small>'+TX('último pego: Dia ','last claimed: Day ')+(st.d||0)+TX(' · sequência ',' · streak ')+(st.t!=null?st.t:(st.d||0))+(st.last?' ('+st.last+')':'')+(st.v===2?'':TX(' · antiga',' · old'))+'</small></h3><div class="dbg-row">'+[1,2,3,4,5,6,7].map(d=>B('day',TX('Dia ','Day ')+d,d)).join('')+B('day',TX('Dia 30 (marco)','Day 30 (milestone)'),30)+B('drmiss',TX('Ficar 2 dias fora','Miss 2 days'))+B('drdraw',TX('Sortear a semana de novo','Redraw the week'))+B('drold',TX('Sequência antiga (Dia 3)','Old streak (Day 3)'))+'</div><small>'+TX('Escolha o dia e ele fica liberado para pegar agora. "Ficar 2 dias fora" tira 2 dias da sequência no próximo prêmio. "Sequência antiga" simula quem vem da versão anterior.','Pick a day and it becomes available to claim now. "Miss 2 days" takes 2 days off the streak on the next reward. "Old streak" simulates a player coming from the previous version.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Missões','Missions')+'</h3><div class="dbg-row">'+B('msdone',TX('Cumprir as 3 agora','Complete all 3 now'))+B('msnew',TX('Trocar as missões','New missions'))+B('mslv',TX('Nível das missões +5','Mission level +5'))+'</div></div>'+
    '<div class="dbg-sec"><h3>'+TX('Fases bônus','Bonus stages')+'</h3><div class="dbg-row">'+BON_KINDS.map((k,i)=>B('bon',BON_INFO[k][0],i)).join('')+B('bontut',TX('Ver as explicações de novo','Show the how-to screens again'))+'</div><small>'+TX('Começa uma corrida e entra direto na fase escolhida.','Starts a run and goes straight into the chosen stage.')+'</small></div>'+
    '<div class="dbg-sec"><h3>'+TX('Eventos da corrida','Run events')+'</h3><div class="dbg-row">'+B('evt',TX('Filhote perdido','Lost kitten'),0)+B('evt',TX('Rato ladrão','Thief rat'),1)+'</div><small>'+TX('Começa uma corrida e chama o evento logo no começo. Na corrida, a pausa também cria os dois.','Starts a run and calls the event right away. During a run, the pause screen can spawn both too.')+'</small></div>'+
@@ -9034,7 +9084,10 @@ function dbgAct(a,v){
   else if(a==='rec'){let any=false;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('flipsbx_best_rand_')===0){localStorage.setItem(k,JSON.stringify(v));any=true}}store.set('best_rand_'+modeKey(),v);loadRecords()}
   else if(a==='inv'){const I=invLoad();for(const t of ['magnet','shield','nova','laser','star'])I[t]=(I[t]||0)+3;store.set('inv',I);invKey=''}
   else if(a==='invclr'){INV={};store.set('inv',{});invKey=''}
-  else if(a==='day'){store.set('streak',{d:v===1?0:v-1,last:v===1?'':dKey(-1)});missNavUpd()}
+  else if(a==='day'){const o=store.get('streak',{}),w=drW7(o.w)||drDraw();store.set('streak',v===1?{v:2,d:0,t:0,last:''}:{v:2,d:(v-1)%7||(v>7?7:0),t:Math.min(DR_MARK-1,v-1),last:dKey(-1),w});missNavUpd()}
+  else if(a==='drmiss'){const o=store.get('streak',{});store.set('streak',Object.assign({},o,{last:dKey(-3)}));missNavUpd()}
+  else if(a==='drdraw'){const o=store.get('streak',{});store.set('streak',Object.assign({},o,{w:drDraw(),nw:drDraw()}));missNavUpd()}
+  else if(a==='drold'){store.set('streak',{d:3,last:dKey(-1)});missNavUpd()}
   else if(a==='msdone'){msLoad();for(const m of MS.list){m.done=true}const n=MS.list.length;let got=0;for(const m of MS.list)got+=m.r;MS.list=[];MS.L+=n;totalSparks+=got;store.set('sparks',totalSparks);msFill();updSpk();updUpg();missNavUpd()}
   else if(a==='msnew'){msLoad();MS.list=[];msFill();missNavUpd()}
   else if(a==='mslv'){msLoad();MS.L+=5;msSave()}
