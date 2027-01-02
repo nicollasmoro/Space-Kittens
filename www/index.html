@@ -6286,7 +6286,10 @@ function drawWormPortal(bx,tm){
     const m=ctx.getTransform(),pp=m.transformPoint(new DOMPoint(bx,my)),sc=m.a,kx=bgc.width/cv.width;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.ellipse(pp.x,pp.y,rx*1.35*sc,ry*1.02*sc,0,0,Math.PI*2);ctx.clip();
     ctx.translate(pp.x,pp.y);ctx.rotate(Math.sin(tm*.6)*.35+tm*.15);ctx.scale(-1.7,1.7);
-    ctx.drawImage(bgc,0,0,bgc.width,bgc.height,-pp.x,-pp.y,bgc.width/kx,bgc.height/kx);
+    // (1.141+) só o pedaço do fundo que cabe na lente (um quadrado em volta do rasgo, com folga para o giro), em vez do fundo
+    // inteiro ampliado 1,7x: o recorte escondia o resto, mas o celular desenhava tudo (cerca de 3 telas por quadro no trecho dos buracos de minhoca)
+    {const R=Math.max(rx*1.35,ry*1.02)*sc/1.7+4,sx=Math.max(0,(pp.x-R)*kx),sy=Math.max(0,(pp.y-R)*kx),sw=Math.min(bgc.width-sx,2*R*kx),sh=Math.min(bgc.height-sy,2*R*kx);
+      if(sw>0&&sh>0)ctx.drawImage(bgc,sx,sy,sw,sh,-pp.x+sx/kx,-pp.y+sy/kx,sw/kx,sh/kx)}
     ctx.restore();
   }
   ctx.save();
@@ -8730,7 +8733,8 @@ function render(){
   }
   if(rainM.length)drawRain();
   // apagão
-  if(blackA>.01&&showCat){const bg2=ctx.createRadialGradient(catX+60,catY,90,catX+60,catY,330);bg2.addColorStop(0,'rgba(2,3,8,0)');bg2.addColorStop(1,'rgba(2,3,8,'+(.9*blackA).toFixed(3)+')');ctx.fillStyle=bg2;ctx.fillRect(camX-80,-400,W+160,1200)}
+  // (1.141+) o escuro do apagão cobria 1.200 de altura (3 telas) com um degradê; agora só a parte que aparece na tela
+  if(blackA>.01&&showCat){const bg2=ctx.createRadialGradient(catX+60,catY,90,catX+60,catY,330);bg2.addColorStop(0,'rgba(2,3,8,0)');bg2.addColorStop(1,'rgba(2,3,8,'+(.9*blackA).toFixed(3)+')');ctx.fillStyle=bg2;const oy=(PORT?offX:offY)/scale+20;ctx.fillRect(camX-20,-oy,W+40,H+2*oy)}
   drawNovas();
   // ondas de choque
   drawShockW();
