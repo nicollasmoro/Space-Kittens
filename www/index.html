@@ -8884,11 +8884,11 @@ function missOver(){const e=$('oMiss');if(!e)return;
 
 /* prêmio diário (1.14x): sorteio semanal, contador de sequência e marco de 30 dias
    store 'streak' novo: {v:2, d: dias já pegos nesta semana (0-7), t: contador da sequência, last: data do último prêmio,
-   w: sorteio da semana (índice 0-2 de cada dia), m: marcos de 30 dias já pagos; nw/nk: sorteio da próxima semana, guardado
+   w: sorteio da semana (índice 0-2 de cada dia), nw/nk: sorteio da próxima semana, guardado
    antes de pegar para não dar para sortear de novo reabrindo o jogo}.
    Regras: cada dia sem entrar tira 1 dia do contador (t), até zerar. A semana nunca volta:
    o prêmio de um dia já pego não sai de novo, o jogador só avança para o próximo dia da semana. Se o contador zerar, a semana
-   recomeça do Dia 1 com outro sorteio. A cada 30 dias no contador: 5 vermelhas (uma vez por marco; zerou, pode ganhar de novo).
+   recomeça do Dia 1 com outro sorteio. Ao chegar a 30 no contador: 5 vermelhas e o contador volta a 0 (o marco se repete a cada 30).
    Sequência antiga (save sem v:2, de antes desta versão): continua com DR_OLD e "pulou um dia, volta ao Dia 1" até zerar;
    daí em diante entra no sistema novo. O save na nuvem fica com o 'streak' do prêmio pego por último (cloud-save.js). */
 // 3 opções por dia, melhorando a cada dia. ['sp', faíscas] ou [poder, quantidade] (os poderes vão para o inventário)
@@ -8913,28 +8913,27 @@ const drW7=w=>Array.isArray(w)&&w.length===7?w:null;
 function drState(){const st=store.get('streak',{d:0,last:''}),gap=dNum(dKey(0))-dNum(st.last),d0=Math.max(0,Math.min(7,Math.floor(+st.d||0))),v2=st.v===2;
   // sequência antiga ainda correndo: igual a antes
   if(!v2&&d0>0&&gap<=1)return{old:true,can:gap===1,day:gap===1?d0%7+1:d0};
-  const t0=v2?Math.max(0,Math.floor(+st.t||0)):0,m=v2?Math.max(0,Math.floor(+st.m||0)):0,dw=v2?d0:0,w0=v2?drW7(st.w):null;
-  if(gap===0||gap<0)return{can:false,t:t0,day:dw,w:w0||DR_SETS.map(()=>0),m}; // já pegou hoje (ou o relógio voltou)
-  const miss=isNaN(gap)?t0:gap-1,tb=Math.max(0,t0-miss),zero=tb===0,fresh=zero||dw>=7||!w0;
+  const t0=v2?Math.max(0,Math.floor(+st.t||0)):0,dw=v2?d0:0,w0=v2?drW7(st.w):null;
+  if(gap===0||gap<0)return{can:false,t:t0,day:dw,w:w0||DR_SETS.map(()=>0)}; // já pegou hoje (ou o relógio voltou)
+  const miss=isNaN(gap)?t0:gap-1,tb=Math.max(0,t0-miss),zero=t0>0&&tb===0,fresh=zero||dw>=7||!w0;
   let w=w0;
   // semana nova: usa o sorteio já guardado para este retorno; se não houver, sorteia e guarda
   if(fresh){const nk=String(st.last||'');w=st.nk===nk?drW7(st.nw):null;if(!w){w=drDraw();store.set('streak',Object.assign({},st,{nw:w,nk}))}}
-  return{can:true,t:tb,next:tb+1,day:(fresh?0:dw)+1,w,m:zero?0:m,lost:v2&&t0>0?miss:(d0>0?1:0),zero:v2?t0>0&&zero:d0>0,wasOld:!v2&&d0>0}}
+  return{can:true,t:tb,next:tb+1,day:(fresh?0:dw)+1,w,lost:v2?(t0>0?miss:0):(d0>0?1:0),zero:v2?zero:d0>0,wasOld:!v2&&d0>0}}
 function drPrize(s,d){if(s.old)return DR_OLD[d-1];const o=DR_SETS[d-1];return o[(s.w&&s.w[d-1])||0]||o[0]}
 function drQty(it){return it[0]==='sp'?1:Math.max(1,it[1]||1)}
 function drName(it){if(it[0]==='sp')return fmtN(it[1])+TX(' faíscas',' sparks');const q=drQty(it),n=cap1(PU[it[0]].name.toLowerCase());return q>1?q+'× '+n:n}
-// próximo marco que ainda paga (se o contador caiu, o marco já pago não paga de novo)
-function drMarkNext(s){return Math.max((Math.floor(s.t/DR_MARK)+1)*DR_MARK,(s.m+1)*DR_MARK)}
 function drClaim(){const s=drState();if(!s.can)return null;const it=drPrize(s,s.day);
   if(it[0]==='sp'){totalSparks+=it[1];store.set('sparks',totalSparks);updSpk();updUpg()}else{const I=invLoad();I[it[0]]=(I[it[0]]||0)+drQty(it);store.set('inv',I);invKey=''}
   if(s.old){store.set('streak',{d:s.day,last:dKey(0)});missNavUpd();return{it,red:0}}
-  const t=s.next;let m=s.m,red=0;
-  if(t%DR_MARK===0&&t/DR_MARK>m){m=t/DR_MARK;red=DR_MARK_RED;redBuys=store.get('redBuys',redBuys);const k='marco30:'+m+':'+dKey(0);
+  // marco: ao chegar a 30 no contador, +5 vermelhas e o contador volta a 0 para os próximos 30
+  let t=s.next,red=0;
+  if(t>=DR_MARK){t=0;red=DR_MARK_RED;redBuys=store.get('redBuys',redBuys);const k='marco30:'+dKey(0);
     if(!redBuys.some(b=>b.k===k)){redBuys.push({k,n:red,id:'marco30'});store.set('redBuys',redBuys);updRed()}}
-  store.set('streak',{v:2,d:s.day,t,last:dKey(0),w:s.w,m});missNavUpd();return{it,red}}
+  store.set('streak',{v:2,d:s.day,t,last:dKey(0),w:s.w});missNavUpd();return{it,red}}
 // contador e progresso até o marco de 30 dias (no prêmio diário e na tela de missões)
-function drMarkHtml(s){if(s.old)return '';const nx=drMarkNext(s),left=nx-s.t,p=Math.min(1,Math.max(0,1-left/DR_MARK));
-  return '<div class="dr-mk"><span>'+TX('Sequência: ','Streak: ')+'<b>'+s.t+TX(s.t===1?' dia':' dias',s.t===1?' day':' days')+'</b></span><span>'+TX('Dia '+nx+': +','Day '+nx+': +')+DR_MARK_RED+' <b class="rd">✦</b> '+TX('vermelhas','red')+' · '+TX(left===1?'falta 1 dia':'faltam '+left+' dias',left===1?'1 day to go':left+' days to go')+'</span><div class="bar"><i style="width:'+Math.round(100*p)+'%"></i></div></div>'}
+function drMarkHtml(s){if(s.old)return '';const left=DR_MARK-s.t,p=Math.min(1,Math.max(0,s.t/DR_MARK));
+  return '<div class="dr-mk"><span>'+TX('Marco de '+DR_MARK+' dias: ','Day '+DR_MARK+' milestone: ')+'<b>'+s.t+'/'+DR_MARK+'</b></span><span>+'+DR_MARK_RED+' <b class="rd">✦</b> '+TX('vermelhas','red')+' · '+TX(left===1?'falta 1 dia':'faltam '+left+' dias',left===1?'1 day to go':left+' days to go')+TX(' · depois o contador recomeça',' · then the counter starts over')+'</span><div class="bar"><i style="width:'+Math.round(100*p)+'%"></i></div></div>'}
 function drWarn(s){return s.old?TX('Se pular um dia, a sequência volta ao Dia 1.','If you skip a day, the streak goes back to Day 1.'):TX('Cada dia sem entrar tira 1 dia da sequência. Prêmio pego não sai de novo.','Each day you miss takes 1 day off your streak. A reward you claimed won\'t come again.')}
 function drLostTx(s){const n=s.lost,dd=TX(n===1?' dia':' dias',n===1?' day':' days');
   if(s.wasOld)return TX('Você pulou um dia, então a sequência voltou ao Dia 1.','You skipped a day, so the streak went back to Day 1.');
@@ -8956,7 +8955,7 @@ function drClose(){$('daily').classList.add('hidden');if(!$('miss').classList.co
 function drGo(){const g=drClaim();if(!g)return drClose();const it=g.it,q=drQty(it);audio();sfxPU();
   const s=drState();drDays($('drDays'),s);$('drM').innerHTML=drMarkHtml(s);$('drGo').classList.add('hidden');$('drNo').textContent=TX('Fechar','Close');
   $('drS').textContent=(it[0]==='sp'?'+'+fmtN(it[1])+TX(' faíscas! Já estão no seu saldo.',' sparks! They are in your balance.'):drName(it)+TX(q>1?' foram para o seu inventário: durante a corrida, toque no ícone no canto da tela para usar quando quiser.':' foi para o seu inventário: durante a corrida, toque no ícone no canto da tela para usar quando quiser.',' went to your inventory: during a run, tap its icon in the corner of the screen to use it whenever you want.'))+
-    (g.red?TX(' E mais +'+g.red+' faíscas vermelhas pelos '+s.t+' dias de sequência!',' Plus +'+g.red+' red sparks for your '+s.t+'-day streak!'):'')}
+    (g.red?TX(' E mais +'+g.red+' faíscas vermelhas pelos '+DR_MARK+' dias de sequência! O contador do marco recomeça do zero.',' Plus +'+g.red+' red sparks for your '+DR_MARK+'-day streak! The milestone counter starts over.'):'')}
 
 /* inventário (só abastecido pelo prêmio diário) */
 var INV=null,invKey='';
@@ -9075,7 +9074,7 @@ function dbgAct(a,v){
   else if(a==='rec'){let any=false;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('flipsbx_best_rand_')===0){localStorage.setItem(k,JSON.stringify(v));any=true}}store.set('best_rand_'+modeKey(),v);loadRecords()}
   else if(a==='inv'){const I=invLoad();for(const t of ['magnet','shield','nova','laser','star'])I[t]=(I[t]||0)+3;store.set('inv',I);invKey=''}
   else if(a==='invclr'){INV={};store.set('inv',{});invKey=''}
-  else if(a==='day'){const o=store.get('streak',{}),w=drW7(o.w)||drDraw();store.set('streak',v===1?{v:2,d:0,t:0,last:'',m:0}:{v:2,d:(v-1)%7||(v>7?7:0),t:v-1,last:dKey(-1),w,m:Math.floor((v-1)/DR_MARK)});missNavUpd()}
+  else if(a==='day'){const o=store.get('streak',{}),w=drW7(o.w)||drDraw();store.set('streak',v===1?{v:2,d:0,t:0,last:''}:{v:2,d:(v-1)%7||(v>7?7:0),t:Math.min(DR_MARK-1,v-1),last:dKey(-1),w});missNavUpd()}
   else if(a==='drmiss'){const o=store.get('streak',{});store.set('streak',Object.assign({},o,{last:dKey(-3)}));missNavUpd()}
   else if(a==='drdraw'){const o=store.get('streak',{});store.set('streak',Object.assign({},o,{w:drDraw(),nw:drDraw()}));missNavUpd()}
   else if(a==='drold'){store.set('streak',{d:3,last:dKey(-1)});missNavUpd()}
